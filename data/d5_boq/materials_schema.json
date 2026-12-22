@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d7_material",
+  "title": "D7 Building Material",
+  "description": "One building material type used in Pakistani residential construction, with typical specs and regional notes.",
+  "type": "object",
+  "required": [
+    "mat_id",
+    "category",
+    "name_en",
+    "name_urdu",
+    "typical_use",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "mat_id": {
+      "type": "string",
+      "description": "Unique identifier, e.g. mat_001"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "masonry",
+        "concrete",
+        "steel",
+        "timber",
+        "roofing",
+        "insulation",
+        "finishes",
+        "plumbing",
+        "electrical",
+        "other",
+        "aggregate",
+        "waterproofing",
+        "doors_windows"
+      ]
+    },
+    "name_en": {
+      "type": "string",
+      "description": "Common English name"
+    },
+    "name_urdu": {
+      "type": "string",
+      "description": "Urdu/local name (may be romanised if Unicode unavailable)"
+    },
+    "typical_use": {
+      "type": "string",
+      "description": "Where/how used in residential construction"
+    },
+    "grade_or_spec": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Standard grade or spec, e.g. 'Grade 60 rebar' or '230mm solid brick'"
+    },
+    "unit_of_measure": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Unit used when pricing, e.g. 'per bag', 'per 1000 bricks', 'per kg'"
+    },
+    "region_note": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Regional availability or variation (Lahore / Karachi / Islamabad / general)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "needs_source",
+        "needs_documents_from_user"
+      ]
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "document"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "document": {
+              "type": "string"
+            },
+            "year": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "url": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "added_by": {
+      "type": "string"
+    }
+  }
+}

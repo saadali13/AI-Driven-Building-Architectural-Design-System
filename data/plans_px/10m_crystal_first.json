@@ -1,0 +1,372 @@
+{
+ "house_id": "h_10m_crystal",
+ "marla_label": "10 marla",
+ "road_side_in_image": "bottom",
+ "scale_px_per_ft": [
+  17.89,
+  20.0
+ ],
+ "scale_source": "printed_plot_size",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "scale_error_ft": 1.0,
+ "plan_id": "10m_crystal_first",
+ "floor": "first",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/SF01-2048x1884.webp",
+  "crop": "10m_crystal_first.png"
+ },
+ "plot_px": [
+  18,
+  -21,
+  644,
+  1279
+ ],
+ "scale_note": "Scale and plot box are taken from the ground floor of the same house (10m_crystal_ground); this sheet is drawn at the same pixel scale. No plot outline on this panel. Aligned to the ground panel by the outer walls and terraces: left house wall x = 110 here against 100 on the ground panel; the two terrace outlines (30-300 x 850-1140 and 380-645 x 845-1090) land on the ground porch (8-290 x 885-1170) and on the drawing-room front (to y 1122) after a shift of (-10, +35). The stair here (110-300 x 685-845) lies over the ground powder room plus stair flight.",
+ "registration_note": "No plot outline on this panel. Aligned to the ground panel by the outer walls and terraces: left house wall x = 110 here against 100 on the ground panel; the two terrace outlines (30-300 x 850-1140 and 380-645 x 845-1090) land on the ground porch (8-290 x 885-1170) and on the drawing-room front (to y 1122) after a shift of (-10, +35). The stair here (110-300 x 685-845) lies over the ground powder room plus stair flight.",
+ "covered_area_sqft_printed": 1300,
+ "rooms": [
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "Bath",
+   "rects_px": [
+    [
+     110,
+     95,
+     255,
+     240
+    ]
+   ],
+   "size_printed": [
+    7.5,
+    6.75
+   ]
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "Bath",
+   "rects_px": [
+    [
+     110,
+     240,
+     255,
+     395
+    ]
+   ],
+   "size_printed": [
+    7.5,
+    6.88
+   ]
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "Bed",
+   "rects_px": [
+    [
+     255,
+     95,
+     485,
+     395
+    ]
+   ],
+   "size_printed": [
+    12,
+    14
+   ]
+  },
+  {
+   "id": "bath_3",
+   "type": "powder",
+   "label_raw": "Bath",
+   "rects_px": [
+    [
+     555,
+     90,
+     637,
+     175
+    ]
+   ],
+   "size_printed": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "rear_landing",
+   "type": "other_open",
+   "label_raw": null,
+   "rects_px": [
+    [
+     485,
+     90,
+     555,
+     175
+    ]
+   ]
+  },
+  {
+   "id": "s_qtr",
+   "type": "servant_room",
+   "label_raw": "S.Qtr",
+   "rects_px": [
+    [
+     485,
+     175,
+     637,
+     360
+    ]
+   ],
+   "size_printed": [
+    7.88,
+    8.75
+   ]
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "Store",
+   "rects_px": [
+    [
+     485,
+     360,
+     637,
+     475
+    ]
+   ],
+   "size_printed": [
+    7.88,
+    6
+   ]
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "Bed",
+   "rects_px": [
+    [
+     110,
+     395,
+     330,
+     685
+    ],
+    [
+     330,
+     395,
+     370,
+     685
+    ]
+   ],
+   "size_printed": [
+    12,
+    14.5
+   ]
+  },
+  {
+   "id": "living",
+   "type": "lounge",
+   "label_raw": "Living",
+   "rects_px": [
+    [
+     370,
+     475,
+     637,
+     845
+    ],
+    [
+     370,
+     395,
+     485,
+     475
+    ],
+    [
+     300,
+     685,
+     370,
+     845
+    ]
+   ],
+   "size_printed": [
+    14.25,
+    18
+   ]
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects_px": [
+    [
+     110,
+     685,
+     300,
+     845
+    ]
+   ]
+  },
+  {
+   "id": "veranda",
+   "type": "veranda",
+   "label_raw": "Veranda",
+   "rects_px": [
+    [
+     30,
+     845,
+     255,
+     985
+    ]
+   ]
+  },
+  {
+   "id": "kitchenette",
+   "type": "other_covered",
+   "label_raw": null,
+   "rects_px": [
+    [
+     255,
+     845,
+     385,
+     982
+    ]
+   ]
+  },
+  {
+   "id": "terrace_porch",
+   "type": "terrace",
+   "label_raw": "Terrace",
+   "rects_px": [
+    [
+     30,
+     985,
+     300,
+     1140
+    ]
+   ]
+  },
+  {
+   "id": "terrace_front",
+   "type": "terrace",
+   "label_raw": "Terrace",
+   "rects_px": [
+    [
+     385,
+     845,
+     645,
+     1090
+    ]
+   ]
+  }
+ ],
+ "features": [
+  {
+   "kind": "spiral_stair",
+   "label_raw": "DN / UP",
+   "in_room": "rear_landing",
+   "uncertain": true,
+   "note": "external spiral stair at the rear corner"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "living",
+   "kind": "stairs"
+  },
+  {
+   "a": "living",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "store",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "s_qtr",
+   "kind": "door"
+  },
+  {
+   "a": "s_qtr",
+   "b": "bath_3",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "veranda",
+   "kind": "door"
+  },
+  {
+   "a": "veranda",
+   "b": "kitchenette",
+   "kind": "open"
+  },
+  {
+   "a": "veranda",
+   "b": "terrace_porch",
+   "kind": "open"
+  },
+  {
+   "a": "rear_landing",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "rear_landing",
+   "b": "s_qtr",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "image is stretched; x and y scales differ (from the ground sheet)",
+  "small kitchenette beside the veranda has no label",
+  "spiral stair at the rear corner (DN/UP) is outside the house wall; taken as service access to the S.Qtr side",
+  "veranda: roofed or open not stated, treated as open",
+  "kitchenette (stove and sink drawn, no label) stored as other_covered; bath_3 is a 4' x 4' WC stored as powder"
+ ],
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "calibration": {
+  "dims": [
+   "inherited from the ground floor of the same house; no dimension on this sheet was used"
+  ],
+  "rooms": []
+ },
+ "registration_basis": "outer_walls",
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "rear_landing"
+  }
+ ],
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ }
+}

@@ -1,0 +1,362 @@
+{
+ "plan_id": "6m_d1a_ground",
+ "house_id": "h_6m_d1a",
+ "floor": "ground",
+ "floors_present": [
+  "ground"
+ ],
+ "status": "verified",
+ "scale_confidence": "measured",
+ "exclude_from_stats": false,
+ "flags": [
+  "marla_basis_uncertain"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/6marla/d1a.webp",
+  "crop": "6m_d1a_ground.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 27.0,
+  "depth_ft": 50.0,
+  "extent": [
+   26.99,
+   50.0
+  ],
+  "area_sqft": 1350,
+  "implied_sqft_per_marla": 270.0,
+  "marla_basis_inferred": 272.25,
+  "plot_basis": "printed",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.539,
+  "road_side": "front",
+  "scale_source": "printed_plot_size",
+  "scale_note": "Sheet prints plot 27'-0\" x 50'-0\" and the title 5 MARLA HOME (the image was filed in the 6 marla folder). Outline 440 x 816 px -> 16.3 px/ft. All room labels are independent of the calibration. Single-storey house; TOTAL COVERED AREA = 504 Sft. Crop override added: left 50% of image (cover panel) excluded; px coordinates remapped.",
+  "scale_error_ft": 0.5
+ },
+ "calibration": {
+  "dims": [
+   "printed plot 27'-0\" x 50'-0\""
+  ],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 4,
+  "mean_ft": 0.36,
+  "max_ft": 0.54,
+  "rooms": {
+   "bath_1": 0.54,
+   "bed_2": 0.36,
+   "bed_1": 0.2,
+   "kitchen": 0.33
+  }
+ },
+ "registration_basis": "own_sheet",
+ "overlay_check": {
+  "checked": false,
+  "result": "pass",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": 504,
+ "area_check": "pass",
+ "rooms": [
+  {
+   "id": "lawn_rear",
+   "type": "lawn",
+   "label_raw": "LAWN 5'-0\" WIDE",
+   "rects": [
+    [
+     0.18,
+     44.61,
+     26.63,
+     5.21
+    ],
+    [
+     0.18,
+     39.4,
+     3.93,
+     5.21
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 25.88,
+   "clear_h": 9.67,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     4.11,
+     39.4,
+     8.59,
+     5.21
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.84,
+   "clear_h": 4.46,
+   "size_printed": [
+    8,
+    5
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects": [
+    [
+     12.7,
+     32.35,
+     13.99,
+     12.25
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.24,
+   "clear_h": 11.5,
+   "size_printed": [
+    12.88,
+    11.75
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects": [
+    [
+     0.18,
+     27.45,
+     12.52,
+     11.95
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 11.77,
+   "clear_h": 11.2,
+   "size_printed": [
+    11.88,
+    11
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": null,
+   "rects": [
+    [
+     12.7,
+     24.39,
+     4.91,
+     7.97
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 4.16,
+   "clear_h": 7.22,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN",
+   "rects": [
+    [
+     17.61,
+     24.39,
+     9.08,
+     7.66
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 8.33,
+   "clear_h": 6.91,
+   "size_printed": [
+    8,
+    7
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "veranda",
+   "type": "veranda",
+   "label_raw": null,
+   "rects": [
+    [
+     12.7,
+     21.94,
+     6.93,
+     2.45
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 6.18,
+   "clear_h": 1.7,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "yard",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     0.18,
+     16.42,
+     12.52,
+     11.03
+    ],
+    [
+     12.7,
+     0.18,
+     14.11,
+     21.75
+    ],
+    [
+     19.63,
+     21.94,
+     7.18,
+     2.45
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 25.88,
+   "clear_h": 26.52,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lawn_front",
+   "type": "lawn",
+   "label_raw": "LAWN 16'-0\" WIDE",
+   "rects": [
+    [
+     0.18,
+     0.18,
+     12.52,
+     16.24
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 11.77,
+   "clear_h": 15.49,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [
+  {
+   "kind": "open_parking",
+   "label_raw": null,
+   "in_room": "yard",
+   "uncertain": false,
+   "note": "car drawn on the open paved yard"
+  }
+ ],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "lobby"
+  }
+ ],
+ "openings": [
+  {
+   "a": "yard",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "lobby",
+   "b": "outside",
+   "kind": "main_door"
+  },
+  {
+   "a": "lobby",
+   "b": "veranda",
+   "kind": "door"
+  },
+  {
+   "a": "veranda",
+   "b": "yard",
+   "kind": "open"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "yard",
+   "b": "lawn_front",
+   "kind": "open"
+  },
+  {
+   "a": "yard",
+   "b": "lawn_rear",
+   "kind": "open"
+  }
+ ],
+ "uncertain": [
+  "single-storey house with no lounge or drawing room and no staircase",
+  "no car porch: the car stands on the open yard",
+  "front lawn printed 16' wide measures about 12.5 ft",
+  "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off",
+  "marla basis uncertain: plot 27 x 50 ft = 1350 sq ft (filed as 5 marla, 270 sq ft per marla; would be 6 marla at 225)"
+ ]
+}

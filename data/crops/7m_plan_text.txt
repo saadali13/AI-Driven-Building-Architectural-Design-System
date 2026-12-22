@@ -1,0 +1,5 @@
+source: 3 marla house/7 marla/plan-7-marla-house.webp
+--- text box 0 (percent [52, 88, 98, 100]) raw OCR ---
+Ground Floor = 1506 SQ. FT.
+| First Floor = 1284 SQ. FT.
+Total Covered Area = 2790 SQ. FT.

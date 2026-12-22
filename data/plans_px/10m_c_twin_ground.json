@@ -1,0 +1,317 @@
+{
+  "plan_id": "10m_c_twin_ground",
+  "house_id": "h_10m_c_twin",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    5,
+    400,
+    383,
+    998
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": null,
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. The sheet shows two mirrored units; the plot box is the LEFT unit only (sheet centre line to left boundary, rear hardscape passage to main gate) and excludes the shared rear lawn. Rects are in relative units where that unit width = 100.",
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATHROOM",
+      "rects_px": [
+        [
+          10,
+          402,
+          115,
+          468
+        ]
+      ]
+    },
+    {
+      "id": "rear_passage",
+      "type": "other_open",
+      "label_raw": "WIDE HARDSCAPE PASSAGE",
+      "rects_px": [
+        [
+          115,
+          402,
+          383,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          10,
+          468,
+          195,
+          615
+        ],
+        [
+          115,
+          440,
+          195,
+          468
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          195,
+          440,
+          383,
+          615
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          10,
+          615,
+          150,
+          725
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          150,
+          615,
+          318,
+          795
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          318,
+          615,
+          383,
+          725
+        ]
+      ]
+    },
+    {
+      "id": "patio",
+      "type": "patio",
+      "label_raw": "PATIO SCAPE",
+      "rects_px": [
+        [
+          318,
+          725,
+          383,
+          795
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "STAIRCASE HALL",
+      "rects_px": [
+        [
+          10,
+          725,
+          150,
+          800
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "LOBBY",
+      "rects_px": [
+        [
+          150,
+          795,
+          235,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "powder",
+      "type": "powder",
+      "label_raw": "PWD",
+      "rects_px": [
+        [
+          150,
+          880,
+          235,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING ROOM",
+      "rects_px": [
+        [
+          235,
+          795,
+          383,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "CAR PORCH",
+      "rects_px": [
+        [
+          10,
+          800,
+          150,
+          990
+        ],
+        [
+          150,
+          940,
+          383,
+          990
+        ]
+      ],
+      "covered_basis": "unknown",
+      "covered_evidence": "10m_c_twin_first: the space over the car porch is labelled TERRACE but is drawn with parallel beams like a pergola; slab or open beams cannot be told apart.",
+      "covered_fraction": "unknown"
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "powder",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "patio",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "rear_passage",
+      "kind": "door"
+    }
+  ],
+  "uncertain": [
+    "no printed dimensions",
+    "the strip in front of the drawing room is merged into the car porch",
+    "small text: several labels read at low resolution",
+    "unit boundary taken as the sheet centre line",
+    "unit plot boundary is inferred (centre line and rear passage), not drawn",
+    "semi-detached pair: only the left unit is traced"
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "features": [],
+  "covered_area_sqft_printed": null,
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla h3/Ground-Floor-01-765x1024.webp",
+    "crop": "10m_c_twin_ground.png"
+  },
+  "site_features": [
+    {
+      "kind": "shared_open_lawn",
+      "label_raw": "OPEN AREA LAWN",
+      "note": "large lawn behind both mirrored units, about 40 percent of the sheet height; belongs to the site, not to this unit"
+    },
+    {
+      "kind": "mirrored_twin_unit",
+      "label_raw": null,
+      "note": "a mirror-image unit adjoins on the right; a PATIO SCAPE / CONNECTION links the two"
+    }
+  ],
+  "exclude_from_stats": false,
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "calibration": {
+    "dims": [],
+    "rooms": []
+  },
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "layout_verified",
+  "status_note": "layout verified by owner 2026-11-17: room arrangement only, no real dimensions; never use for sizes",
+  "flags": [
+    "semi_detached"
+  ]
+}

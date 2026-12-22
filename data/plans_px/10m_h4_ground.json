@@ -1,0 +1,404 @@
+{
+  "plan_id": "10m_h4_ground",
+  "house_id": "h_10m_h4",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    104,
+    20,
+    1029,
+    1467
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": null,
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. Rects are in relative units where the plot width = 100. The rear boundary is angled (plot is not a rectangle); the plot box is the bounding rectangle. Aspect test against 35:65 (0.538): outline 0.639, 18.7 percent off, outside the 5 percent limit, so no provisional scale is assigned.",
+  "rooms": [
+    {
+      "id": "dress",
+      "type": "dressing",
+      "label_raw": "DRESS",
+      "rects_px": [
+        [
+          117,
+          33,
+          247,
+          227
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          247,
+          47,
+          353,
+          227
+        ]
+      ]
+    },
+    {
+      "id": "rear_open",
+      "type": "other_open",
+      "label_raw": "OPEN",
+      "rects_px": [
+        [
+          353,
+          60,
+          816,
+          167
+        ]
+      ]
+    },
+    {
+      "id": "laundry",
+      "type": "laundry",
+      "label_raw": "SHADED LAUNDRY",
+      "rects_px": [
+        [
+          816,
+          113,
+          949,
+          287
+        ]
+      ],
+      "covered_uncertain": true
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          816,
+          287,
+          940,
+          467
+        ]
+      ]
+    },
+    {
+      "id": "bed_master",
+      "type": "master_bedroom",
+      "label_raw": "M.BEDROOM",
+      "rects_px": [
+        [
+          117,
+          227,
+          460,
+          600
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          460,
+          167,
+          816,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "patio",
+      "type": "patio",
+      "label_raw": "PATIO",
+      "rects_px": [
+        [
+          109,
+          600,
+          200,
+          833
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          200,
+          600,
+          467,
+          843
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          467,
+          480,
+          940,
+          767
+        ],
+        [
+          467,
+          767,
+          733,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "bath_3",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          733,
+          767,
+          940,
+          853
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          733,
+          853,
+          940,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING ROOM",
+      "rects_px": [
+        [
+          117,
+          843,
+          460,
+          1163
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": null,
+      "rects_px": [
+        [
+          460,
+          940,
+          727,
+          1053
+        ],
+        [
+          587,
+          1053,
+          727,
+          1160
+        ]
+      ]
+    },
+    {
+      "id": "powder",
+      "type": "powder",
+      "label_raw": "PWD",
+      "rects_px": [
+        [
+          460,
+          1053,
+          587,
+          1160
+        ]
+      ]
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "LAWN",
+      "rects_px": [
+        [
+          117,
+          1163,
+          600,
+          1456
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "PORCH",
+      "rects_px": [
+        [
+          727,
+          940,
+          1020,
+          1456
+        ],
+        [
+          600,
+          1163,
+          727,
+          1456
+        ]
+      ],
+      "covered_basis": "first_floor_over",
+      "covered_evidence": "10m_h4_first: over the porch the sheet shows PERGOLAS slats on roughly the left 60 percent and a plain TERRACE on the right 40 percent (with FALSE WALL and GLASS RAILING). Pergola does not count, so covered_fraction is about 0.4 (approximate).",
+      "covered_fraction": 0.4
+    },
+    {
+      "id": "side_open",
+      "type": "other_open",
+      "label_raw": null,
+      "rects_px": [
+        [
+          949,
+          60,
+          1020,
+          940
+        ]
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "powder",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lounge",
+      "b": "bath_3",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_master",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_master",
+      "b": "dress",
+      "kind": "open"
+    },
+    {
+      "a": "dress",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "patio",
+      "kind": "door"
+    },
+    {
+      "a": "laundry",
+      "b": "rear_open",
+      "kind": "open"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    },
+    {
+      "a": "side_open",
+      "b": "rear_open",
+      "kind": "open"
+    },
+    {
+      "a": "side_open",
+      "b": "porch",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "no printed dimensions",
+    "rear boundary is angled; dress, bath and open yard are squared off",
+    "entrance: the double door between porch side and lounge is taken as the main door via a small lobby",
+    "STEP DOWN label between lounge and stair not modelled",
+    "laundry: shaded, treated as covered"
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "features": [],
+  "covered_area_sqft_printed": null,
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla/h4/REDUCED-D__Designing_10-Marla-3-storeys-Dera-Ismaiel-Khan-10-5-2018_TO-upload-Model-1.webp",
+    "crop": "10m_h4_ground.png"
+  },
+  "exclude_from_stats": false,
+  "floors_present": [
+    "ground",
+    "first",
+    "second"
+  ],
+  "calibration": {
+    "dims": [],
+    "rooms": []
+  },
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status": "layout_verified",
+  "status_note": "layout verified by owner 2026-11-17: room arrangement only, no real dimensions; never use for sizes"
+}

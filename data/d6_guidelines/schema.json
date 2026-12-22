@@ -1,0 +1,172 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D6 Design Guidelines Record",
+  "description": "Single design guideline or norm for Pakistani residential architecture (5–10 marla housing). Covers room sizes, adjacency rules, daylight/ventilation, circulation, orientation, and plot-layout principles.",
+  "type": "object",
+  "required": [
+    "guideline_id",
+    "category",
+    "subcategory",
+    "parameter",
+    "rule_text",
+    "plot_context",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "guideline_id": {
+      "type": "string",
+      "description": "Unique identifier, e.g. gl_001",
+      "pattern": "^gl_[0-9]{3,}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "room_size",
+        "room_dimension",
+        "adjacency",
+        "daylight_ventilation",
+        "circulation",
+        "orientation",
+        "plot_layout",
+        "structural",
+        "privacy",
+        "accessibility",
+        "parking",
+        "services"
+      ]
+    },
+    "subcategory": {
+      "type": "string",
+      "description": "Free-text sub-category, e.g. bedroom, kitchen, stair, bathroom"
+    },
+    "parameter": {
+      "type": "string",
+      "description": "What is being constrained, e.g. min_area_sqft, min_width_ft, min_window_area_pct"
+    },
+    "value_min": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Minimum acceptable value (null if rule is qualitative)"
+    },
+    "value_typical": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Typical / recommended value"
+    },
+    "value_max": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Maximum acceptable value (null if no upper bound)"
+    },
+    "unit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Unit of value_min/typical/max, e.g. sq ft, ft, %, m"
+    },
+    "rule_text": {
+      "type": "string",
+      "description": "Human-readable statement of the guideline"
+    },
+    "plot_context": {
+      "type": "string",
+      "description": "Plot size or context this applies to, e.g. '5-marla Lahore', 'all', '5-10 marla Punjab'"
+    },
+    "applies_to_floors": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "ground",
+          "first",
+          "second",
+          "all"
+        ]
+      },
+      "description": "Which floors this applies to; null means all"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "approximate",
+        "derived_from_plans",
+        "needs_source",
+        "needs_engineer_review",
+        "unverified",
+        "conflicts_with_regulation",
+        "derived_unverified_plans"
+      ]
+    },
+    "derived_from_plans": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "Plan IDs this was derived from (when status=derived_from_plans)"
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "document"
+      ],
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "clause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "legal_minimums": {
+      "type": "array"
+    },
+    "conflict": {
+      "type": "string"
+    },
+    "status_before": {
+      "type": "string"
+    },
+    "status_note": {
+      "type": "string"
+    }
+  }
+}

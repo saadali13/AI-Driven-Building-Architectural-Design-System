@@ -1,0 +1,24 @@
+source: 3 marla house/5 marla/5-marla-03 (1).webp
+--- text box 0 (percent [0, 0, 100, 13]) raw OCR ---
+= aoe — 9 Marla
+Design and Yleur Ylan Sf Size: 27'-0” x 50’-0”
+Total Covered Area: 2050.00Sft
+
+(5 Marla) House Al-Harmain-I
+
+--- text box 1 (percent [63, 54, 100, 97]) raw OCR ---
+Accommodation
+Ground Floor Plan
+1. Two Bed Rooms with attached Bath
+2. TV. Lounge
+3. Drawing Room with attached Bath
+4. Kitchen
+5. Independent Stair Hall
+6. Car porch
+7. Front Lawn
+8. Back open Area
+First Floor Plan
+1. Two Bed Rooms with attached Bath
+2. TV. Lounge
+3. Drawing Room
+4. Kitchen

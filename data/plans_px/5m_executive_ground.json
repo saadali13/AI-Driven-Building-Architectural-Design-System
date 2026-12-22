@@ -1,0 +1,290 @@
+{
+  "plan_id": "5m_executive_ground",
+  "house_id": "h_5m_executive",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-Marla-Executive-P (1).webp",
+    "crop": "5m_executive_ground.png"
+  },
+  "plot_px": [
+    42,
+    5,
+    578,
+    1432
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": 25.95,
+  "scale_source": "printed_plot_size",
+  "scale_note": "Sheet prints 55'-0\" on the right edge (plot depth); no width is visible in the crop. Depth 1427 px -> 25.95 px/ft, applied in both directions (no sign of stretch: lounge 11'-3\" x 16'-6\" measures about 26 px/ft both ways). Plot width works out to 20.7 ft. All room labels are independent of the calibration.",
+  "scale_error_ft": 0.5,
+  "calibration": {
+    "dims": [
+      "printed plot depth 55'-0\""
+    ],
+    "rooms": []
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": 746,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          45,
+          5,
+          245,
+          140
+        ]
+      ],
+      "size_printed": [
+        7,
+        5
+      ]
+    },
+    {
+      "id": "courtyard",
+      "type": "courtyard",
+      "label_raw": "COURT YARD",
+      "rects_px": [
+        [
+          245,
+          5,
+          575,
+          140
+        ]
+      ],
+      "size_printed": [
+        12.25,
+        5.63
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED",
+      "rects_px": [
+        [
+          45,
+          140,
+          380,
+          400
+        ]
+      ],
+      "size_printed": [
+        12,
+        13.5
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          380,
+          145,
+          575,
+          400
+        ]
+      ],
+      "size_printed": [
+        7.38,
+        8.38
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          45,
+          400,
+          575,
+          510
+        ],
+        [
+          275,
+          510,
+          575,
+          715
+        ],
+        [
+          345,
+          715,
+          575,
+          850
+        ]
+      ],
+      "size_printed": [
+        11.25,
+        16.5
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          45,
+          510,
+          275,
+          605
+        ]
+      ]
+    },
+    {
+      "id": "powder",
+      "type": "powder",
+      "label_raw": "POW",
+      "rects_px": [
+        [
+          45,
+          605,
+          275,
+          715
+        ]
+      ],
+      "size_printed": [
+        7.5,
+        3.75
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          45,
+          715,
+          345,
+          1080
+        ]
+      ],
+      "size_printed": [
+        10.5,
+        12.63
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "PORCH",
+      "rects_px": [
+        [
+          345,
+          850,
+          575,
+          1432
+        ]
+      ],
+      "size_printed": [
+        8.5,
+        22.25
+      ],
+      "covered_fraction": "auto",
+      "covered_evidence": "decided by area-table fit (tested with and without the porch); 'unknown' if neither option is within 5 percent"
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "LAWN 13'-6\" WIDE",
+      "rects_px": [
+        [
+          45,
+          1080,
+          345,
+          1432
+        ]
+      ]
+    }
+  ],
+  "features": [],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lounge",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lounge",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "lounge",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "powder",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "courtyard",
+      "kind": "door"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "plot width not printed in the crop (20.7 ft derived)",
+    "BED label 12'-0\" x 13'-6\" does not match the drawn room (about 12.9 x 10 ft); likely a label error or includes the passage",
+    "KHURA label in the courtyard corner not modelled",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

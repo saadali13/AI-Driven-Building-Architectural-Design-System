@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- North Arrow | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40" width="30mm" height="40mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<line x1="15" y1="38" x2="15" y2="2"/><polygon points="15,2 10,16 15,12 20,16" fill="#000" stroke="none"/><text x="12" y="38" font-size="8" fill="#000" stroke="none" font-weight="bold">N</text>
+</svg>

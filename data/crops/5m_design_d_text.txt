@@ -1,0 +1,32 @@
+source: 3 marla house/5 marla/5-marla-Design-D-Final.webp
+--- text box 0 (percent [0, 77, 50, 100]) raw OCR ---
+Drawing Room size 11-0x12-0
+
+Lounge/Dinning size  13-0x11-0
+
+Bedroom size 13-0x11-0
+
+Bedroom size  11-0x13-0
+
+Kitchen size  5-6x11-0
+
+Bathroom size  5-6x5-0
+
+Bathroom size  7-0x6-0 Ground Floor Covered /
+Porch size 11-0x13-3 Second Floor Covered |
+Front Lawn size  19-3x8-6 Total Covered Area = 21
+
+--- text box 1 (percent [50, 77, 100, 100]) raw OCR ---
+LOUNGE SIZE TO-UXT1-U
+Bedroom _ size 13-0x11-0
+Bedroom _ size 11-0x13-0
+Bedroom _ size 11-0x12-0
+Kitchen size 5-6x11-0
+Bathroom. size 5-6x5-0
+Bath i T- -0
+
+Area = 1100 SQ.FT. ee ene
+
+- Terrace size 11-0x12-0
+Area = 900 SQ.FT.
+100 SQ.FT. Both Size Open Terrace

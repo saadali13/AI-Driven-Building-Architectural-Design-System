@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Scale Bar 1:50 (5m = 100mm at scale) | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 15" width="110mm" height="15mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="4" width="100" height="6"/><rect x="2" y="4" width="20" height="6" fill="#000"/><rect x="22" y="4" width="20" height="6" fill="#fff"/><rect x="42" y="4" width="20" height="6" fill="#000"/><rect x="62" y="4" width="20" height="6" fill="#fff"/><rect x="82" y="4" width="20" height="6" fill="#000"/><text x="2" y="14" font-size="4" stroke="none" fill="#000">0</text><text x="40" y="14" font-size="4" stroke="none" fill="#000">2m</text><text x="100" y="14" font-size="4" stroke="none" fill="#000">5m</text>
+</svg>

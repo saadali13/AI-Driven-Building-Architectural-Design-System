@@ -1,0 +1,411 @@
+{
+  "plan_id": "10m_crystal_ground",
+  "house_id": "h_10m_crystal",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    8,
+    14,
+    634,
+    1314
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    17.89,
+    20.0
+  ],
+  "scale_source": "printed_plot_size",
+  "covered_area_sqft_printed": 1641,
+  "scale_note": "Sheet prints plot 35' x 65'. The plot boundary measures 626 x 1300 px, so the image is stretched: 17.89 px/ft across, 20.0 px/ft front to rear (aspect 2.08 drawn vs 1.86 printed). Separate scales are used for the two directions. Cross-check: kitchen printed 17'-9\" deep measures 355 px = 17.75 ft at 20.0 px/ft; lawn printed 10' wide measures 9.3 ft. Area table: G.F Area = 1641.",
+  "scale_error_ft": 1.0,
+  "rooms": [
+    {
+      "id": "side_passage",
+      "type": "side_passage",
+      "label_raw": "PASSAGE 5' WIDE",
+      "rects_px": [
+        [
+          8,
+          14,
+          100,
+          885
+        ]
+      ]
+    },
+    {
+      "id": "rear_open",
+      "type": "other_open",
+      "label_raw": null,
+      "rects_px": [
+        [
+          100,
+          14,
+          470,
+          125
+        ],
+        [
+          470,
+          14,
+          634,
+          32
+        ]
+      ]
+    },
+    {
+      "id": "laundry",
+      "type": "laundry",
+      "label_raw": "Laundry",
+      "rects_px": [
+        [
+          470,
+          32,
+          626,
+          130
+        ]
+      ],
+      "size_printed": [
+        8.25,
+        4.63
+      ],
+      "covered_uncertain": true
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "Bed Room",
+      "rects_px": [
+        [
+          100,
+          125,
+          345,
+          435
+        ]
+      ],
+      "size_printed": [
+        13,
+        14
+      ]
+    },
+    {
+      "id": "dress_bath",
+      "type": "bathroom",
+      "label_raw": "Dress/Bath",
+      "rects_px": [
+        [
+          345,
+          125,
+          470,
+          410
+        ]
+      ],
+      "size_printed": [
+        6.5,
+        14
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Kitchen",
+      "rects_px": [
+        [
+          470,
+          130,
+          626,
+          497
+        ]
+      ],
+      "size_printed": [
+        7.88,
+        17.75
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "Family Lounge",
+      "rects_px": [
+        [
+          100,
+          435,
+          415,
+          715
+        ],
+        [
+          415,
+          435,
+          470,
+          497
+        ],
+        [
+          345,
+          410,
+          470,
+          435
+        ]
+      ],
+      "size_printed": [
+        16.75,
+        14
+      ]
+    },
+    {
+      "id": "dining",
+      "type": "dining",
+      "label_raw": "Dining Room",
+      "rects_px": [
+        [
+          415,
+          497,
+          626,
+          775
+        ]
+      ],
+      "size_printed": [
+        11,
+        12.25
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "stair block (stair + powder under the upper flight)",
+      "rects_px": [
+        [
+          100,
+          715,
+          220,
+          805
+        ],
+        [
+          100,
+          805,
+          290,
+          885
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "Lobby",
+      "rects_px": [
+        [
+          220,
+          715,
+          400,
+          805
+        ],
+        [
+          290,
+          805,
+          375,
+          885
+        ]
+      ],
+      "size_printed": [
+        16.75,
+        7.38
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "Drawing Room",
+      "rects_px": [
+        [
+          400,
+          775,
+          626,
+          870
+        ],
+        [
+          375,
+          870,
+          626,
+          1122
+        ]
+      ],
+      "size_printed": [
+        13.5,
+        17
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "Porch",
+      "rects_px": [
+        [
+          8,
+          885,
+          290,
+          1170
+        ],
+        [
+          290,
+          885,
+          375,
+          1170
+        ]
+      ],
+      "size_printed": [
+        16.75,
+        14
+      ],
+      "covered_evidence": "area table fit; also 10m_crystal_first shows a Terrace outline with corner columns exactly over the porch.",
+      "covered_fraction": "auto"
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "LAWN",
+      "rects_px": [
+        [
+          8,
+          1170,
+          634,
+          1314
+        ],
+        [
+          375,
+          1122,
+          634,
+          1170
+        ]
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "spiral_stair",
+      "label_raw": "UP",
+      "in_room": "laundry",
+      "uncertain": true,
+      "note": "spiral stair at the rear corner, separate from the main stair"
+    },
+    {
+      "kind": "fireplace",
+      "label_raw": "Fire Place / F-P",
+      "in_room": "drawing",
+      "uncertain": false
+    },
+    {
+      "kind": "powder_under_stairs",
+      "label_raw": "Pwdr",
+      "in_room": "staircase",
+      "uncertain": false,
+      "note": "Pwdr sits under the upper stair flight (the first-floor stair covers it). Printed size 6' x 4'-3\". Pixel box [100, 715, 220, 805]."
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "dining",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "dining",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "dress_bath",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "laundry",
+      "kind": "door"
+    },
+    {
+      "a": "laundry",
+      "b": "rear_open",
+      "kind": "open"
+    },
+    {
+      "a": "side_passage",
+      "b": "porch",
+      "kind": "open"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "image is stretched; x and y scales differ",
+    "several printed room sizes do not match the drawing at either scale (bed room 13x14 measures about 13 x 15; drawing 13'-6\" x 17' matches only if measured from the dining wall)",
+    "lounge-dining connection drawn with light lines, taken as open",
+    "lobby printed 16'-9\" x 7'-4.5\" appears to include powder and stair width",
+    "laundry: covered or open not stated",
+    "car porch covered decided by area-table fit (tested with and without the porch)"
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla/SF01-2048x1884.webp",
+    "crop": "10m_crystal_ground.png"
+  },
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "calibration": {
+    "dims": [
+      "printed plot 35' x 65'"
+    ],
+    "rooms": []
+  },
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

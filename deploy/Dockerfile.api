@@ -1,0 +1,27 @@
+# ArchiCraft AI - API server (python). Works on x86 and ARM (Oracle Ampere).
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg MPLCONFIGDIR=/tmp/mpl \
+    ARCHAI_HOST=0.0.0.0 ARCHAI_TRUST_PROXY=1 ARCHAI_HTTPS=1
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY deploy/requirements-server.txt /tmp/req.txt
+RUN pip install --no-cache-dir -r /tmp/req.txt
+COPY api_server.py ./
+COPY generation ./generation
+COPY store ./store
+COPY config ./config
+COPY data ./data
+COPY knowledge ./knowledge
+COPY retrieval ./retrieval
+COPY pipeline ./pipeline
+COPY layout_engine ./layout_engine
+COPY three_d ./three_d
+COPY cad ./cad
+COPY adapter ./adapter
+COPY scripts ./scripts
+COPY dataset ./dataset
+RUN useradd -m -u 10001 app && mkdir -p /app/output /app/instance && chown -R app /app
+USER app
+EXPOSE 8000
+CMD ["python", "api_server.py", "--port", "8000"]

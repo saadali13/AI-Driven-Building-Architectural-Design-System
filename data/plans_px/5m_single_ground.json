@@ -1,0 +1,300 @@
+{
+  "plan_id": "5m_single_ground",
+  "house_id": "h_5m_single",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5single (1).webp",
+    "crop": "5m_single_ground.png"
+  },
+  "plot_px": [
+    35,
+    31,
+    650,
+    1156
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    24.6,
+    25.0
+  ],
+  "scale_source": "printed_plot_size",
+  "scale_note": "Sheet prints plot 25'-0\" x 45'-0\". Outline 615 x 1125 px -> 24.6 px/ft across, 25.0 px/ft front to rear. All room labels are independent of the calibration.",
+  "scale_error_ft": 0.5,
+  "calibration": {
+    "dims": [
+      "printed plot 25'-0\" x 45'-0\""
+    ],
+    "rooms": []
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          38,
+          38,
+          225,
+          194
+        ]
+      ],
+      "size_printed": [
+        7,
+        5.75
+      ]
+    },
+    {
+      "id": "open_to_sky",
+      "type": "courtyard",
+      "label_raw": "Open To Sky",
+      "rects_px": [
+        [
+          225,
+          38,
+          465,
+          194
+        ]
+      ],
+      "size_printed": [
+        9.5,
+        5.75
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          465,
+          38,
+          650,
+          194
+        ]
+      ],
+      "size_printed": [
+        7,
+        5.75
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "Bed Room",
+      "rects_px": [
+        [
+          38,
+          194,
+          340,
+          506
+        ]
+      ],
+      "size_printed": [
+        11.5,
+        12
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "Bed Room",
+      "rects_px": [
+        [
+          340,
+          194,
+          650,
+          506
+        ],
+        [
+          431,
+          506,
+          650,
+          556
+        ]
+      ],
+      "size_printed": [
+        11.63,
+        12
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "TV Lounge",
+      "rects_px": [
+        [
+          38,
+          506,
+          431,
+          812
+        ],
+        [
+          38,
+          812,
+          338,
+          875
+        ]
+      ],
+      "size_printed": [
+        15.5,
+        14
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Kitchen",
+      "rects_px": [
+        [
+          431,
+          556,
+          650,
+          812
+        ]
+      ],
+      "size_printed": [
+        8,
+        9.63
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "Ent/- Lobby",
+      "rects_px": [
+        [
+          338,
+          812,
+          650,
+          925
+        ]
+      ],
+      "size_printed": [
+        12.63,
+        4.25
+      ],
+      "covered_uncertain": true
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "Front Lawn",
+      "rects_px": [
+        [
+          38,
+          875,
+          338,
+          1156
+        ],
+        [
+          338,
+          925,
+          375,
+          1156
+        ]
+      ],
+      "size_printed": [
+        14.13,
+        11
+      ]
+    },
+    {
+      "id": "paved",
+      "type": "other_open",
+      "label_raw": "Paved Area",
+      "rects_px": [
+        [
+          375,
+          925,
+          650,
+          1156
+        ]
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "open_parking",
+      "label_raw": "Paved Area",
+      "in_room": "paved",
+      "uncertain": false,
+      "note": "car parked on an unroofed paved area inside the gate"
+    }
+  ],
+  "openings": [
+    {
+      "a": "paved",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "paved",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "paved",
+      "b": "lawn",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "single-storey house: no staircase",
+    "no roofed car porch drawn; the car stands on a Paved Area",
+    "entrance lobby: roofed or open not stated, treated as covered",
+    "curved lounge and lobby edges squared off",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": true,
+    "result": "fixed",
+    "note": "first pass was misaligned (coordinates read at 0.8 display scale); corrected and re-checked at full size"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

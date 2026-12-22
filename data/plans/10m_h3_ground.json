@@ -1,0 +1,460 @@
+{
+ "plan_id": "10m_h3_ground",
+ "house_id": "h_10m_h3",
+ "floor": "ground",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "verified",
+ "scale_confidence": "assumed",
+ "exclude_from_stats": false,
+ "flags": [],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/h3/10-Model.webp",
+  "crop": "10m_h3_ground.png"
+ },
+ "plot": {
+  "marla_label": "10 marla",
+  "width_ft": 35.0,
+  "depth_ft": 65.0,
+  "extent": [
+   35.01,
+   64.98
+  ],
+  "area_sqft": 2275,
+  "implied_sqft_per_marla": 227.5,
+  "marla_basis_inferred": 225,
+  "plot_basis": "assumed",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.535,
+  "road_side": "front",
+  "scale_source": "assumed_standard_plot",
+  "scale_note": "PROVISIONAL, NOT MEASURED. No dimension is printed on the sheet. The plot outline measures 488 x 913 px, aspect 0.535; 35:65 = 0.538 (within 0.7 percent). A 35 x 65 ft plot is ASSUMED, giving 13.94 / 14.05 px/ft. Needs confirmation before any use in statistics or templates.",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [
+   "none: 35 x 65 assumed"
+  ],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "own_sheet",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     0.29,
+     57.65,
+     7.46,
+     7.12
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.71,
+   "clear_h": 6.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "rear_passage",
+   "type": "other_open",
+   "label_raw": "PASSAGE WIDE",
+   "rects": [
+    [
+     7.75,
+     57.65,
+     26.97,
+     7.12
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 26.22,
+   "clear_h": 6.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects": [
+    [
+     0.29,
+     43.77,
+     14.99,
+     13.88
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 14.24,
+   "clear_h": 13.13,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects": [
+    [
+     15.28,
+     41.28,
+     13.99,
+     16.37
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.24,
+   "clear_h": 15.62,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "side_open",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     29.27,
+     23.84,
+     5.45,
+     33.81
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 4.7,
+   "clear_h": 33.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     18.15,
+     34.16,
+     11.12,
+     7.12
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 10.37,
+   "clear_h": 6.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KIT.",
+   "rects": [
+    [
+     18.15,
+     23.84,
+     11.12,
+     10.32
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 10.37,
+   "clear_h": 9.57,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "LOUNGE",
+   "rects": [
+    [
+     0.29,
+     24.91,
+     14.99,
+     18.86
+    ],
+    [
+     15.28,
+     24.91,
+     2.87,
+     16.37
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 17.11,
+   "clear_h": 18.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": null,
+   "rects": [
+    [
+     12.77,
+     18.15,
+     5.38,
+     6.76
+    ],
+    [
+     18.15,
+     18.15,
+     2.15,
+     5.69
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.78,
+   "clear_h": 6.01,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "DRAWING",
+   "rects": [
+    [
+     0.29,
+     11.6,
+     12.48,
+     13.31
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 11.73,
+   "clear_h": 12.56,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "UP",
+   "rects": [
+    [
+     12.77,
+     11.6,
+     8.61,
+     6.55
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.86,
+   "clear_h": 5.8,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "porch",
+   "type": "car_porch",
+   "label_raw": "PORCH",
+   "rects": [
+    [
+     21.38,
+     11.03,
+     13.34,
+     12.81
+    ],
+    [
+     20.3,
+     18.15,
+     1.08,
+     5.69
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "first_floor_over",
+   "clear_w": 13.67,
+   "clear_h": 12.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false,
+   "covered_evidence": "10m_h3_first: an outlined TERRACE sits beside the stair, in the position of the ground-floor PORCH."
+  },
+  {
+   "id": "lawn",
+   "type": "lawn",
+   "label_raw": "LAWN",
+   "rects": [
+    [
+     0.29,
+     0.21,
+     20.01,
+     11.39
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 19.26,
+   "clear_h": 10.64,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "driveway",
+   "type": "other_open",
+   "label_raw": "DRIVE WAY",
+   "rects": [
+    [
+     20.3,
+     0.21,
+     14.42,
+     10.82
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 13.67,
+   "clear_h": 10.07,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "lobby"
+  }
+ ],
+ "openings": [
+  {
+   "a": "driveway",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "driveway",
+   "b": "porch",
+   "kind": "open"
+  },
+  {
+   "a": "lobby",
+   "b": "outside",
+   "kind": "main_door"
+  },
+  {
+   "a": "lobby",
+   "b": "lounge",
+   "kind": "open"
+  },
+  {
+   "a": "lobby",
+   "b": "staircase",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "drawing",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "kitchen",
+   "b": "side_open",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "driveway",
+   "b": "lawn",
+   "kind": "open"
+  },
+  {
+   "a": "side_open",
+   "b": "rear_passage",
+   "kind": "open"
+  }
+ ],
+ "uncertain": [
+  "bath_1 access taken from bed_1 (gap in the wall below the bath)",
+  "bath_2 opens to the lounge, not to a bedroom",
+  "no printed dimensions; plot size 35 x 65 is assumed from the outline aspect ratio"
+ ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kitchen Sink Double Bowl | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 55" width="100mm" height="55mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="96" height="51"/><rect x="6" y="6" width="40" height="43" rx="3"/><rect x="54" y="6" width="40" height="43" rx="3"/><circle cx="26" cy="27" r="4"/><circle cx="26" cy="27" r="1.5" fill="#000"/><circle cx="74" cy="27" r="4"/><circle cx="74" cy="27" r="1.5" fill="#000"/><rect x="43" y="2" width="14" height="6"/>
+</svg>

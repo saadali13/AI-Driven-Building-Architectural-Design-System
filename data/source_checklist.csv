@@ -1,0 +1,9 @@
+dataset,doc_id,document_name,issuing_body,year_edition,url_if_known,rows_affected,notes
+D2,LDA_bylaws,Lahore Development Authority Building Bylaws,LDA (Lahore Development Authority),latest (check LDA website),https://lda.gop.pk/,10,"Coverage, FAR, setback, height rules for LDA-jurisdiction plots"
+D2,CDA_bylaws,Capital Development Authority Building Regulations,CDA (Capital Development Authority),latest,https://cda.gov.pk/,3,"Coverage and setback rules for Islamabad/federal plots"
+D2,RDA_bylaws,Rawalpindi Development Authority Building Bylaws,RDA (Rawalpindi Development Authority),latest,https://rda.gop.pk/,2,"Coverage and height rules for Rawalpindi plots"
+D2,Punjab_bldg_rules,Punjab Building Rules / Punjab Private Housing Schemes & Land Sub-division Rules,Government of Punjab / Housing Urban Dev & Public Health Dept,2016 (latest revision),https://housing.punjab.gov.pk/,4,"General Punjab building rules; fallback when LDA/RDA do not apply"
+D2,DHA_design_manual,DHA Design & Construction Manual / Scheme-specific building controls,DHA (Defence Housing Authority) — scheme-specific,varies by scheme,,3,"DHA plot coverage, height, mandatory setbacks; each scheme may differ"
+D2,Bahria_design_manual,Bahria Town Design & Building Regulations,Bahria Town Pvt Ltd,varies by phase,,2,"Bahria-specific coverage, FAR, mandatory amenity areas; phase-specific"
+D3,BCP_2007,Building Code of Pakistan — Seismic Provisions 2007,Pakistan Engineering Council / Ministry of Housing & Works,2007,,6,"Seismic zone map, design coefficients, soil classification — all BCP-2007 rows"
+D3,NBC_Pakistan,National Building Code of Pakistan,Pakistan Engineering Council,2016 (check for latest),https://www.pec.org.pk/,3,"Structural loads, fire safety, minimum room sizes, ventilation requirements"

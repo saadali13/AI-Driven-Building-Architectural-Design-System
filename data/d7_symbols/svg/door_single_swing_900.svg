@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Single Swing Door 900mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100mm" height="100mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<line x1="0" y1="50" x2="2" y2="50"/><line x1="92" y1="50" x2="100" y2="50"/><rect x="2" y="48" width="90" height="4" fill="#fff"/><path d="M 92 50 A 90 90 0 0 0 2 140" stroke-dasharray="3,2"/>
+</svg>

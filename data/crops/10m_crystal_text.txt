@@ -1,0 +1,9 @@
+source: 3 marla house/10 marla/SF01-2048x1884.webp
+--- text box 0 (percent [4, 84, 62, 100]) raw OCR ---
+G.F Area =1641
+F.F Area =1300
+Totel Covered Area =2941
+
+--- text box 1 (percent [10, 0, 40, 10]) raw OCR ---
+10 Marla
+Crystal

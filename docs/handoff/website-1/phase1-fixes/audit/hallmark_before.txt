@@ -1,0 +1,348 @@
+render tier: 95 screenshots in C:\Users\m\OneDrive\Desktop\New folder\frontend-v2\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+src\features\landing\CoreFeaturesSection.tsx
+  FAIL 10a :202 transition-all on <div class="pointer-events-none absolute in…"> | fix: Name the properties: transition-colors, transition-opacity or transition-transform
+  FAIL 10a :267 transition-all on <div class="h-full transition-all duration-…">
+  FAIL 10a :286 transition-all on <div class="h-full rounded-full bg-[var(--w…">
+  FAIL 10a :319 transition-all on <div class="flex items-center justify-betwe…">
+  REFLEX 64 :313 font-mono on "BOQ" at 10px (<div class="flex items-center justify-betwe…">) | fix: Labels in the body face at a smaller size and normal case; font-mono only for code and figures
+  WARN 28a :194 lazy-loaded first image (likely LCP) | fix: fetchpriority=high on the LCP element
+  WARN 58 :374 hero paragraph runs 14 words | fix: One sentence, twelve words or fewer
+src\features\auth\ErrorPages.tsx
+  FAIL 19 :19 dash "—" in copy | fix: A comma, a colon, a full stop or parentheses; never a dash
+  REFLEX 64 :19 font-mono on "403 — NOT AUTHORISED" at 12px (<p class="text-xs font-mono font-semibold…">)
+src\features\landing\PublicInfoPages.tsx
+  FAIL 19 :323 dash "–" in copy
+src\index.css
+  FAIL 20 :1 no Hallmark stamp on the first non-empty line of any CSS | fix: The stamp comment is line 1 of the CSS; only @charset may precede it
+  FAIL 48 :476 colour literal rgba(242, 104, 91, 0.10) outside tokens (background-color on :root:not([data-theme="light"…) | fix: Lift the value into the token block
+  FAIL 48 :477 colour literal rgba(232, 176, 75, 0.10) outside tokens (background-color on :root:not([data-theme="light"…)
+  FAIL 48 :478 colour literal rgba(198, 243, 94, 0.08) outside tokens (background-color on :root:not([data-theme="light"…)
+  FAIL 48 :480 colour literal rgba(242, 104, 91, 0.35) outside tokens (border-color on :root:not([data-theme="light"…)
+  FAIL 48 :481 colour literal rgba(232, 176, 75, 0.35) outside tokens (border-color on :root:not([data-theme="light"…)
+  FAIL 48 :482 colour literal rgba(198, 243, 94, 0.30) outside tokens (border-color on :root:not([data-theme="light"…)
+  FAIL 48 :487 colour literal #A9C4D2 outside tokens (color on :root:not([data-theme="light"…)
+  FAIL 48 :493 colour literal #0E1113 outside tokens (--text on :root:not([data-theme="light"…)
+  FAIL 48 :494 colour literal #263037 outside tokens (--ink-2 on :root:not([data-theme="light"…)
+  FAIL 48 :495 colour literal #3E4A50 outside tokens (--text-2 on :root:not([data-theme="light"…)
+  FAIL 48 :496 colour literal #CFC8BB outside tokens (--border on :root:not([data-theme="light"…)
+  FAIL 48 :497 colour literal #ECE7DD outside tokens (--surface-1 on :root:not([data-theme="light"…)
+  FAIL 48 :498 colour literal #E2DCD0 outside tokens (--surface-2 on :root:not([data-theme="light"…)
+  FAIL 48 :499 colour literal #3D6B00 outside tokens (--accent on :root:not([data-theme="light"…)
+  REFLEX 7b :118 pure #fff: --color-surface: var(--surface-1) (@theme) | fix: Tint the base toward the anchor hue
+  REFLEX 7b :123 pure #fff: --color-on-accent: var(--on-accent) (@theme)
+  REFLEX 7b :153 pure #fff: color: var(--on-accent) (::selection)
+  REFLEX 7b :449 pure #fff: background-color: var(--surface-1) (:root:not([data-theme="light"]) .bg-white:not(.paper-sheet-preserve):not…
+  REFLEX 7b :473 pure #fff: color: var(--on-accent) (:root:not([data-theme="light"]) .bg-accent, :root:not([data-theme="light"]) .group:…
+  WARN F16 :1 browser surfaces unthemed: scrollbar-color | fix: Theme the parts you did not draw from the palette
+http://127.0.0.1:4173/
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content" | fix: A ring at 3:1 or better against the surface it is drawn over: --color-focus, or a ring colour per band
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-ink-900 "Browse the marketp"
+  FAIL 58 :1 [1440px] 171 words on one screen (from y=6900) | fix: One idea per screen: cut to about 80 words, make the section an object
+  FAIL 58 :1 [1440px] hero carries 3 text blocks before its actions | fix: Headline, one sentence, actions; delete the rest
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center) | fix: Shorten the label or set nowrap
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)
+http://127.0.0.1:4173/about
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "For professionals"
+  FAIL 58 :1 [1440px] 119 words on one screen (from y=100)
+  FAIL 58 :1 [1440px] hero carries 3 text blocks before its actions
+  REFLEX 44c :1 [1440px] hero ends at 450px of a 900px screen | fix: Fill the first screen with the visual or the headline, not with copy
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 462px of nothing between the hero's last content (y 386) and the next section | fix: Centre the content in the screen and grow the visual or the head (layout.md § 6); never fill it with copy
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WARN F26 :1 [1280px] h1 "Home planning that starts from t" ends on a stub | fix: text-wrap: balance on heads and pretty on body copy, or rewrite the line; a <br> goes only between phrases and is checked at 375
+http://127.0.0.1:4173/contact
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.inline-flex "support@archicraft"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  REFLEX 44c :1 [1440px] hero ends at 319px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 421px of nothing between the hero's last content (y 255) and the next section
+  WARN 58 :1 [1440px] 88 words on one screen (from y=0) | fix: Close to the 80-word screen budget
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/features
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-xs "Learn more"
+  FAIL 44d :1 [1920px] hero runs past the 1920x1080 screen (hero ends at 1243px) | fix: Cap vw-sized visuals and display sizes
+  FAIL 58 :1 [1440px] 210 words on one screen (from y=200)
+  FAIL 58 :1 [1440px] hero carries 7 text blocks before its actions
+  REFLEX 44c :1 [1440px] hero runs past the 1440x900 fold (hero ends at 1243px) | fix: Size the display and the visual so the hero is one screen
+  REFLEX 44c :1 [1440px] hero visual centre is 131px from the text block centre | fix: Align the visual beside the text
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 72 :1 [1440px] text crowds the edge of its box: div.min-h-44 right -24px | fix: Pad the box: max(8px, 0.5em) at the sides, max(4px, 0.3em) above and below
+  REFLEX 75 :1 [1440px] text that strains the eye: span.text-[var(--text-2)] at 10px, span.text-[var(--accent)] at 10px, span.truncate… | fix: Running text 12px or more (16px for body), functional text 11px or more, multi-line prose leaded 1.3 or more
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/forgot-password
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-sm "Back to site"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.inline-flex "Contact Support"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.block "Back to Sign In"
+  REFLEX 79 :1 [1440px] 328px of nothing between the hero's last content (y 572) and the fold
+  REFLEX 81 :1 [1440px] 1 empty picture: div.absolute 719x900, a gradient with nothing in it | fix: Put the picture in: the user's image, a library photograph (theme.mjs photos) or the product built at full fidelity; the wash is only a loading colour (imagery.md § 3)
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+http://127.0.0.1:4173/gallery
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  REFLEX 39b :1 [1440px] control height outside 44 to 52px: button.min-h-10 40px, button.min-h-10 40px, button.min-h-10 40px | fix: Marketing controls stand 44 to 52px; app UI 32 to 40px with a 44px hit target
+  REFLEX 44c :1 [1440px] hero ends at 349px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 615px of nothing between the hero's last content (y 285) and the fold
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/how-it-works
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Pricing"
+  FAIL 58 :1 [1440px] 166 words on one screen (from y=3350)
+  REFLEX 44c :1 [1440px] hero ends at 349px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 615px of nothing between the hero's last content (y 285) and the fold
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/login
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-sm "Back to site"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on button.p-1
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on input.rounded
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-ink-900 "Forgot password?"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-ink-900 "Create an account"
+  FAIL 40 :1 [1440px] a field's edge is under 3:1 against what surrounds it: input.w-full 1.28:1, input.w-full 1.28:1 | fix: Draw the field in --color-muted, or fill it a step off the surface it sits on
+  REFLEX 39b :1 [1440px] control height outside 44 to 52px: button.inline-flex 40px, button.h-10 40px, button.h-10 40px
+  REFLEX 81 :1 [1440px] 1 empty picture: div.absolute 719x900, a gradient with nothing in it
+  REFLEX 85 :1 [1440px] the page closes on an email sign-up and the stamp names no job | fix: End on what the visitor came to do (the booking, the buy box, the download, the next date, the latest issue) or on the last strong section; an email close is for a subscribe or join page, and the stamp says job: (anatomy.md)
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+http://127.0.0.1:4173/marketplace
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on input.rounded
+  FAIL 40 :1 [1440px] a field's edge is under 3:1 against what surrounds it: input.h-10 1.28:1, input.h-10 1.36:1, select.h-10 1.36:1
+  FAIL 49a :1 [320px] control "Turnkey Residential Construction" wraps to 3 lines (button.text-left.cursor-pointer) | fix: Shorten the label or set nowrap
+  FAIL 49a :1 [320px] control "Qureshi & Associates Architects " wraps to 2 lines (button.text-left.cursor-pointer)
+  FAIL 49a :1 [414px] control "Turnkey Residential Construction" wraps to 2 lines (button.text-left.cursor-pointer)
+  FAIL 58 :1 [1440px] 155 words on one screen (from y=0)
+  REFLEX 39b :1 [1440px] control height outside 44 to 52px: input.h-10 40px, input.h-10 40px, button.text-left 41px
+  REFLEX 44c :1 [1440px] hero ends at 65px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 59 :1 [1440px] smallest gap between sections is 97px (gaps: 97) | fix: 120px or more between sections, by the --section-gap steps
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 600, 700) | fix: Three weights at most, display and body together, picked as extremes
+http://127.0.0.1:4173/no-such-page
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a "Return to safety"
+  REFLEX 39b :1 [1440px] control height outside 44 to 52px: button.inline-flex 40px
+  WARN 77 :1 [1440px] 0 sections, hero and footer included
+http://127.0.0.1:4173/pricing
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 58 :1 [1440px] 113 words on one screen (from y=0)
+  FAIL 58 :1 [1440px] hero carries 8 text blocks before its actions
+  REFLEX 44c :1 [1440px] hero ends at 750px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 169px of nothing between the hero's last content (y 638) and the next section
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/privacy
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Pricing"
+  FAIL 58 :1 [1440px] 108 words on one screen (from y=0)
+  REFLEX 44c :1 [1440px] hero ends at 319px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 438px of nothing between the hero's last content (y 255) and the next section
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/professionals
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-ink-900 "Browse the marketp"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 58 :1 [1440px] 140 words on one screen (from y=250)
+  FAIL 58 :1 [1440px] hero carries 4 text blocks before its actions
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 169px of nothing between the hero's last content (y 700) and the next section
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/reset-password?token=x
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-sm "Back to site"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-xs "Return to Sign In"
+  REFLEX 79 :1 [1440px] 376px of nothing between the hero's last content (y 524) and the fold
+  REFLEX 81 :1 [1440px] 1 empty picture: div.absolute 719x900, a gradient with nothing in it
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+http://127.0.0.1:4173/signup
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-sm "Back to site"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on button.p-3.5 "HomeownerDesign yo"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on button.p-3.5 "ArchitectReview cl"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on button.p-3.5 "Contractor / Build"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-ink-900 "Sign in"
+  REFLEX 39b :1 [1440px] control height outside 44 to 52px: button.p-3.5 63px, button.p-3.5 63px, button.p-3.5 63px
+  REFLEX 79 :1 [1440px] 211px of nothing between the hero's last content (y 689) and the fold
+  REFLEX 81 :1 [1440px] 1 empty picture: div.absolute 719x900, a gradient with nothing in it
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+http://127.0.0.1:4173/support
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Pricing"
+  REFLEX 44c :1 [1440px] hero ends at 319px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 386px of nothing between the hero's last content (y 255) and the next section
+  WARN 58 :1 [1440px] 81 words on one screen (from y=0)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/templates
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  REFLEX 44c :1 [1440px] hero ends at 319px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 645px of nothing between the hero's last content (y 255) and the fold
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WARN F26 :1 [375px] h1 "Start from a standard plot" ends on a stub
+http://127.0.0.1:4173/terms
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.sr-only "Skip to content"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "For professionals"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "Pricing"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.relative "About"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Features"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "How it works"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Gallery"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Templates"
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.inline-flex "Pricing"
+  FAIL 58 :1 [1440px] 106 words on one screen (from y=0)
+  REFLEX 44c :1 [1440px] hero ends at 319px of a 900px screen
+  REFLEX 49b :1 [320px] link "Find a professional" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 49b :1 [768px] link "For professionals" wraps to 2 lines (a.inline-flex.items-center)
+  REFLEX 79 :1 [1440px] 438px of nothing between the hero's last content (y 255) and the next section
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/verify-email
+  FAIL 26a :1 [1440px] focus ring 1.00:1 against what is behind it on a.text-sm "Back to site"
+  FAIL 26a :1 [1440px] focus ring 1.07:1 against what is behind it on a.text-xs "Go to Sign In"
+  REFLEX 79 :1 [1440px] 384px of nothing between the hero's last content (y 516) and the fold
+  REFLEX 81 :1 [1440px] 1 empty picture: div.absolute 719x900, a gradient with nothing in it
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+src\design-system\Feedback.tsx
+  FAIL 48 :49 colour literal shadow-[0_12px_32px_rgba(0,0,0,0.35)] in a class on <motion class="flex items-start gap-3 rounded-…"> | fix: Lift the value into the token block (@theme or :root) and use its utility name
+src\design-system\Modal.tsx
+  FAIL 48 :66 colour literal shadow-[0_24px_64px_rgba(0,0,0,0.45)] in a class on <motion class="w-full bg-surface border border…">
+src\features\landing\DesignGallerySection.tsx
+  FAIL 48 :207 colour literal bg-[#FAF8F5] in a class on <div class="flex flex-wrap gap-1 bg-[#FAF8F…">
+  FAIL 48 :309 colour literal hover:bg-[#FAF8F5] in a class on <button class="p-1.5 rounded-[6px] text-slate-…">
+  FAIL 48 :318 colour literal hover:bg-[#FAF8F5] in a class on <button class="p-1.5 rounded-[6px] text-slate-…">
+  FAIL 48 :326 colour literal hover:bg-[#FAF8F5] in a class on <button class="p-1.5 rounded-[6px] text-slate-…">
+  FAIL 54 :97 eyebrow "Design Gallery" before <h2> (uppercase, tracked 0.05em at 12px) | fix: Cut it; open the section another way (craft.md, Opening a section)
+  FAIL 67 :97 "Design Gallery" uppercase at 12px tracked 0.05em on <p class="text-xs font-mono font-semibold…"> | fix: Sentence case in the body face, a step smaller, untracked: drop uppercase and the tracking-* class
+  REFLEX 64 :97 font-mono on "Design Gallery" at 12px (<p class="text-xs font-mono font-semibold…">)
+  WARN 28a :162 lazy-loaded first image (likely LCP)
+  WARN 29 :183 glass: backdrop-blur-xs over bg-white/20 on <span class="px-1.5 py-0.5 rounded bg-white/…"> | fix: Solid or grained surface; elevation by lightness, shadows with offset and blur
+  WARN F24 :296 a hairline border under a wide soft shadow (border with shadow-xl or shadow-2xl) | fix: Commit to one: a defined edge, or elevation by shadow
+src\layouts\AuthLayout.tsx
+  FAIL 48 :69 colour literal from-[#0E1113] in a class on <div class="absolute inset-0 bg-gradient-to…">
+  FAIL 48 :71 colour literal text-[#ECE7DD] in a class on <p class="font-display text-4xl text-[#EC…">
+  FAIL 48 :74 colour literal text-[#A9B0B3] in a class on <p class="text-sm text-[#A9B0B3]">
+src\features\landing\LandingSections.tsx
+  FAIL 54 :344 eyebrow "Pricing" before <h2> | fix: Cut it; the heading already says this (craft.md § 7 has twelve other openings)
+  WARN 28a :44 lazy-loaded first image (likely LCP)
+  WARN 58 :170 hero paragraph runs 25 words
+src\features\auth\SocialSignIn.tsx
+  FAIL 67 :85 uppercase at 11px on <div class="flex items-center gap-3 text-[1…">
+src\features\landing\ScrollStory.tsx
+  WARN 28a :64 lazy-loaded first image (likely LCP)
+src\features\landing\LandingPage.tsx
+  WARN 58 :57 hero paragraph runs 22 words
+src\features\auth\AuthPages.tsx
+  WARN 74 :127 default palette instead of theme tokens: 6 distinct palette classes (text-slate-500 bg-amber-50 border-amber-200 text-a… | fix: Extend the Tailwind theme with the Hallmark tokens and use those names
+sloplint: 205 FAIL, 74 REFLEX, 35 WARN across 22 file(s) and 19 URL(s).

@@ -1,0 +1,800 @@
+{
+  "generated": "2026-12-05 13:25:21",
+  "runs": [
+    {
+      "brief": "a",
+      "profile": "standard",
+      "mode": "full",
+      "project_tag": "speed1_a_standard_full_776bf9",
+      "import_seconds": 2.87,
+      "design_engine": "typology (default)",
+      "total_seconds": 63.19,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "render_design_package": {
+          "seconds": 20.86,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 17.82,
+          "count": 1
+        },
+        "wrap:program_solver.solve": {
+          "seconds": 17.41,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 11.55,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 5.5,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 5.35,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 2.97,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.14,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.95,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.13,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 2,
+      "gemini_seconds": 8.46,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 2,
+          "seconds": 8.46
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1,
+        "review": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "standard",
+      "key_failure": false,
+      "process_seconds": 67.35
+    },
+    {
+      "brief": "a",
+      "profile": "free",
+      "mode": "full",
+      "project_tag": "speed1_a_free_full_5c59d7",
+      "import_seconds": 3.19,
+      "design_engine": "typology (default)",
+      "total_seconds": 58.42,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "render_design_package": {
+          "seconds": 20.69,
+          "count": 1
+        },
+        "wrap:program_solver.solve": {
+          "seconds": 18.98,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 16.66,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 11.38,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 5.69,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 4.71,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 2.83,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.29,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.77,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.14,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 1,
+      "gemini_seconds": 3.48,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 1,
+          "seconds": 3.48
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "free",
+      "key_failure": false,
+      "process_seconds": 62.98
+    },
+    {
+      "brief": "b",
+      "profile": "standard",
+      "mode": "full",
+      "project_tag": "speed1_b_standard_full_455d0e",
+      "import_seconds": 2.91,
+      "design_engine": "typology (default)",
+      "total_seconds": 98.97,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 48.83,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 27.18,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 17.35,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 12.59,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 9.13,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 5.42,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 4.73,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.13,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.7,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.14,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.02,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 2,
+      "gemini_seconds": 6.51,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 2,
+          "seconds": 6.51
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1,
+        "review": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "standard",
+      "key_failure": false,
+      "process_seconds": 103.39
+    },
+    {
+      "brief": "b",
+      "profile": "free",
+      "mode": "full",
+      "project_tag": "speed1_b_free_full_166c13",
+      "import_seconds": 2.96,
+      "design_engine": "typology (default)",
+      "total_seconds": 94.41,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 49.42,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 27.54,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 15.51,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 12.78,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 9.16,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 4.74,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 4.07,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.13,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.85,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.16,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 1,
+      "gemini_seconds": 2.96,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 1,
+          "seconds": 2.96
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "free",
+      "key_failure": false,
+      "process_seconds": 98.93
+    },
+    {
+      "brief": "c",
+      "profile": "standard",
+      "mode": "full",
+      "project_tag": "speed1_c_standard_full_d7fbd4",
+      "import_seconds": 3.05,
+      "design_engine": "typology (default)",
+      "total_seconds": 121.34,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 60.5,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 36.82,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 14.99,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 14.26,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 13.55,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 7.76,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 4.83,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 3.27,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 1.11,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.14,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.04,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.02,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.02,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 2,
+      "gemini_seconds": 4.27,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 2,
+          "seconds": 4.27
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1,
+        "review": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "standard",
+      "key_failure": false,
+      "process_seconds": 126.28
+    },
+    {
+      "brief": "c",
+      "profile": "free",
+      "mode": "full",
+      "project_tag": "speed1_c_free_full_abd884",
+      "import_seconds": 2.82,
+      "design_engine": "typology (default)",
+      "total_seconds": 110.71,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 60.45,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 35.37,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 13.73,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 13.22,
+          "count": 1
+        },
+        "wrap:read_brief (LLM brief reading)": {
+          "seconds": 12.64,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 7.29,
+          "count": 1
+        },
+        "wrap:extract_requirements_llm": {
+          "seconds": 3.16,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.22,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 1.1,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.13,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.02,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 1,
+      "gemini_seconds": 2.06,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 1,
+          "seconds": 2.06
+        }
+      },
+      "gemini_by_purpose": {
+        "extract": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "free",
+      "key_failure": false,
+      "process_seconds": 115.37
+    },
+    {
+      "brief": "b",
+      "profile": "standard",
+      "mode": "refine",
+      "project_tag": "speed1_b_standard_refine_9b256a",
+      "import_seconds": 2.71,
+      "design_engine": "typology (default)",
+      "total_seconds": 79.94,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 47.71,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 26.95,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 12.01,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 9.47,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 4.7,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.14,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.73,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.49,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.03,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 1,
+      "gemini_seconds": 1.94,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 1,
+          "seconds": 1.94
+        }
+      },
+      "gemini_by_purpose": {
+        "review": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "standard",
+      "key_failure": false,
+      "process_seconds": 98.37
+    },
+    {
+      "brief": "b",
+      "profile": "standard",
+      "mode": "variation",
+      "project_tag": "speed1_b_standard_variation_c26476",
+      "import_seconds": 3.08,
+      "design_engine": "typology (default)",
+      "total_seconds": 81.11,
+      "status": "PASS",
+      "result_status_raw": "PASS",
+      "result_error": "",
+      "stages": {
+        "wrap:program_solver.solve": {
+          "seconds": 48.91,
+          "count": 1
+        },
+        "render_design_package": {
+          "seconds": 26.78,
+          "count": 1
+        },
+        "3d_view_rendering": {
+          "seconds": 12.34,
+          "count": 1
+        },
+        "cad_sheet_rendering_2d": {
+          "seconds": 8.94,
+          "count": 1
+        },
+        "rooftop_and_composite_rendering": {
+          "seconds": 4.75,
+          "count": 1
+        },
+        "wrap:layout_intent plan_layout (RAG + LLM)": {
+          "seconds": 1.21,
+          "count": 1
+        },
+        "elevation_rendering_styles": {
+          "seconds": 0.72,
+          "count": 1
+        },
+        "3d_nodes_generation": {
+          "seconds": 0.14,
+          "count": 1
+        },
+        "wrap:prepare_design_context": {
+          "seconds": 0.04,
+          "count": 1
+        },
+        "disk_io_save": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "rag_retrieval": {
+          "seconds": 0.01,
+          "count": 1
+        },
+        "boq_calculation": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "final_structural_gate": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "bylaw_context_loading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "brief_reading": {
+          "seconds": 0.0,
+          "count": 1
+        },
+        "feasibility_check": {
+          "seconds": 0.0,
+          "count": 1
+        }
+      },
+      "gemini_calls": 1,
+      "gemini_seconds": 2.27,
+      "gemini_by_model": {
+        "gemini-3.1-flash-lite": {
+          "calls": 1,
+          "seconds": 2.27
+        }
+      },
+      "gemini_by_purpose": {
+        "review": 1
+      },
+      "gemini_errors": {},
+      "profile_after_run": "standard",
+      "key_failure": false,
+      "process_seconds": 101.99
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+PLOT 35 x 65
+SETBACKS front 10.75 rear 5.375 side 5.375
+LEVEL 0 "GROUND FLOOR"
+ROWS
+  10.75 | FRONT LAWN | lawn
+  # y 10.75-26.75 | CAR PORCH x 0-18 | DRAWING ROOM x 18-29.625 | SIDE PASSAGE x 29.625-35
+  16 COLS
+    18 | CAR PORCH | car_porch | furniture: car, car
+    11.5 | DRAWING ROOM | drawing | door: TV LOUNGE | furniture: sofa_3, sofa_2, coffee_table
+    5.5 | SIDE PASSAGE | open
+  # y 26.75-43.625 | KITCHEN/DIRTY KITCHEN/OTS x 0-8.5 | TV LOUNGE x 8.5-21.625 | STAIR x 21.625-29.625 | SIDE PASSAGE x 29.625-35
+  16.75 COLS
+    8.5 ROWS
+      5.75 | KITCHEN | kitchen | door: TV LOUNGE | furniture: counter, sink, hob, fridge
+      5 | DIRTY KITCHEN | dirty_kitchen | door: KITCHEN | furniture: counter, sink, hob
+      6 | OTS | ots
+    13 | TV LOUNGE | lounge | door: CAR PORCH | furniture: sofa_3, tv_console
+    8 | STAIR | stair | door: TV LOUNGE
+    5.5 | SIDE PASSAGE | open
+  # y 43.625-59.625 | BEDROOM 1 x 0-12 | BATHS x 12-17.625 | BEDROOM 2 x 17.625-29.625 | SIDE PASSAGE x 29.625-35
+  16 COLS
+    12 | BEDROOM 1 | bedroom | door: TV LOUNGE | furniture: queen_bed, wardrobe
+    5.5 ROWS
+      8 | BATH 1 | bath | door: BEDROOM 1 | furniture: sink, wc
+      8 | BATH 2 | bath | door: BEDROOM 2 | furniture: sink, wc
+    12 | BEDROOM 2 | bedroom | door: TV LOUNGE | furniture: queen_bed, wardrobe
+    5.5 | SIDE PASSAGE | open
+  5.5 | REAR LAWN | lawn
+
+LEVEL 1 "FIRST FLOOR"
+ROWS
+  10.75 | OPEN | open
+  # y 10.75-26.75 | FRONT BALCONY y 10.75-15.25 | BEDROOM 3 + BATH 3 + DRESSING y 15.25-26.75
+  16 ROWS
+    4.5 COLS
+      29.5 | FRONT BALCONY | balcony
+      5.5 | SIDE PASSAGE | open
+    11.5 COLS
+      18 | BEDROOM 3 | bedroom | door: UPPER LOUNGE | extra door: FRONT BALCONY | furniture: queen_bed, wardrobe
+      11.5 ROWS
+        6 | BATH 3 | bath | door: BEDROOM 3 | furniture: sink, wc
+        5.5 | DRESSING | dressing | door: BEDROOM 3 | furniture: wardrobe
+      5.5 | SIDE PASSAGE | open
+  # y 26.75-43.625 | STUDY/OTS x 0-8.5 | UPPER LOUNGE x 8.5-21.625 | STAIR x 21.625-29.625 | SIDE PASSAGE x 29.625-35
+  16.75 COLS
+    8.5 ROWS
+      10.75 | STUDY ROOM | study | door: UPPER LOUNGE | furniture: study_desk, armchair
+      6 | OTS | ots
+    13 | UPPER LOUNGE | lounge | door: STAIR | extra door: REAR TERRACE | furniture: sofa_3, tv_console
+    8 | STAIR | stair | door: UPPER LOUNGE
+    5.5 | SIDE PASSAGE | open
+  # y 43.625-59.625 | BEDROOM 4 x 0-12 | BATH 4/LAUNDRY x 12-17.625 | REAR TERRACE x 17.625-29.625 | SIDE PASSAGE x 29.625-35
+  16 COLS
+    12 | BEDROOM 4 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+    5.5 ROWS
+      8 | BATH 4 | bath | door: BEDROOM 4 | furniture: sink, wc
+      8 | LAUNDRY | wash_area | door: BEDROOM 4 | furniture: sink
+    12 | REAR TERRACE | terrace
+    5.5 | SIDE PASSAGE | open
+  5.5 | REAR OPEN TERRACE | terrace
+
+LEVEL 2 "ROOF"
+ROWS
+  10.75 | OPEN | open
+  # y 10.75-26.75
+  16 ROWS
+    16 COLS
+      29.5 | ROOF TERRACE | terrace
+      5.5 | SIDE PASSAGE | open
+  # y 26.75-43.625 | SERVANT QUARTER / OTS / SERVANT BATH / MUMTY
+  16.75 COLS
+    8.5 ROWS
+      10.75 | SERVANT QUARTER | servant | door: ROOF TERRACE | furniture: single_bed, wardrobe
+      6 | OTS | ots
+    13 ROWS
+      6.75 | SERVANT BATH | bath | door: SERVANT QUARTER | furniture: sink, wc
+      10 | ROOF TERRACE | terrace
+    8 | STAIR MUMTY | stair | door: ROOF TERRACE
+    5.5 | SIDE PASSAGE | open
+  16 | OPEN | open
+  5.5 | OPEN | open

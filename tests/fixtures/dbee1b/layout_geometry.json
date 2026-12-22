@@ -1,0 +1,3346 @@
+{
+  "project_title": "35' x 65' - designed from the brief",
+  "design_rationale": "House (storeys not stated - the architect chooses), 4 bedrooms, 1 bathroom in total, drawing room, kitchen + dirty kitchen, car porch for 2 cars, bedrooms 2 on the ground floor, 2 on the first floor, servant quarter with bath, servant quarter with its own bath.",
+  "floors": [
+    {
+      "level": 0,
+      "label": "GROUND FLOOR",
+      "layout": {
+        "split": "rows",
+        "parts": [
+          {
+            "size_ft": 10.75,
+            "room": {
+              "name": "FRONT LAWN",
+              "type": "lawn",
+              "door_from": null,
+              "id": "gf_front_lawn"
+            },
+            "_line": 6
+          },
+          {
+            "split": "cols",
+            "parts": [
+              {
+                "size_ft": 5.375,
+                "room": {
+                  "name": "SIDE PASSAGE",
+                  "type": "open",
+                  "door_from": null,
+                  "id": "gf_side_passage"
+                },
+                "_line": 8
+              },
+              {
+                "split": "rows",
+                "parts": [
+                  {
+                    "size_ft": 15.0,
+                    "room": {
+                      "name": "CAR PORCH",
+                      "type": "car_porch",
+                      "door_from": null,
+                      "furniture": [
+                        "car",
+                        "car"
+                      ],
+                      "id": "gf_car_porch"
+                    },
+                    "_line": 10
+                  },
+                  {
+                    "split": "cols",
+                    "parts": [
+                      {
+                        "size_ft": 14.8,
+                        "room": {
+                          "name": "DRAWING ROOM",
+                          "type": "drawing",
+                          "door_from": "gf_front_lawn",
+                          "furniture": [
+                            "sofa_3",
+                            "sofa_2",
+                            "coffee_table"
+                          ],
+                          "id": "gf_drawing_room"
+                        },
+                        "_line": 12
+                      },
+                      {
+                        "size_ft": 14.825,
+                        "room": {
+                          "name": "STAIRWELL",
+                          "type": "stair",
+                          "door_from": "gf_tv_lounge",
+                          "id": "gf_stairwell"
+                        },
+                        "_line": 13
+                      }
+                    ],
+                    "_line": 11,
+                    "size_ft": 18.5
+                  },
+                  {
+                    "split": "cols",
+                    "parts": [
+                      {
+                        "size_ft": 14.8,
+                        "room": {
+                          "name": "TV LOUNGE",
+                          "type": "lounge",
+                          "door_from": "gf_drawing_room",
+                          "furniture": [
+                            "sofa_3",
+                            "tv_console"
+                          ],
+                          "id": "gf_tv_lounge"
+                        },
+                        "_line": 15
+                      },
+                      {
+                        "size_ft": 14.825,
+                        "room": {
+                          "name": "KITCHEN",
+                          "type": "kitchen",
+                          "door_from": "gf_tv_lounge",
+                          "furniture": [
+                            "counter",
+                            "sink",
+                            "hob",
+                            "fridge"
+                          ],
+                          "id": "gf_kitchen"
+                        },
+                        "_line": 16
+                      }
+                    ],
+                    "_line": 14,
+                    "size_ft": 18.5
+                  },
+                  {
+                    "split": "cols",
+                    "parts": [
+                      {
+                        "size_ft": 14.8,
+                        "room": {
+                          "name": "BEDROOM 1",
+                          "type": "bedroom",
+                          "door_from": "gf_tv_lounge",
+                          "furniture": [
+                            "queen_bed",
+                            "wardrobe"
+                          ],
+                          "id": "gf_bedroom_1"
+                        },
+                        "_line": 18
+                      },
+                      {
+                        "split": "rows",
+                        "parts": [
+                          {
+                            "size_ft": 9.225,
+                            "room": {
+                              "name": "BEDROOM 2",
+                              "type": "bedroom",
+                              "door_from": "gf_tv_lounge",
+                              "furniture": [
+                                "queen_bed",
+                                "wardrobe"
+                              ],
+                              "id": "gf_bedroom_2"
+                            },
+                            "_line": 20
+                          },
+                          {
+                            "size_ft": 5.6,
+                            "room": {
+                              "name": "BATH 1",
+                              "type": "bath",
+                              "door_from": "gf_bedroom_1",
+                              "id": "gf_bath_1"
+                            },
+                            "_line": 21
+                          }
+                        ],
+                        "_line": 19,
+                        "size_ft": 14.825
+                      }
+                    ],
+                    "_line": 17,
+                    "size_ft": 18.5
+                  }
+                ],
+                "_line": 9,
+                "size_ft": 29.625
+              }
+            ],
+            "_line": 7,
+            "size_ft": 33.5
+          },
+          {
+            "size_ft": 5.375,
+            "room": {
+              "name": "REAR LAWN",
+              "type": "lawn",
+              "door_from": null,
+              "id": "gf_rear_lawn"
+            },
+            "_line": 22
+          }
+        ],
+        "_line": 5
+      },
+      "geometry_source": "slicing_tree",
+      "rooms": [
+        {
+          "name": "FRONT LAWN",
+          "type": "lawn",
+          "door_from": null,
+          "id": "gf_front_lawn",
+          "x_ft": 0.0,
+          "y_ft": 0.0,
+          "w_ft": 35.0,
+          "l_ft": 14.0,
+          "level": 0,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": [
+            {
+              "type": "tree",
+              "x": 0.5,
+              "y": 0.5,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "gf_front_lawn"
+            },
+            {
+              "type": "tree",
+              "x": 32.0,
+              "y": 11.0,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "gf_front_lawn"
+            }
+          ]
+        },
+        {
+          "name": "SIDE PASSAGE",
+          "type": "open",
+          "door_from": null,
+          "id": "gf_side_passage",
+          "x_ft": 0.0,
+          "y_ft": 14.0,
+          "w_ft": 5.5,
+          "l_ft": 44.0,
+          "level": 0,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "CAR PORCH",
+          "type": "car_porch",
+          "door_from": null,
+          "furniture": [
+            "car",
+            "car"
+          ],
+          "id": "gf_car_porch",
+          "x_ft": 5.5,
+          "y_ft": 14.0,
+          "w_ft": 29.5,
+          "l_ft": 9.25,
+          "level": 0,
+          "category": "porch",
+          "door": {
+            "wall": "north",
+            "offset_ft": 1.08,
+            "width_ft": 3.5,
+            "swing": "out"
+          },
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "DRAWING ROOM",
+          "type": "drawing",
+          "door_from": "gf_front_lawn",
+          "furniture": [
+            "sofa_3",
+            "sofa_2",
+            "coffee_table"
+          ],
+          "id": "gf_drawing_room",
+          "x_ft": 5.5,
+          "y_ft": 23.25,
+          "w_ft": 14.75,
+          "l_ft": 11.75,
+          "level": 0,
+          "category": "drawing",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 3.5,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "west",
+              "offset_ft": 2.88,
+              "width_ft": 6.0
+            },
+            {
+              "wall": "south",
+              "offset_ft": 6.54,
+              "width_ft": 6.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "sofa_3",
+              "x": 17.062,
+              "y": 26.0,
+              "w": 3.0,
+              "h": 7.0,
+              "facing": "W",
+              "W": 7.0,
+              "D": 3.0,
+              "room_id": "gf_drawing_room"
+            },
+            {
+              "type": "coffee_table",
+              "x": 13.562,
+              "y": 27.5,
+              "w": 2.0,
+              "h": 4.0,
+              "facing": "W",
+              "W": 4.0,
+              "D": 2.0,
+              "room_id": "gf_drawing_room"
+            },
+            {
+              "type": "armchair",
+              "x": 11.75,
+              "y": 24.0,
+              "w": 2.75,
+              "h": 2.75,
+              "facing": "N",
+              "W": 2.75,
+              "D": 2.75,
+              "room_id": "gf_drawing_room"
+            },
+            {
+              "type": "armchair",
+              "x": 11.75,
+              "y": 32.062,
+              "w": 2.75,
+              "h": 2.75,
+              "facing": "S",
+              "W": 2.75,
+              "D": 2.75,
+              "room_id": "gf_drawing_room"
+            }
+          ]
+        },
+        {
+          "name": "STAIRWELL",
+          "type": "stair",
+          "door_from": "gf_tv_lounge",
+          "id": "gf_stairwell",
+          "x_ft": 20.25,
+          "y_ft": 23.25,
+          "w_ft": 14.75,
+          "l_ft": 11.75,
+          "level": 0,
+          "category": "stair",
+          "door": {
+            "wall": "south",
+            "offset_ft": 0.52,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "south",
+              "offset_ft": 7.51,
+              "width_ft": 3.0
+            }
+          ],
+          "furniture_layout": []
+        },
+        {
+          "name": "TV LOUNGE",
+          "type": "lounge",
+          "door_from": "gf_drawing_room",
+          "furniture": [
+            "sofa_3",
+            "tv_console"
+          ],
+          "id": "gf_tv_lounge",
+          "x_ft": 5.5,
+          "y_ft": 35.0,
+          "w_ft": 14.75,
+          "l_ft": 11.5,
+          "level": 0,
+          "category": "lounge",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 3.5,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "west",
+              "offset_ft": 2.75,
+              "width_ft": 6.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "sofa_3",
+              "x": 9.75,
+              "y": 43.312,
+              "w": 7.0,
+              "h": 3.0,
+              "facing": "S",
+              "W": 7.0,
+              "D": 3.0,
+              "room_id": "gf_tv_lounge"
+            },
+            {
+              "type": "coffee_table",
+              "x": 11.25,
+              "y": 39.812,
+              "w": 4.0,
+              "h": 2.0,
+              "facing": "S",
+              "W": 4.0,
+              "D": 2.0,
+              "room_id": "gf_tv_lounge"
+            },
+            {
+              "type": "tv_console",
+              "x": 10.75,
+              "y": 35.188,
+              "w": 5.0,
+              "h": 1.5,
+              "facing": "N",
+              "W": 5.0,
+              "D": 1.5,
+              "room_id": "gf_tv_lounge"
+            }
+          ]
+        },
+        {
+          "name": "KITCHEN",
+          "type": "kitchen",
+          "door_from": "gf_tv_lounge",
+          "furniture": [
+            "counter",
+            "sink",
+            "hob",
+            "fridge"
+          ],
+          "id": "gf_kitchen",
+          "x_ft": 20.25,
+          "y_ft": 35.0,
+          "w_ft": 14.75,
+          "l_ft": 11.5,
+          "level": 0,
+          "category": "kitchen",
+          "door": {
+            "wall": "west",
+            "offset_ft": 0.52,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [],
+          "furniture_layout": [
+            {
+              "type": "counter",
+              "x": 20.438,
+              "y": 44.312,
+              "w": 13.812,
+              "h": 2.0,
+              "facing": "S",
+              "W": 13.8125,
+              "D": 2.0,
+              "room_id": "gf_kitchen"
+            },
+            {
+              "type": "counter",
+              "x": 32.25,
+              "y": 35.188,
+              "w": 2.0,
+              "h": 9.125,
+              "facing": "W",
+              "W": 9.125,
+              "D": 2.0,
+              "room_id": "gf_kitchen"
+            },
+            {
+              "type": "sink",
+              "x": 30.95,
+              "y": 44.513,
+              "w": 3.0,
+              "h": 1.6,
+              "facing": "S",
+              "W": 3.0,
+              "D": 1.6,
+              "room_id": "gf_kitchen",
+              "on_counter": true
+            },
+            {
+              "type": "hob",
+              "x": 32.45,
+              "y": 38.5,
+              "w": 1.6,
+              "h": 2.5,
+              "facing": "W",
+              "W": 2.5,
+              "D": 1.6,
+              "room_id": "gf_kitchen",
+              "on_counter": true
+            },
+            {
+              "type": "fridge",
+              "x": 23.438,
+              "y": 35.188,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "gf_kitchen"
+            }
+          ]
+        },
+        {
+          "name": "BEDROOM 1",
+          "type": "bedroom",
+          "door_from": "gf_tv_lounge",
+          "furniture": [
+            "queen_bed",
+            "wardrobe"
+          ],
+          "id": "gf_bedroom_1",
+          "x_ft": 5.5,
+          "y_ft": 46.5,
+          "w_ft": 14.75,
+          "l_ft": 11.5,
+          "level": 0,
+          "category": "bedroom",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "north",
+              "offset_ft": 4.88,
+              "width_ft": 5.0
+            },
+            {
+              "wall": "west",
+              "offset_ft": 3.25,
+              "width_ft": 5.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "bed_queen",
+              "x": 10.75,
+              "y": 50.5,
+              "w": 5.0,
+              "h": 6.75,
+              "facing": "S",
+              "W": 5.0,
+              "D": 6.75,
+              "room_id": "gf_bedroom_1"
+            },
+            {
+              "type": "nightstand",
+              "x": 9.15,
+              "y": 55.75,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "S",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "gf_bedroom_1"
+            },
+            {
+              "type": "wardrobe",
+              "x": 18.062,
+              "y": 46.688,
+              "w": 2.0,
+              "h": 6.0,
+              "facing": "W",
+              "W": 6.0,
+              "D": 2.0,
+              "room_id": "gf_bedroom_1"
+            }
+          ]
+        },
+        {
+          "name": "BEDROOM 2",
+          "type": "bedroom",
+          "door_from": "gf_tv_lounge",
+          "furniture": [
+            "queen_bed",
+            "wardrobe"
+          ],
+          "id": "gf_bedroom_2",
+          "x_ft": 20.25,
+          "y_ft": 46.5,
+          "w_ft": 14.75,
+          "l_ft": 7.25,
+          "level": 0,
+          "category": "bedroom",
+          "door": null,
+          "windows": [],
+          "furniture_layout": [
+            {
+              "type": "bed_single",
+              "x": 20.438,
+              "y": 48.438,
+              "w": 6.5,
+              "h": 3.5,
+              "facing": "E",
+              "W": 3.5,
+              "D": 6.5,
+              "room_id": "gf_bedroom_2"
+            },
+            {
+              "type": "nightstand",
+              "x": 20.438,
+              "y": 46.838,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "E",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "gf_bedroom_2"
+            },
+            {
+              "type": "nightstand",
+              "x": 20.438,
+              "y": 52.038,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "E",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "gf_bedroom_2"
+            },
+            {
+              "type": "wardrobe",
+              "x": 32.25,
+              "y": 46.688,
+              "w": 2.0,
+              "h": 6.0,
+              "facing": "W",
+              "W": 6.0,
+              "D": 2.0,
+              "room_id": "gf_bedroom_2"
+            }
+          ]
+        },
+        {
+          "name": "BATH 1",
+          "type": "bath",
+          "door_from": "gf_bedroom_1",
+          "id": "gf_bath_1",
+          "x_ft": 20.25,
+          "y_ft": 53.75,
+          "w_ft": 14.75,
+          "l_ft": 4.25,
+          "level": 0,
+          "category": "bath",
+          "door": {
+            "wall": "west",
+            "offset_ft": 0.52,
+            "width_ft": 2.5,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "north",
+              "offset_ft": 6.38,
+              "width_ft": 2.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "wc",
+              "x": 26.438,
+              "y": 53.938,
+              "w": 1.6,
+              "h": 2.4,
+              "facing": "N",
+              "W": 1.6,
+              "D": 2.4,
+              "room_id": "gf_bath_1"
+            },
+            {
+              "type": "basin",
+              "x": 28.188,
+              "y": 53.938,
+              "w": 1.75,
+              "h": 1.4,
+              "facing": "N",
+              "W": 1.75,
+              "D": 1.4,
+              "room_id": "gf_bath_1"
+            }
+          ]
+        },
+        {
+          "name": "REAR LAWN",
+          "type": "lawn",
+          "door_from": null,
+          "id": "gf_rear_lawn",
+          "x_ft": 0.0,
+          "y_ft": 58.0,
+          "w_ft": 35.0,
+          "l_ft": 7.0,
+          "level": 0,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": [
+            {
+              "type": "tree",
+              "x": 0.5,
+              "y": 58.5,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "gf_rear_lawn"
+            },
+            {
+              "type": "tree",
+              "x": 32.0,
+              "y": 62.0,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "gf_rear_lawn"
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "kind": "door",
+          "room_id": "gf_drawing_room",
+          "from_id": "gf_car_porch",
+          "level": 0,
+          "orient": "h",
+          "coord": 23.25,
+          "s": 6.58,
+          "e": 10.08,
+          "width": 3.5,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            23.25,
+            24.0
+          ],
+          "id": "D0_01"
+        },
+        {
+          "kind": "door",
+          "room_id": "gf_stairwell",
+          "from_id": "gf_car_porch",
+          "level": 0,
+          "orient": "h",
+          "coord": 23.25,
+          "s": 20.767,
+          "e": 23.767,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            23.25,
+            24.0
+          ],
+          "id": "D0_02"
+        },
+        {
+          "kind": "door",
+          "room_id": "gf_tv_lounge",
+          "from_id": "gf_drawing_room",
+          "level": 0,
+          "orient": "h",
+          "coord": 35.0,
+          "s": 6.58,
+          "e": 10.08,
+          "width": 3.5,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            34.812,
+            35.188
+          ],
+          "id": "D0_03"
+        },
+        {
+          "kind": "door",
+          "room_id": "gf_kitchen",
+          "from_id": "gf_tv_lounge",
+          "level": 0,
+          "orient": "v",
+          "coord": 20.25,
+          "s": 35.517,
+          "e": 38.517,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            20.062,
+            20.438
+          ],
+          "id": "D0_04"
+        },
+        {
+          "kind": "door",
+          "room_id": "gf_bedroom_1",
+          "from_id": "gf_tv_lounge",
+          "level": 0,
+          "orient": "h",
+          "coord": 46.5,
+          "s": 6.58,
+          "e": 9.58,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            46.312,
+            46.688
+          ],
+          "id": "D0_05"
+        },
+        {
+          "kind": "door",
+          "room_id": "gf_bath_1",
+          "from_id": "gf_bedroom_1",
+          "level": 0,
+          "orient": "v",
+          "coord": 20.25,
+          "s": 54.267,
+          "e": 56.767,
+          "width": 2.5,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            20.062,
+            20.438
+          ],
+          "id": "D0_06"
+        }
+      ],
+      "windows": [
+        {
+          "id": "W0_01",
+          "room_id": "gf_drawing_room",
+          "level": 0,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 26.125,
+          "e": 32.125,
+          "width": 6.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W0_02",
+          "room_id": "gf_drawing_room",
+          "level": 0,
+          "orient": "h",
+          "coord": 23.25,
+          "s": 12.04,
+          "e": 18.04,
+          "width": 6.0,
+          "into": 1,
+          "band": [
+            23.25,
+            24.0
+          ],
+          "faces": "CAR PORCH",
+          "faces_category": "porch",
+          "kind": "window"
+        },
+        {
+          "id": "W0_03",
+          "room_id": "gf_stairwell",
+          "level": 0,
+          "orient": "h",
+          "coord": 23.25,
+          "s": 27.758,
+          "e": 30.758,
+          "width": 3.0,
+          "into": 1,
+          "band": [
+            23.25,
+            24.0
+          ],
+          "faces": "CAR PORCH",
+          "faces_category": "porch",
+          "kind": "window"
+        },
+        {
+          "id": "W0_04",
+          "room_id": "gf_tv_lounge",
+          "level": 0,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 37.75,
+          "e": 43.75,
+          "width": 6.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W0_05",
+          "room_id": "gf_bedroom_1",
+          "level": 0,
+          "orient": "h",
+          "coord": 58.0,
+          "s": 10.375,
+          "e": 15.375,
+          "width": 5.0,
+          "into": -1,
+          "band": [
+            57.25,
+            58.0
+          ],
+          "faces": "REAR LAWN",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W0_06",
+          "room_id": "gf_bedroom_1",
+          "level": 0,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 49.75,
+          "e": 54.75,
+          "width": 5.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W0_07",
+          "room_id": "gf_bath_1",
+          "level": 0,
+          "orient": "h",
+          "coord": 58.0,
+          "s": 26.625,
+          "e": 28.625,
+          "width": 2.0,
+          "into": -1,
+          "band": [
+            57.25,
+            58.0
+          ],
+          "faces": "REAR LAWN",
+          "faces_category": "outdoor",
+          "kind": "ventilator"
+        }
+      ],
+      "furniture": [
+        {
+          "type": "tree",
+          "x": 0.5,
+          "y": 0.5,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "gf_front_lawn"
+        },
+        {
+          "type": "tree",
+          "x": 32.0,
+          "y": 11.0,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "gf_front_lawn"
+        },
+        {
+          "type": "sofa_3",
+          "x": 17.062,
+          "y": 26.0,
+          "w": 3.0,
+          "h": 7.0,
+          "facing": "W",
+          "W": 7.0,
+          "D": 3.0,
+          "room_id": "gf_drawing_room"
+        },
+        {
+          "type": "coffee_table",
+          "x": 13.562,
+          "y": 27.5,
+          "w": 2.0,
+          "h": 4.0,
+          "facing": "W",
+          "W": 4.0,
+          "D": 2.0,
+          "room_id": "gf_drawing_room"
+        },
+        {
+          "type": "armchair",
+          "x": 11.75,
+          "y": 24.0,
+          "w": 2.75,
+          "h": 2.75,
+          "facing": "N",
+          "W": 2.75,
+          "D": 2.75,
+          "room_id": "gf_drawing_room"
+        },
+        {
+          "type": "armchair",
+          "x": 11.75,
+          "y": 32.062,
+          "w": 2.75,
+          "h": 2.75,
+          "facing": "S",
+          "W": 2.75,
+          "D": 2.75,
+          "room_id": "gf_drawing_room"
+        },
+        {
+          "type": "sofa_3",
+          "x": 9.75,
+          "y": 43.312,
+          "w": 7.0,
+          "h": 3.0,
+          "facing": "S",
+          "W": 7.0,
+          "D": 3.0,
+          "room_id": "gf_tv_lounge"
+        },
+        {
+          "type": "coffee_table",
+          "x": 11.25,
+          "y": 39.812,
+          "w": 4.0,
+          "h": 2.0,
+          "facing": "S",
+          "W": 4.0,
+          "D": 2.0,
+          "room_id": "gf_tv_lounge"
+        },
+        {
+          "type": "tv_console",
+          "x": 10.75,
+          "y": 35.188,
+          "w": 5.0,
+          "h": 1.5,
+          "facing": "N",
+          "W": 5.0,
+          "D": 1.5,
+          "room_id": "gf_tv_lounge"
+        },
+        {
+          "type": "counter",
+          "x": 20.438,
+          "y": 44.312,
+          "w": 13.812,
+          "h": 2.0,
+          "facing": "S",
+          "W": 13.8125,
+          "D": 2.0,
+          "room_id": "gf_kitchen"
+        },
+        {
+          "type": "counter",
+          "x": 32.25,
+          "y": 35.188,
+          "w": 2.0,
+          "h": 9.125,
+          "facing": "W",
+          "W": 9.125,
+          "D": 2.0,
+          "room_id": "gf_kitchen"
+        },
+        {
+          "type": "sink",
+          "x": 30.95,
+          "y": 44.513,
+          "w": 3.0,
+          "h": 1.6,
+          "facing": "S",
+          "W": 3.0,
+          "D": 1.6,
+          "room_id": "gf_kitchen",
+          "on_counter": true
+        },
+        {
+          "type": "hob",
+          "x": 32.45,
+          "y": 38.5,
+          "w": 1.6,
+          "h": 2.5,
+          "facing": "W",
+          "W": 2.5,
+          "D": 1.6,
+          "room_id": "gf_kitchen",
+          "on_counter": true
+        },
+        {
+          "type": "fridge",
+          "x": 23.438,
+          "y": 35.188,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "gf_kitchen"
+        },
+        {
+          "type": "bed_queen",
+          "x": 10.75,
+          "y": 50.5,
+          "w": 5.0,
+          "h": 6.75,
+          "facing": "S",
+          "W": 5.0,
+          "D": 6.75,
+          "room_id": "gf_bedroom_1"
+        },
+        {
+          "type": "nightstand",
+          "x": 9.15,
+          "y": 55.75,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "S",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "gf_bedroom_1"
+        },
+        {
+          "type": "wardrobe",
+          "x": 18.062,
+          "y": 46.688,
+          "w": 2.0,
+          "h": 6.0,
+          "facing": "W",
+          "W": 6.0,
+          "D": 2.0,
+          "room_id": "gf_bedroom_1"
+        },
+        {
+          "type": "bed_single",
+          "x": 20.438,
+          "y": 48.438,
+          "w": 6.5,
+          "h": 3.5,
+          "facing": "E",
+          "W": 3.5,
+          "D": 6.5,
+          "room_id": "gf_bedroom_2"
+        },
+        {
+          "type": "nightstand",
+          "x": 20.438,
+          "y": 46.838,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "E",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "gf_bedroom_2"
+        },
+        {
+          "type": "nightstand",
+          "x": 20.438,
+          "y": 52.038,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "E",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "gf_bedroom_2"
+        },
+        {
+          "type": "wardrobe",
+          "x": 32.25,
+          "y": 46.688,
+          "w": 2.0,
+          "h": 6.0,
+          "facing": "W",
+          "W": 6.0,
+          "D": 2.0,
+          "room_id": "gf_bedroom_2"
+        },
+        {
+          "type": "wc",
+          "x": 26.438,
+          "y": 53.938,
+          "w": 1.6,
+          "h": 2.4,
+          "facing": "N",
+          "W": 1.6,
+          "D": 2.4,
+          "room_id": "gf_bath_1"
+        },
+        {
+          "type": "basin",
+          "x": 28.188,
+          "y": 53.938,
+          "w": 1.75,
+          "h": 1.4,
+          "facing": "N",
+          "W": 1.75,
+          "D": 1.4,
+          "room_id": "gf_bath_1"
+        },
+        {
+          "type": "tree",
+          "x": 0.5,
+          "y": 58.5,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "gf_rear_lawn"
+        },
+        {
+          "type": "tree",
+          "x": 32.0,
+          "y": 62.0,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "gf_rear_lawn"
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "label": "FIRST FLOOR",
+      "layout": {
+        "split": "rows",
+        "parts": [
+          {
+            "size_ft": 10.75,
+            "room": {
+              "name": "FRONT BALCONY",
+              "type": "balcony",
+              "door_from": null,
+              "id": "ff_front_balcony"
+            },
+            "_line": 26
+          },
+          {
+            "split": "cols",
+            "parts": [
+              {
+                "size_ft": 5.375,
+                "room": {
+                  "name": "SIDE PASSAGE",
+                  "type": "open",
+                  "door_from": null,
+                  "id": "ff_side_passage"
+                },
+                "_line": 28
+              },
+              {
+                "split": "rows",
+                "parts": [
+                  {
+                    "size_ft": 15.0,
+                    "room": {
+                      "name": "BEDROOM 3",
+                      "type": "bedroom",
+                      "door_from": "ff_upper_lounge",
+                      "furniture": [
+                        "queen_bed",
+                        "wardrobe"
+                      ],
+                      "id": "ff_bedroom_3",
+                      "extra_doors_from": [
+                        "ff_front_balcony"
+                      ]
+                    },
+                    "_line": 30
+                  },
+                  {
+                    "split": "cols",
+                    "parts": [
+                      {
+                        "size_ft": 14.8,
+                        "room": {
+                          "name": "UPPER LOUNGE",
+                          "type": "lounge",
+                          "door_from": "ff_stairwell",
+                          "furniture": [
+                            "sofa_3",
+                            "tv_console"
+                          ],
+                          "id": "ff_upper_lounge"
+                        },
+                        "_line": 32
+                      },
+                      {
+                        "size_ft": 14.825,
+                        "room": {
+                          "name": "STAIRWELL",
+                          "type": "stair",
+                          "door_from": "ff_upper_lounge",
+                          "id": "ff_stairwell"
+                        },
+                        "_line": 33
+                      }
+                    ],
+                    "_line": 31,
+                    "size_ft": 18.5
+                  },
+                  {
+                    "split": "cols",
+                    "parts": [
+                      {
+                        "size_ft": 14.8,
+                        "room": {
+                          "name": "BEDROOM 4",
+                          "type": "bedroom",
+                          "door_from": "ff_upper_lounge",
+                          "furniture": [
+                            "queen_bed",
+                            "wardrobe"
+                          ],
+                          "id": "ff_bedroom_4"
+                        },
+                        "_line": 35
+                      },
+                      {
+                        "split": "rows",
+                        "parts": [
+                          {
+                            "size_ft": 9.225,
+                            "room": {
+                              "name": "BATH 2",
+                              "type": "bath",
+                              "door_from": "ff_bedroom_4",
+                              "id": "ff_bath_2"
+                            },
+                            "_line": 37
+                          },
+                          {
+                            "size_ft": 5.6,
+                            "room": {
+                              "name": "DIRTY KITCHEN",
+                              "type": "dirty_kitchen",
+                              "door_from": "ff_upper_lounge",
+                              "furniture": [
+                                "counter",
+                                "sink",
+                                "hob"
+                              ],
+                              "id": "ff_dirty_kitchen"
+                            },
+                            "_line": 38
+                          }
+                        ],
+                        "_line": 36,
+                        "size_ft": 14.825
+                      }
+                    ],
+                    "_line": 34,
+                    "size_ft": 18.5
+                  }
+                ],
+                "_line": 29,
+                "size_ft": 29.625
+              }
+            ],
+            "_line": 27,
+            "size_ft": 33.5
+          },
+          {
+            "size_ft": 5.375,
+            "room": {
+              "name": "REAR OPEN TERRACE",
+              "type": "terrace",
+              "door_from": null,
+              "id": "ff_rear_open_terrace"
+            },
+            "_line": 39
+          }
+        ],
+        "_line": 25
+      },
+      "geometry_source": "slicing_tree",
+      "rooms": [
+        {
+          "name": "FRONT BALCONY",
+          "type": "balcony",
+          "door_from": null,
+          "id": "ff_front_balcony",
+          "x_ft": 0.0,
+          "y_ft": 0.0,
+          "w_ft": 35.0,
+          "l_ft": 14.0,
+          "level": 1,
+          "category": "outdoor",
+          "door": {
+            "wall": "north",
+            "offset_ft": 6.58,
+            "width_ft": 3.0,
+            "swing": "out"
+          },
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "SIDE PASSAGE",
+          "type": "open",
+          "door_from": null,
+          "id": "ff_side_passage",
+          "x_ft": 0.0,
+          "y_ft": 14.0,
+          "w_ft": 5.5,
+          "l_ft": 44.0,
+          "level": 1,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "BEDROOM 3",
+          "type": "bedroom",
+          "door_from": "ff_upper_lounge",
+          "furniture": [
+            "queen_bed",
+            "wardrobe"
+          ],
+          "id": "ff_bedroom_3",
+          "extra_doors_from": [
+            "ff_front_balcony"
+          ],
+          "x_ft": 5.5,
+          "y_ft": 14.0,
+          "w_ft": 29.5,
+          "l_ft": 12.75,
+          "level": 1,
+          "category": "bedroom",
+          "door": {
+            "wall": "north",
+            "offset_ft": 1.08,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "south",
+              "offset_ft": 14.16,
+              "width_ft": 5.0
+            },
+            {
+              "wall": "west",
+              "offset_ft": 3.88,
+              "width_ft": 5.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "bed_queen",
+              "x": 27.5,
+              "y": 18.25,
+              "w": 6.75,
+              "h": 5.0,
+              "facing": "W",
+              "W": 5.0,
+              "D": 6.75,
+              "room_id": "ff_bedroom_3"
+            },
+            {
+              "type": "nightstand",
+              "x": 32.75,
+              "y": 16.65,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "W",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "ff_bedroom_3"
+            },
+            {
+              "type": "nightstand",
+              "x": 32.75,
+              "y": 23.35,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "W",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "ff_bedroom_3"
+            },
+            {
+              "type": "wardrobe",
+              "x": 9.75,
+              "y": 24.562,
+              "w": 6.0,
+              "h": 2.0,
+              "facing": "S",
+              "W": 6.0,
+              "D": 2.0,
+              "room_id": "ff_bedroom_3"
+            },
+            {
+              "type": "dressing_table",
+              "x": 6.25,
+              "y": 19.25,
+              "w": 1.5,
+              "h": 3.0,
+              "facing": "E",
+              "W": 3.0,
+              "D": 1.5,
+              "room_id": "ff_bedroom_3"
+            }
+          ]
+        },
+        {
+          "name": "UPPER LOUNGE",
+          "type": "lounge",
+          "door_from": "ff_stairwell",
+          "furniture": [
+            "sofa_3",
+            "tv_console"
+          ],
+          "id": "ff_upper_lounge",
+          "x_ft": 5.5,
+          "y_ft": 26.75,
+          "w_ft": 14.75,
+          "l_ft": 15.5,
+          "level": 1,
+          "category": "lounge",
+          "door": {
+            "wall": "east",
+            "offset_ft": 0.52,
+            "width_ft": 3.5,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "west",
+              "offset_ft": 4.75,
+              "width_ft": 6.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "sofa_3",
+              "x": 6.25,
+              "y": 30.938,
+              "w": 3.0,
+              "h": 7.0,
+              "facing": "E",
+              "W": 7.0,
+              "D": 3.0,
+              "room_id": "ff_upper_lounge"
+            },
+            {
+              "type": "coffee_table",
+              "x": 10.75,
+              "y": 32.438,
+              "w": 2.0,
+              "h": 4.0,
+              "facing": "E",
+              "W": 4.0,
+              "D": 2.0,
+              "room_id": "ff_upper_lounge"
+            },
+            {
+              "type": "tv_console",
+              "x": 18.562,
+              "y": 31.938,
+              "w": 1.5,
+              "h": 5.0,
+              "facing": "W",
+              "W": 5.0,
+              "D": 1.5,
+              "room_id": "ff_upper_lounge"
+            }
+          ]
+        },
+        {
+          "name": "STAIRWELL",
+          "type": "stair",
+          "door_from": "ff_upper_lounge",
+          "id": "ff_stairwell",
+          "x_ft": 20.25,
+          "y_ft": 26.75,
+          "w_ft": 14.75,
+          "l_ft": 15.5,
+          "level": 1,
+          "category": "stair",
+          "door": {
+            "wall": "west",
+            "offset_ft": 0.52,
+            "width_ft": 3.5,
+            "swing": "out"
+          },
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "BEDROOM 4",
+          "type": "bedroom",
+          "door_from": "ff_upper_lounge",
+          "furniture": [
+            "queen_bed",
+            "wardrobe"
+          ],
+          "id": "ff_bedroom_4",
+          "x_ft": 5.5,
+          "y_ft": 42.25,
+          "w_ft": 14.75,
+          "l_ft": 15.75,
+          "level": 1,
+          "category": "bedroom",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "west",
+              "offset_ft": 5.38,
+              "width_ft": 5.0
+            },
+            {
+              "wall": "north",
+              "offset_ft": 4.88,
+              "width_ft": 5.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "bed_queen",
+              "x": 10.75,
+              "y": 50.5,
+              "w": 5.0,
+              "h": 6.75,
+              "facing": "S",
+              "W": 5.0,
+              "D": 6.75,
+              "room_id": "ff_bedroom_4"
+            },
+            {
+              "type": "nightstand",
+              "x": 9.15,
+              "y": 55.75,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "S",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "ff_bedroom_4"
+            },
+            {
+              "type": "nightstand",
+              "x": 15.85,
+              "y": 55.75,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "S",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "ff_bedroom_4"
+            },
+            {
+              "type": "wardrobe",
+              "x": 18.062,
+              "y": 45.438,
+              "w": 2.0,
+              "h": 6.0,
+              "facing": "W",
+              "W": 6.0,
+              "D": 2.0,
+              "room_id": "ff_bedroom_4"
+            },
+            {
+              "type": "dressing_table",
+              "x": 6.25,
+              "y": 48.438,
+              "w": 1.5,
+              "h": 3.0,
+              "facing": "E",
+              "W": 3.0,
+              "D": 1.5,
+              "room_id": "ff_bedroom_4"
+            }
+          ]
+        },
+        {
+          "name": "BATH 2",
+          "type": "bath",
+          "door_from": "ff_bedroom_4",
+          "id": "ff_bath_2",
+          "x_ft": 20.25,
+          "y_ft": 42.25,
+          "w_ft": 14.75,
+          "l_ft": 9.75,
+          "level": 1,
+          "category": "bath",
+          "door": {
+            "wall": "west",
+            "offset_ft": 0.52,
+            "width_ft": 2.5,
+            "swing": "in"
+          },
+          "windows": [],
+          "furniture_layout": [
+            {
+              "type": "shower",
+              "x": 31.25,
+              "y": 48.812,
+              "w": 3.0,
+              "h": 3.0,
+              "facing": "W",
+              "W": 3.0,
+              "D": 3.0,
+              "room_id": "ff_bath_2"
+            },
+            {
+              "type": "wc",
+              "x": 26.438,
+              "y": 42.438,
+              "w": 1.6,
+              "h": 2.4,
+              "facing": "N",
+              "W": 1.6,
+              "D": 2.4,
+              "room_id": "ff_bath_2"
+            },
+            {
+              "type": "basin",
+              "x": 28.188,
+              "y": 42.438,
+              "w": 1.75,
+              "h": 1.4,
+              "facing": "N",
+              "W": 1.75,
+              "D": 1.4,
+              "room_id": "ff_bath_2"
+            }
+          ]
+        },
+        {
+          "name": "DIRTY KITCHEN",
+          "type": "dirty_kitchen",
+          "door_from": "ff_upper_lounge",
+          "furniture": [
+            "counter",
+            "sink",
+            "hob"
+          ],
+          "id": "ff_dirty_kitchen",
+          "x_ft": 20.25,
+          "y_ft": 52.0,
+          "w_ft": 14.75,
+          "l_ft": 6.0,
+          "level": 1,
+          "category": "kitchen",
+          "door": null,
+          "windows": [
+            {
+              "wall": "north",
+              "offset_ft": 5.38,
+              "width_ft": 4.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "counter",
+              "x": 20.438,
+              "y": 55.25,
+              "w": 13.812,
+              "h": 2.0,
+              "facing": "S",
+              "W": 13.8125,
+              "D": 2.0,
+              "room_id": "ff_dirty_kitchen"
+            },
+            {
+              "type": "counter",
+              "x": 20.438,
+              "y": 52.188,
+              "w": 2.0,
+              "h": 3.062,
+              "facing": "E",
+              "W": 3.0625,
+              "D": 2.0,
+              "room_id": "ff_dirty_kitchen"
+            },
+            {
+              "type": "sink",
+              "x": 26.125,
+              "y": 55.45,
+              "w": 3.0,
+              "h": 1.6,
+              "facing": "S",
+              "W": 3.0,
+              "D": 1.6,
+              "room_id": "ff_dirty_kitchen",
+              "on_counter": true
+            },
+            {
+              "type": "fridge",
+              "x": 22.438,
+              "y": 52.188,
+              "w": 2.5,
+              "h": 2.5,
+              "facing": "N",
+              "W": 2.5,
+              "D": 2.5,
+              "room_id": "ff_dirty_kitchen"
+            }
+          ]
+        },
+        {
+          "name": "REAR OPEN TERRACE",
+          "type": "terrace",
+          "door_from": null,
+          "id": "ff_rear_open_terrace",
+          "x_ft": 0.0,
+          "y_ft": 58.0,
+          "w_ft": 35.0,
+          "l_ft": 7.0,
+          "level": 1,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": []
+        }
+      ],
+      "doors": [
+        {
+          "kind": "door",
+          "room_id": "ff_bedroom_3",
+          "from_id": "ff_upper_lounge",
+          "level": 1,
+          "orient": "h",
+          "coord": 26.75,
+          "s": 6.58,
+          "e": 9.58,
+          "width": 3.0,
+          "hinge": "s",
+          "into": -1,
+          "band": [
+            26.562,
+            26.938
+          ],
+          "id": "D1_01"
+        },
+        {
+          "kind": "door",
+          "room_id": "ff_bedroom_3",
+          "from_id": "ff_front_balcony",
+          "level": 1,
+          "orient": "h",
+          "coord": 14.0,
+          "s": 6.58,
+          "e": 9.58,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            14.0,
+            14.75
+          ],
+          "id": "D1_02"
+        },
+        {
+          "kind": "door",
+          "room_id": "ff_upper_lounge",
+          "from_id": "ff_stairwell",
+          "level": 1,
+          "orient": "v",
+          "coord": 20.25,
+          "s": 27.267,
+          "e": 30.767,
+          "width": 3.5,
+          "hinge": "s",
+          "into": -1,
+          "band": [
+            20.062,
+            20.438
+          ],
+          "id": "D1_03"
+        },
+        {
+          "kind": "door",
+          "room_id": "ff_bedroom_4",
+          "from_id": "ff_upper_lounge",
+          "level": 1,
+          "orient": "h",
+          "coord": 42.25,
+          "s": 6.58,
+          "e": 9.58,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            42.062,
+            42.438
+          ],
+          "id": "D1_04"
+        },
+        {
+          "kind": "door",
+          "room_id": "ff_bath_2",
+          "from_id": "ff_bedroom_4",
+          "level": 1,
+          "orient": "v",
+          "coord": 20.25,
+          "s": 42.767,
+          "e": 45.267,
+          "width": 2.5,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            20.062,
+            20.438
+          ],
+          "id": "D1_05"
+        }
+      ],
+      "windows": [
+        {
+          "id": "W1_01",
+          "room_id": "ff_bedroom_3",
+          "level": 1,
+          "orient": "h",
+          "coord": 14.0,
+          "s": 19.665,
+          "e": 24.665,
+          "width": 5.0,
+          "into": 1,
+          "band": [
+            14.0,
+            14.75
+          ],
+          "faces": "FRONT BALCONY",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W1_02",
+          "room_id": "ff_bedroom_3",
+          "level": 1,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 17.875,
+          "e": 22.875,
+          "width": 5.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W1_03",
+          "room_id": "ff_upper_lounge",
+          "level": 1,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 31.5,
+          "e": 37.5,
+          "width": 6.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W1_04",
+          "room_id": "ff_bedroom_4",
+          "level": 1,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 47.625,
+          "e": 52.625,
+          "width": 5.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W1_05",
+          "room_id": "ff_bedroom_4",
+          "level": 1,
+          "orient": "h",
+          "coord": 58.0,
+          "s": 10.375,
+          "e": 15.375,
+          "width": 5.0,
+          "into": -1,
+          "band": [
+            57.25,
+            58.0
+          ],
+          "faces": "REAR OPEN TERRACE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W1_06",
+          "room_id": "ff_dirty_kitchen",
+          "level": 1,
+          "orient": "h",
+          "coord": 58.0,
+          "s": 25.625,
+          "e": 29.625,
+          "width": 4.0,
+          "into": -1,
+          "band": [
+            57.25,
+            58.0
+          ],
+          "faces": "REAR OPEN TERRACE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        }
+      ],
+      "furniture": [
+        {
+          "type": "bed_queen",
+          "x": 27.5,
+          "y": 18.25,
+          "w": 6.75,
+          "h": 5.0,
+          "facing": "W",
+          "W": 5.0,
+          "D": 6.75,
+          "room_id": "ff_bedroom_3"
+        },
+        {
+          "type": "nightstand",
+          "x": 32.75,
+          "y": 16.65,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "W",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "ff_bedroom_3"
+        },
+        {
+          "type": "nightstand",
+          "x": 32.75,
+          "y": 23.35,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "W",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "ff_bedroom_3"
+        },
+        {
+          "type": "wardrobe",
+          "x": 9.75,
+          "y": 24.562,
+          "w": 6.0,
+          "h": 2.0,
+          "facing": "S",
+          "W": 6.0,
+          "D": 2.0,
+          "room_id": "ff_bedroom_3"
+        },
+        {
+          "type": "dressing_table",
+          "x": 6.25,
+          "y": 19.25,
+          "w": 1.5,
+          "h": 3.0,
+          "facing": "E",
+          "W": 3.0,
+          "D": 1.5,
+          "room_id": "ff_bedroom_3"
+        },
+        {
+          "type": "sofa_3",
+          "x": 6.25,
+          "y": 30.938,
+          "w": 3.0,
+          "h": 7.0,
+          "facing": "E",
+          "W": 7.0,
+          "D": 3.0,
+          "room_id": "ff_upper_lounge"
+        },
+        {
+          "type": "coffee_table",
+          "x": 10.75,
+          "y": 32.438,
+          "w": 2.0,
+          "h": 4.0,
+          "facing": "E",
+          "W": 4.0,
+          "D": 2.0,
+          "room_id": "ff_upper_lounge"
+        },
+        {
+          "type": "tv_console",
+          "x": 18.562,
+          "y": 31.938,
+          "w": 1.5,
+          "h": 5.0,
+          "facing": "W",
+          "W": 5.0,
+          "D": 1.5,
+          "room_id": "ff_upper_lounge"
+        },
+        {
+          "type": "bed_queen",
+          "x": 10.75,
+          "y": 50.5,
+          "w": 5.0,
+          "h": 6.75,
+          "facing": "S",
+          "W": 5.0,
+          "D": 6.75,
+          "room_id": "ff_bedroom_4"
+        },
+        {
+          "type": "nightstand",
+          "x": 9.15,
+          "y": 55.75,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "S",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "ff_bedroom_4"
+        },
+        {
+          "type": "nightstand",
+          "x": 15.85,
+          "y": 55.75,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "S",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "ff_bedroom_4"
+        },
+        {
+          "type": "wardrobe",
+          "x": 18.062,
+          "y": 45.438,
+          "w": 2.0,
+          "h": 6.0,
+          "facing": "W",
+          "W": 6.0,
+          "D": 2.0,
+          "room_id": "ff_bedroom_4"
+        },
+        {
+          "type": "dressing_table",
+          "x": 6.25,
+          "y": 48.438,
+          "w": 1.5,
+          "h": 3.0,
+          "facing": "E",
+          "W": 3.0,
+          "D": 1.5,
+          "room_id": "ff_bedroom_4"
+        },
+        {
+          "type": "shower",
+          "x": 31.25,
+          "y": 48.812,
+          "w": 3.0,
+          "h": 3.0,
+          "facing": "W",
+          "W": 3.0,
+          "D": 3.0,
+          "room_id": "ff_bath_2"
+        },
+        {
+          "type": "wc",
+          "x": 26.438,
+          "y": 42.438,
+          "w": 1.6,
+          "h": 2.4,
+          "facing": "N",
+          "W": 1.6,
+          "D": 2.4,
+          "room_id": "ff_bath_2"
+        },
+        {
+          "type": "basin",
+          "x": 28.188,
+          "y": 42.438,
+          "w": 1.75,
+          "h": 1.4,
+          "facing": "N",
+          "W": 1.75,
+          "D": 1.4,
+          "room_id": "ff_bath_2"
+        },
+        {
+          "type": "counter",
+          "x": 20.438,
+          "y": 55.25,
+          "w": 13.812,
+          "h": 2.0,
+          "facing": "S",
+          "W": 13.8125,
+          "D": 2.0,
+          "room_id": "ff_dirty_kitchen"
+        },
+        {
+          "type": "counter",
+          "x": 20.438,
+          "y": 52.188,
+          "w": 2.0,
+          "h": 3.062,
+          "facing": "E",
+          "W": 3.0625,
+          "D": 2.0,
+          "room_id": "ff_dirty_kitchen"
+        },
+        {
+          "type": "sink",
+          "x": 26.125,
+          "y": 55.45,
+          "w": 3.0,
+          "h": 1.6,
+          "facing": "S",
+          "W": 3.0,
+          "D": 1.6,
+          "room_id": "ff_dirty_kitchen",
+          "on_counter": true
+        },
+        {
+          "type": "fridge",
+          "x": 22.438,
+          "y": 52.188,
+          "w": 2.5,
+          "h": 2.5,
+          "facing": "N",
+          "W": 2.5,
+          "D": 2.5,
+          "room_id": "ff_dirty_kitchen"
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "label": "ROOF",
+      "layout": {
+        "split": "rows",
+        "parts": [
+          {
+            "split": "cols",
+            "parts": [
+              {
+                "size_ft": 5.375,
+                "room": {
+                  "name": "SIDE PASSAGE",
+                  "type": "open",
+                  "door_from": null,
+                  "id": "rf_side_passage"
+                },
+                "_line": 44
+              },
+              {
+                "split": "rows",
+                "parts": [
+                  {
+                    "size_ft": 15.0,
+                    "room": {
+                      "name": "STAIR MUMTY",
+                      "type": "stair",
+                      "door_from": null,
+                      "id": "rf_stair_mumty"
+                    },
+                    "_line": 46
+                  },
+                  {
+                    "size_ft": 18.5,
+                    "room": {
+                      "name": "SERVANT QUARTER",
+                      "type": "servant",
+                      "door_from": "rf_stair_mumty",
+                      "furniture": [
+                        "single_bed"
+                      ],
+                      "id": "rf_servant_quarter"
+                    },
+                    "_line": 47
+                  },
+                  {
+                    "size_ft": 14.825,
+                    "room": {
+                      "name": "SERVANT BATH",
+                      "type": "bath",
+                      "door_from": "rf_servant_quarter",
+                      "furniture": [
+                        "sink",
+                        "wc"
+                      ],
+                      "id": "rf_servant_bath"
+                    },
+                    "_line": 48
+                  }
+                ],
+                "_line": 45,
+                "size_ft": 29.625
+              }
+            ],
+            "_line": 43,
+            "size_ft": 33.5
+          },
+          {
+            "size_ft": 5.375,
+            "room": {
+              "name": "REAR OPEN",
+              "type": "open",
+              "door_from": null,
+              "id": "rf_rear_open"
+            },
+            "_line": 49
+          }
+        ],
+        "_line": 42
+      },
+      "roof": true,
+      "geometry_source": "slicing_tree",
+      "rooms": [
+        {
+          "name": "SIDE PASSAGE",
+          "type": "open",
+          "door_from": null,
+          "id": "rf_side_passage",
+          "x_ft": 0.0,
+          "y_ft": 0.0,
+          "w_ft": 5.5,
+          "l_ft": 56.0,
+          "level": 2,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": []
+        },
+        {
+          "name": "STAIR MUMTY",
+          "type": "stair",
+          "door_from": null,
+          "id": "rf_stair_mumty",
+          "x_ft": 5.5,
+          "y_ft": 0.0,
+          "w_ft": 29.5,
+          "l_ft": 17.5,
+          "level": 2,
+          "category": "stair",
+          "door": {
+            "wall": "north",
+            "offset_ft": 1.08,
+            "width_ft": 3.0,
+            "swing": "out"
+          },
+          "windows": [
+            {
+              "wall": "south",
+              "offset_ft": 13.25,
+              "width_ft": 3.0
+            }
+          ],
+          "furniture_layout": []
+        },
+        {
+          "name": "SERVANT QUARTER",
+          "type": "servant",
+          "door_from": "rf_stair_mumty",
+          "furniture": [
+            "single_bed"
+          ],
+          "id": "rf_servant_quarter",
+          "x_ft": 5.5,
+          "y_ft": 17.5,
+          "w_ft": 29.5,
+          "l_ft": 21.25,
+          "level": 2,
+          "category": "bedroom",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 3.0,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "west",
+              "offset_ft": 8.12,
+              "width_ft": 5.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "bed_single",
+              "x": 27.75,
+              "y": 26.438,
+              "w": 6.5,
+              "h": 3.5,
+              "facing": "W",
+              "W": 3.5,
+              "D": 6.5,
+              "room_id": "rf_servant_quarter"
+            },
+            {
+              "type": "nightstand",
+              "x": 32.75,
+              "y": 24.838,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "W",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "rf_servant_quarter"
+            },
+            {
+              "type": "nightstand",
+              "x": 32.75,
+              "y": 30.038,
+              "w": 1.5,
+              "h": 1.5,
+              "facing": "W",
+              "W": 1.5,
+              "D": 1.5,
+              "room_id": "rf_servant_quarter"
+            },
+            {
+              "type": "wardrobe",
+              "x": 9.75,
+              "y": 17.688,
+              "w": 6.0,
+              "h": 2.0,
+              "facing": "N",
+              "W": 6.0,
+              "D": 2.0,
+              "room_id": "rf_servant_quarter"
+            },
+            {
+              "type": "dressing_table",
+              "x": 32.75,
+              "y": 21.688,
+              "w": 1.5,
+              "h": 3.0,
+              "facing": "W",
+              "W": 3.0,
+              "D": 1.5,
+              "room_id": "rf_servant_quarter"
+            }
+          ]
+        },
+        {
+          "name": "SERVANT BATH",
+          "type": "bath",
+          "door_from": "rf_servant_quarter",
+          "furniture": [
+            "sink",
+            "wc"
+          ],
+          "id": "rf_servant_bath",
+          "x_ft": 5.5,
+          "y_ft": 38.75,
+          "w_ft": 29.5,
+          "l_ft": 17.25,
+          "level": 2,
+          "category": "bath",
+          "door": {
+            "wall": "south",
+            "offset_ft": 1.08,
+            "width_ft": 2.5,
+            "swing": "in"
+          },
+          "windows": [
+            {
+              "wall": "north",
+              "offset_ft": 13.75,
+              "width_ft": 2.0
+            }
+          ],
+          "furniture_layout": [
+            {
+              "type": "shower",
+              "x": 31.25,
+              "y": 52.25,
+              "w": 3.0,
+              "h": 3.0,
+              "facing": "S",
+              "W": 3.0,
+              "D": 3.0,
+              "room_id": "rf_servant_bath"
+            },
+            {
+              "type": "wc",
+              "x": 6.25,
+              "y": 46.188,
+              "w": 2.4,
+              "h": 1.6,
+              "facing": "E",
+              "W": 1.6,
+              "D": 2.4,
+              "room_id": "rf_servant_bath"
+            },
+            {
+              "type": "basin",
+              "x": 6.25,
+              "y": 47.938,
+              "w": 1.4,
+              "h": 1.75,
+              "facing": "E",
+              "W": 1.75,
+              "D": 1.4,
+              "room_id": "rf_servant_bath"
+            }
+          ]
+        },
+        {
+          "name": "REAR OPEN",
+          "type": "open",
+          "door_from": null,
+          "id": "rf_rear_open",
+          "x_ft": 0.0,
+          "y_ft": 56.0,
+          "w_ft": 35.0,
+          "l_ft": 9.0,
+          "level": 2,
+          "category": "outdoor",
+          "door": null,
+          "windows": [],
+          "furniture_layout": []
+        }
+      ],
+      "doors": [
+        {
+          "kind": "door",
+          "room_id": "rf_servant_quarter",
+          "from_id": "rf_stair_mumty",
+          "level": 2,
+          "orient": "h",
+          "coord": 17.5,
+          "s": 6.58,
+          "e": 9.58,
+          "width": 3.0,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            17.312,
+            17.688
+          ],
+          "id": "D2_01"
+        },
+        {
+          "kind": "door",
+          "room_id": "rf_servant_bath",
+          "from_id": "rf_servant_quarter",
+          "level": 2,
+          "orient": "h",
+          "coord": 38.75,
+          "s": 6.58,
+          "e": 9.08,
+          "width": 2.5,
+          "hinge": "s",
+          "into": 1,
+          "band": [
+            38.562,
+            38.938
+          ],
+          "id": "D2_02"
+        }
+      ],
+      "windows": [
+        {
+          "id": "W2_01",
+          "room_id": "rf_stair_mumty",
+          "level": 2,
+          "orient": "h",
+          "coord": 0.0,
+          "s": 18.75,
+          "e": 21.75,
+          "width": 3.0,
+          "into": 1,
+          "band": [
+            0.0,
+            0.75
+          ],
+          "faces": "STREET",
+          "faces_category": "street",
+          "kind": "window"
+        },
+        {
+          "id": "W2_02",
+          "room_id": "rf_servant_quarter",
+          "level": 2,
+          "orient": "v",
+          "coord": 5.5,
+          "s": 25.625,
+          "e": 30.625,
+          "width": 5.0,
+          "into": 1,
+          "band": [
+            5.5,
+            6.25
+          ],
+          "faces": "SIDE PASSAGE",
+          "faces_category": "outdoor",
+          "kind": "window"
+        },
+        {
+          "id": "W2_03",
+          "room_id": "rf_servant_bath",
+          "level": 2,
+          "orient": "h",
+          "coord": 56.0,
+          "s": 19.25,
+          "e": 21.25,
+          "width": 2.0,
+          "into": -1,
+          "band": [
+            55.25,
+            56.0
+          ],
+          "faces": "REAR OPEN",
+          "faces_category": "outdoor",
+          "kind": "ventilator"
+        }
+      ],
+      "furniture": [
+        {
+          "type": "bed_single",
+          "x": 27.75,
+          "y": 26.438,
+          "w": 6.5,
+          "h": 3.5,
+          "facing": "W",
+          "W": 3.5,
+          "D": 6.5,
+          "room_id": "rf_servant_quarter"
+        },
+        {
+          "type": "nightstand",
+          "x": 32.75,
+          "y": 24.838,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "W",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "rf_servant_quarter"
+        },
+        {
+          "type": "nightstand",
+          "x": 32.75,
+          "y": 30.038,
+          "w": 1.5,
+          "h": 1.5,
+          "facing": "W",
+          "W": 1.5,
+          "D": 1.5,
+          "room_id": "rf_servant_quarter"
+        },
+        {
+          "type": "wardrobe",
+          "x": 9.75,
+          "y": 17.688,
+          "w": 6.0,
+          "h": 2.0,
+          "facing": "N",
+          "W": 6.0,
+          "D": 2.0,
+          "room_id": "rf_servant_quarter"
+        },
+        {
+          "type": "dressing_table",
+          "x": 32.75,
+          "y": 21.688,
+          "w": 1.5,
+          "h": 3.0,
+          "facing": "W",
+          "W": 3.0,
+          "D": 1.5,
+          "room_id": "rf_servant_quarter"
+        },
+        {
+          "type": "shower",
+          "x": 31.25,
+          "y": 52.25,
+          "w": 3.0,
+          "h": 3.0,
+          "facing": "S",
+          "W": 3.0,
+          "D": 3.0,
+          "room_id": "rf_servant_bath"
+        },
+        {
+          "type": "wc",
+          "x": 6.25,
+          "y": 46.188,
+          "w": 2.4,
+          "h": 1.6,
+          "facing": "E",
+          "W": 1.6,
+          "D": 2.4,
+          "room_id": "rf_servant_bath"
+        },
+        {
+          "type": "basin",
+          "x": 6.25,
+          "y": 47.938,
+          "w": 1.4,
+          "h": 1.75,
+          "facing": "E",
+          "W": 1.75,
+          "D": 1.4,
+          "room_id": "rf_servant_bath"
+        }
+      ]
+    }
+  ],
+  "bylaw_context": {
+    "authority": "DHA_LAHORE",
+    "city": "Lahore",
+    "plot_marla": 10.0,
+    "plot_width_ft": 35.0,
+    "plot_length_ft": 65.0,
+    "storeys": 0,
+    "front_setback_ft": 10.75,
+    "rear_setback_ft": 5.375,
+    "side_setback_ft": 5.375,
+    "max_ground_coverage_pct": 70.0,
+    "max_far": null,
+    "max_height_ft": 39.0,
+    "max_storeys": 2,
+    "min_habitable_room_area_sqft": 100.0,
+    "min_habitable_room_width_ft": 8.0,
+    "min_kitchen_area_sqft": 50.0,
+    "min_kitchen_width_ft": 6.0,
+    "min_air_well_area_sqft": 50.0,
+    "min_air_well_width_ft": 6.0,
+    "min_clear_ceiling_height_ft": 9.5,
+    "source_quality": "primary",
+    "citations": [
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "22(a)",
+        "page": 21,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "10 Marla Plot 10 feet \u2013 9\u201d 5 feet \u2013 4\u00bd \u201c 5 feet \u2013 4\u00bd\u201d",
+        "status": "verified_quote",
+        "parameter": "front_setback_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "22(a)",
+        "page": 21,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "10 Marla Plot 10 feet \u2013 9\u201d 5 feet \u2013 4\u00bd \u201c 5 feet \u2013 4\u00bd\u201d",
+        "status": "verified_quote",
+        "parameter": "rear_setback_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "22(a)",
+        "page": 21,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "10 Marla Plot 10 feet \u2013 9\u201d 5 feet \u2013 4\u00bd \u201c 5 feet \u2013 4\u00bd\u201d",
+        "status": "verified_quote",
+        "parameter": "side_setback_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "22(b)(4)",
+        "page": 22,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "shall not be less than 3 feet 9 inches",
+        "status": "verified_quote",
+        "parameter": "min_side_clear_space_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "23(a)",
+        "page": 22,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "shall not exceed 39 feet from crown of the road for all phases",
+        "status": "verified_quote",
+        "parameter": "max_height_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "23(a)",
+        "page": 22,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "height of residential building without mumtee and parapet shall be 32 feet (second floor not permitted)",
+        "status": "verified_quote",
+        "parameter": "max_height_without_mumtee_parapet_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "23(a)",
+        "page": 22,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "(second floor not permitted)",
+        "status": "verified_quote",
+        "parameter": "max_storeys_excl_basement"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "27(a)(3)",
+        "page": 24,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "(b) 7-10 Marla 82% of GF",
+        "status": "verified_quote",
+        "parameter": "first_floor_max_pct_of_ground_floor"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "27(a)(9)",
+        "page": 25,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "Maximum width of the porch shall be 9 feet",
+        "status": "verified_quote",
+        "parameter": "porch_max_width_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "27(a)(8)",
+        "page": 25,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "Upto 10 Marlas - One (corner plot may have two)",
+        "status": "verified_quote",
+        "parameter": "max_porches_on_boundary_wall"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "27(a)(4)",
+        "page": 24,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "2 feet wide sun/rain shade and roof projection",
+        "status": "verified_quote",
+        "parameter": "sunshade_projection_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "28(a)",
+        "page": 25,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "shall not be less than 1\u2019-6\u201d from the crown",
+        "status": "verified_quote",
+        "parameter": "plinth_min_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "29(a)",
+        "page": 26,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "Maximum height of boundary wall shall be 7 feet from crown of the adjacent road",
+        "status": "verified_quote",
+        "parameter": "boundary_wall_max_height_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "32(a)",
+        "page": 26,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "shall not be less than 100 Sft (minimum dimension not less than 9 feet)",
+        "status": "verified_quote",
+        "parameter": "min_living_room_area_sqft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "32(a)",
+        "page": 26,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "(minimum dimension not less than 9 feet)",
+        "status": "verified_quote",
+        "parameter": "min_living_room_dimension_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "32(b)",
+        "page": 27,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "shall not be less than 9 feet 6 inches",
+        "status": "verified_quote",
+        "parameter": "min_ceiling_height_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "32(b)",
+        "page": 27,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "maximum height of ground / first floor shall be 18 feet",
+        "status": "verified_quote",
+        "parameter": "max_floor_height_ft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "33(a)",
+        "page": 27,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "Upto 10 Marlas - 175 Sft",
+        "status": "verified_quote",
+        "parameter": "stair_mumtee_max_area_sqft"
+      },
+      {
+        "authority": "DHA_LAHORE",
+        "clause": "35(a)",
+        "page": 28,
+        "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+        "source_file": "20-Apr-2026-Byelaws-final.pdf",
+        "quote": "Single storey basement shall be permitted in the residential area",
+        "status": "verified_quote",
+        "parameter": "basement_storeys_max"
+      }
+    ],
+    "conflicts": [],
+    "warnings": [],
+    "advisory_notes": [
+      "[rules:R0113] DHA Lahore dha residential, plot 7-10 Marla: first floor max percent of ground floor = 82 %. Source: DHA Lahore Construction & Development Regulations 2026 (20 ",
+      "[rules:R0131] DHA Lahore dha residential, plot Upto 10 Marlas: stair mumtee max area square feet = 175 sqft. Source: DHA Lahore Construction & Development Regulations 2026 (2",
+      "[rules:R0121] DHA Lahore dha residential, plot Upto 10 Marlas: max porches on boundary wall = 1 count (corner plot may have two). Source: DHA Lahore Construction & Developmen"
+    ]
+  },
+  "plot_width_ft": 35.0,
+  "plot_length_ft": 65.0,
+  "front_setback_ft": 10.75,
+  "rear_setback_ft": 5.375,
+  "side_setback_ft": 5.375,
+  "validation": {
+    "status": "FAIL",
+    "score": 0.0,
+    "errors": [
+      {
+        "code": "SCRIPT_BAD_REF",
+        "level": "error",
+        "line": 46,
+        "floor": null,
+        "room": null,
+        "message": "line 46: door: 'ROOF' is not a space on LEVEL 2 (names: SIDE PASSAGE, STAIR MUMTY, SERVANT QUARTER, SERVANT BATH, REAR OPEN)"
+      },
+      {
+        "code": "DOOR_NO_SHARED_WALL",
+        "level": "error",
+        "floor": 0,
+        "room": "gf_bedroom_2",
+        "message": "gf_bedroom_2 (BEDROOM 2) and gf_tv_lounge (TV LOUNGE) do not share a wall. BEDROOM 2 really touches: KITCHEN (15 ft), BATH 1 (15 ft), BEDROOM 1 (7 ft) - write door: one of these (lobby / lounge / corridor / gallery / its own room), or move BEDROOM 2 beside the space you want it entered from"
+      },
+      {
+        "code": "MIN_ROOM_WIDTH",
+        "level": "error",
+        "floor": 0,
+        "room": "gf_bedroom_2",
+        "message": "[DHA_LAHORE Clause 5.2.2(a)(i), p.34] gf_bedroom_2 (BEDROOM 2) narrowest dimension 7.2 ft is below statutory minimum 8.0 ft"
+      },
+      {
+        "code": "UNREACHABLE",
+        "level": "error",
+        "floor": 0,
+        "room": "gf_bedroom_2",
+        "message": "gf_bedroom_2 (BEDROOM 2) cannot be reached from the street entrance"
+      },
+      {
+        "code": "LANDLOCKED",
+        "level": "error",
+        "floor": 0,
+        "room": "gf_kitchen",
+        "message": "gf_kitchen (KITCHEN) has no wall on open air - it gets no window - fix: move it into the front or rear band, or put an OTS (type ots) or the gallery next to it in the same ROWS / COLS group so one of its walls faces open air"
+      },
+      {
+        "code": "LANDLOCKED",
+        "level": "error",
+        "floor": 0,
+        "room": "gf_bedroom_2",
+        "message": "gf_bedroom_2 (BEDROOM 2) has no wall on open air - it gets no window - fix: move it into the front or rear band, or put an OTS (type ots) or the gallery next to it in the same ROWS / COLS group so one of its walls faces open air"
+      },
+      {
+        "code": "DOOR_NO_SHARED_WALL",
+        "level": "error",
+        "floor": 1,
+        "room": "ff_dirty_kitchen",
+        "message": "ff_dirty_kitchen (DIRTY KITCHEN) and ff_upper_lounge (UPPER LOUNGE) do not share a wall. DIRTY KITCHEN really touches: REAR OPEN TERRACE (15 ft), BATH 2 (15 ft), BEDROOM 4 (6 ft) - write door: one of these (lobby / lounge / corridor / gallery / its own room), or move DIRTY KITCHEN beside the space you want it entered from"
+      },
+      {
+        "code": "UNREACHABLE",
+        "level": "error",
+        "floor": 1,
+        "room": "ff_dirty_kitchen",
+        "message": "ff_dirty_kitchen (DIRTY KITCHEN) cannot be reached from the staircase"
+      },
+      {
+        "code": "NO_DOOR",
+        "level": "error",
+        "floor": 2,
+        "room": "rf_stair_mumty",
+        "message": "rf_stair_mumty (STAIR MUMTY) has no door and no neighbouring circulation space to host one"
+      },
+      {
+        "code": "STAIR_MISALIGNED",
+        "level": "error",
+        "floor": 1,
+        "room": "ff_stairwell",
+        "message": "staircase on level 1 is not stacked over the ground-floor stair (GF stair at x=20.2, y=23.2, 14.8 x 11.8 ft; overlap 43%). Repeat the same band/column sizes so the stair occupies the identical rectangle"
+      },
+      {
+        "code": "STAIR_MISALIGNED",
+        "level": "error",
+        "floor": 2,
+        "room": "rf_stair_mumty",
+        "message": "staircase on level 2 is not stacked over the ground-floor stair (GF stair at x=20.2, y=23.2, 14.8 x 11.8 ft; overlap 0%). Repeat the same band/column sizes so the stair occupies the identical rectangle"
+      },
+      {
+        "code": "NO_STRUCTURE_BELOW",
+        "level": "error",
+        "floor": 2,
+        "room": "rf_stair_mumty",
+        "message": "rf_stair_mumty (STAIR MUMTY) is built over 413 sq ft of open ground-floor space (lawn/OTS/setback) with no wall or column below"
+      },
+      {
+        "code": "TERRACE_UNSUPPORTED",
+        "level": "error",
+        "floor": 1,
+        "room": "ff_front_balcony",
+        "message": "ff_front_balcony (FRONT BALCONY) is 35 x 14 ft but only 0 of its 490 sq ft stand on built space below - a terrace cannot hang in the air. Fix: put it over the rooms or the car porch of the level below, make it a balcony no deeper than 8 ft, or mark the area open (type open)"
+      },
+      {
+        "code": "STAIR_OUTSIDE_ONLY",
+        "level": "warning",
+        "floor": 0,
+        "room": "gf_stairwell",
+        "message": "STAIRWELL opens only onto CAR PORCH - the family would leave the house to go upstairs. Fix: place the stair beside the lounge / lobby / corridor and write its door: to that space",
+        "severity": "error"
+      },
+      {
+        "code": "BEAM_SPAN_EXCEEDED",
+        "floor": 1,
+        "room": null,
+        "line": null,
+        "message": "BEAM_SPAN_EXCEEDED: Ground Floor CAR PORCH beam span is 29.5 ft (max standard residential beam span is 24.0 ft; engineering default, unverified).",
+        "severity": "error"
+      },
+      {
+        "code": "EXCESSIVE_CANTILEVER",
+        "floor": 1,
+        "room": null,
+        "line": null,
+        "message": "EXCESSIVE_CANTILEVER: First Floor FRONT BALCONY projection is 14.0 ft (max allowable cantilever without columns is 4.5 ft).",
+        "severity": "error"
+      },
+      {
+        "code": "BEAM_SPAN_EXCEEDED",
+        "floor": 1,
+        "room": null,
+        "line": null,
+        "message": "BEAM_SPAN_EXCEEDED: First Floor BEDROOM 3 beam span is 29.5 ft (max standard residential beam span is 24.0 ft; engineering default, unverified).",
+        "severity": "error"
+      },
+      {
+        "code": "MUMTY_ALIGNMENT_ERROR",
+        "floor": 1,
+        "room": null,
+        "line": null,
+        "message": "MUMTY_ALIGNMENT_ERROR: Roof stair mumty does not sit over the lower stairwell core.",
+        "severity": "error"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 5,
+        "floor": null,
+        "room": null,
+        "message": "line 5: the depths under this ROWS add up to 49.625 ft but the space is 65 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 9,
+        "floor": null,
+        "room": null,
+        "message": "line 9: the depths under this ROWS add up to 70.5 ft but the space is 44 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 19,
+        "floor": null,
+        "room": null,
+        "message": "line 19: the depths under this ROWS add up to 14.825 ft but the space is 11.5 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 25,
+        "floor": null,
+        "room": null,
+        "message": "line 25: the depths under this ROWS add up to 49.625 ft but the space is 65 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 29,
+        "floor": null,
+        "room": null,
+        "message": "line 29: the depths under this ROWS add up to 52 ft but the space is 44 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 36,
+        "floor": null,
+        "room": null,
+        "message": "line 36: the depths under this ROWS add up to 14.825 ft but the space is 15.75 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 42,
+        "floor": null,
+        "room": null,
+        "message": "line 42: the depths under this ROWS add up to 38.875 ft but the space is 65 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "SIZE_SCALED",
+        "level": "warning",
+        "line": 45,
+        "floor": null,
+        "room": null,
+        "message": "line 45: the depths under this ROWS add up to 48.325 ft but the space is 56 ft - scaled to fit (the script now shows the real sizes)"
+      },
+      {
+        "code": "EXCESSIVE_BATH_AREA",
+        "level": "warning",
+        "floor": 1,
+        "room": "ff_bath_2",
+        "message": "[Design Proportions] Bathroom ff_bath_2 (BATH 2) area 143.8 sq ft is disproportionately large (11.1% of floor covered area 1298 sq ft, limit 12.0%) (engineering default, unverified)"
+      },
+      {
+        "code": "BATH_NO_VENT",
+        "level": "warning",
+        "floor": 1,
+        "room": "ff_bath_2",
+        "message": "ff_bath_2 (BATH 2) has no outside wall - needs an exhaust fan / ventilation duct"
+      },
+      {
+        "code": "STAIR_IN_SETBACK",
+        "level": "warning",
+        "floor": 2,
+        "room": "rf_stair_mumty",
+        "message": "rf_stair_mumty (STAIR) stands in the front setback (porch / drive way stair)"
+      },
+      {
+        "code": "EXCESSIVE_BATH_AREA",
+        "level": "warning",
+        "floor": 2,
+        "room": "rf_servant_bath",
+        "message": "[Design Proportions] Bathroom rf_servant_bath (SERVANT BATH) area 508.9 sq ft is disproportionately large (30.8% of floor covered area 1652 sq ft, limit 12.0%) (engineering default, unverified)"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for UPPER LOUNGE spans 11.8 ft across ground-floor DRAWING ROOM and requires an engineered transfer beam (estimated span 11.8 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for UPPER LOUNGE spans 11.5 ft across ground-floor TV LOUNGE and requires an engineered transfer beam (estimated span 11.5 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for STAIRWELL spans 11.8 ft across ground-floor STAIRWELL and requires an engineered transfer beam (estimated span 11.8 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for STAIRWELL spans 11.5 ft across ground-floor KITCHEN and requires an engineered transfer beam (estimated span 11.5 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for BEDROOM 4 spans 11.5 ft across ground-floor TV LOUNGE and requires an engineered transfer beam (estimated span 11.5 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for BATH 2 spans 11.5 ft across ground-floor KITCHEN and requires an engineered transfer beam (estimated span 11.5 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for BATH 2 spans 7.2 ft across ground-floor BEDROOM 2 and requires an engineered transfer beam (estimated span 7.2 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      },
+      {
+        "code": "TRANSFER_BEAM",
+        "floor": 1,
+        "room": null,
+        "message": "TRANSFER_BEAM: First-floor wall for DIRTY KITCHEN spans 7.2 ft across ground-floor BEDROOM 2 and requires an engineered transfer beam (estimated span 7.2 ft; engineering default, unverified). Preliminary automated check. Final structural design must be done and signed by a licensed structural engineer.",
+        "severity": "warning"
+      }
+    ],
+    "auto_fixes": [
+      "gf_drawing_room (DRAWING ROOM): gf_drawing_room (DRAWING ROOM) and gf_front_lawn (FRONT LAWN) do not share a wall -> door re-hosted on the wall shared with gf_car_porch (CAR PORCH)",
+      "gf_stairwell (STAIRWELL): gf_stairwell (STAIRWELL) and gf_tv_lounge (TV LOUNGE) do not share a wall -> door re-hosted on the wall shared with gf_car_porch (CAR PORCH)"
+    ],
+    "engine": "plan_geometry_engine (shapely + networkx)",
+    "disclaimer": "Software CAD validation only - not structural certification or municipal approval."
+  },
+  "design_source": "ai_script",
+  "_model_used": "gemini-3.1-flash-lite",
+  "total_floors": 2,
+  "marla_size": "10.1 Marla",
+  "design_script": "PLOT 35 x 65\nSETBACKS front 10.75 rear 5.375 side 5.375\n\nLEVEL 0 \"GROUND FLOOR\"\nROWS\n  14 | FRONT LAWN | lawn\n  44 COLS\n    5.5 | SIDE PASSAGE | open\n    29.5 ROWS\n      9.25 | CAR PORCH | car_porch | furniture: car, car\n      11.75 COLS\n        14.75 | DRAWING ROOM | drawing | door: FRONT LAWN | furniture: sofa_3, sofa_2, coffee_table\n        14.75 | STAIRWELL | stair | door: TV LOUNGE\n      11.5 COLS\n        14.75 | TV LOUNGE | lounge | door: DRAWING ROOM | furniture: sofa_3, tv_console\n        14.75 | KITCHEN | kitchen | door: TV LOUNGE | furniture: counter, sink, hob, fridge\n      11.5 COLS\n        14.75 | BEDROOM 1 | bedroom | door: TV LOUNGE | furniture: queen_bed, wardrobe\n        14.75 ROWS\n          7.25 | BEDROOM 2 | bedroom | door: TV LOUNGE | furniture: queen_bed, wardrobe\n          4.25 | BATH 1 | bath | door: BEDROOM 1\n  7 | REAR LAWN | lawn\n\nLEVEL 1 \"FIRST FLOOR\"\nROWS\n  14 | FRONT BALCONY | balcony\n  44 COLS\n    5.5 | SIDE PASSAGE | open\n    29.5 ROWS\n      12.75 | BEDROOM 3 | bedroom | door: UPPER LOUNGE | extra door: FRONT BALCONY | furniture: queen_bed, wardrobe\n      15.5 COLS\n        14.75 | UPPER LOUNGE | lounge | door: STAIRWELL | furniture: sofa_3, tv_console\n        14.75 | STAIRWELL | stair | door: UPPER LOUNGE\n      15.75 COLS\n        14.75 | BEDROOM 4 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe\n        14.75 ROWS\n          9.75 | BATH 2 | bath | door: BEDROOM 4\n          6 | DIRTY KITCHEN | dirty_kitchen | door: UPPER LOUNGE | furniture: counter, sink, hob\n  7 | REAR OPEN TERRACE | terrace\n\nLEVEL 2 \"ROOF\"\nROWS\n  56 COLS\n    5.5 | SIDE PASSAGE | open\n    29.5 ROWS\n      17.5 | STAIR MUMTY | stair | door: ROOF\n      21.25 | SERVANT QUARTER | servant | door: STAIR MUMTY | furniture: single_bed\n      17.25 | SERVANT BATH | bath | door: SERVANT QUARTER | furniture: sink, wc\n  9 | REAR OPEN | open",
+  "elevation_features": {
+    "front_windows": [
+      {
+        "floor": 0,
+        "x_ft": 12.04,
+        "w_ft": 6.0,
+        "h_ft": 5.0
+      },
+      {
+        "floor": 0,
+        "x_ft": 27.758,
+        "w_ft": 3.0,
+        "h_ft": 5.0
+      },
+      {
+        "floor": 1,
+        "x_ft": 19.665,
+        "w_ft": 5.0,
+        "h_ft": 5.0
+      }
+    ],
+    "porch_canopy": {
+      "x_ft": 5.5,
+      "w_ft": 29.5,
+      "h_ft": 10.0
+    },
+    "balconies": [
+      {
+        "floor": 1,
+        "x_ft": 0.0,
+        "w_ft": 35.0,
+        "depth_ft": 14.0
+      }
+    ],
+    "balcony": {
+      "floor": 1,
+      "x_ft": 0.0,
+      "w_ft": 35.0,
+      "depth_ft": 14.0
+    },
+    "entrance_door": {},
+    "mumty_x_ft": 5.5,
+    "mumty_width_ft": 29.5,
+    "roof_blocks": [
+      {
+        "x_ft": 5.5,
+        "w_ft": 29.5
+      }
+    ],
+    "roof_garden": []
+  }
+}

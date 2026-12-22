@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d12_misc",
+  "title": "D12 Miscellaneous Reference Record",
+  "description": "Catch-all for domain knowledge that does not fit D2–D11: glossary terms, unit conversions, common abbreviations, process descriptions, and local context.",
+  "type": "object",
+  "required": ["misc_id", "category", "term_en", "definition_en", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "misc_id":       {"type": "string"},
+    "category": {
+      "type": "string",
+      "enum": ["glossary", "unit_conversion", "abbreviation", "process", "local_context", "other"]
+    },
+    "term_en":       {"type": "string"},
+    "term_urdu":     {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "definition_en": {"type": "string"},
+    "definition_ur": {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "example":       {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "related_datasets": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Dataset IDs this term relates to"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "needs_source"]
+    }
+  }
+}

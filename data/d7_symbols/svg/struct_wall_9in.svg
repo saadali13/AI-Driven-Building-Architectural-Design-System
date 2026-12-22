@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 9-Inch Brick Wall Section | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10" width="30mm" height="10mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="0" y="0" width="30" height="10" fill="#e8c8a0"/><line x1="0" y1="5" x2="30" y2="5" stroke-width="0.3"/>
+</svg>

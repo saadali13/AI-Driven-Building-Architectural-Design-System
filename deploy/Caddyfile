@@ -1,0 +1,16 @@
+# ArchiCraft AI - public site. Caddy gets and renews the HTTPS certificate by itself.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	@api path /api/* /output/* /outputs/* /references* /generate_from_reference* /regenerate* /undo* /redo* /designs* /export*
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		root * /srv/www
+		try_files {path} /index.html
+		file_server
+	}
+	request_body {
+		max_size 12MB
+	}
+}

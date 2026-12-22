@@ -1,0 +1,296 @@
+{
+ "plan_id": "5m_wocland_first",
+ "house_id": "h_5m_wocland",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/5-Marla-wocland-house-plan.webp",
+  "crop": "5m_wocland_first.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 24.7,
+  "depth_ft": 50.3,
+  "extent": [
+   24.66,
+   50.26
+  ],
+  "area_sqft": 1239,
+  "implied_sqft_per_marla": 247.8,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.491,
+  "road_side": "front",
+  "scale_source": "none",
+  "scale_note": "No independent scale calibration: scale_source=none. Scale 18.9 px/ft inherited from ground floor. Room-label cross-checks give sx=19.00 (BED_1) to 22.28 (BATH) and sy=23.36 (BED_1) to 23.67 (BATH) \u2014 inconsistent across rooms, suggesting composite scan at different resolution than ground floor.",
+  "scale_error_ft": 0.5
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked",
+  "note": "previous 'pass' was text-only assertion without pixel offset measurement"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED ROOM 15'x11'",
+   "rects": [
+    [
+     0.0,
+     36.67,
+     15.08,
+     13.6
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 14.33,
+   "clear_h": 12.85,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "box",
+   "type": "store",
+   "label_raw": "BOX. 8'-1\u00bd\"x4'-7\u00bd\"",
+   "rects": [
+    [
+     15.08,
+     44.18,
+     9.58,
+     6.08
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 8.83,
+   "clear_h": 5.33,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH 8'-1\u00bd\"x6'",
+   "rects": [
+    [
+     15.08,
+     36.67,
+     9.58,
+     7.51
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 8.83,
+   "clear_h": 6.76,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_topleft",
+   "type": "other_open",
+   "label_raw": "OPEN TERRACE",
+   "rects": [
+    [
+     0.0,
+     32.8,
+     9.21,
+     3.86
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 8.46,
+   "clear_h": 3.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     0.0,
+     20.85,
+     8.15,
+     11.96
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.4,
+   "clear_h": 11.21,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "passage",
+   "label_raw": "LOBBY 5'-10\u00bd\"-WIDE",
+   "rects": [
+    [
+     8.15,
+     20.85,
+     5.87,
+     11.96
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 5.12,
+   "clear_h": 11.21,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED ROOM 14'x12'-4\u00bd\"",
+   "rects": [
+    [
+     14.02,
+     22.8,
+     10.63,
+     13.86
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.88,
+   "clear_h": 13.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_bottomleft",
+   "type": "other_open",
+   "label_raw": "OPEN TERRACE",
+   "rects": [
+    [
+     0.0,
+     0.0,
+     9.21,
+     20.85
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 8.46,
+   "clear_h": 20.1,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_bottomright",
+   "type": "other_open",
+   "label_raw": "OPEN TERRACE",
+   "rects": [
+    [
+     14.02,
+     0.0,
+     10.63,
+     22.8
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.88,
+   "clear_h": 22.05,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "lobby",
+   "kind": "open"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "box",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "room sizes from image labels; scale inherited from ground floor",
+  "lobby and terrace extents estimated from remaining wall space"
+ ]
+}

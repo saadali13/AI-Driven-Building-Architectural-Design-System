@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 2-Seat Sofa 1500×800mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 80" width="150mm" height="80mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="146" height="76" rx="6" fill="#fafafa"/><rect x="2" y="2" width="146" height="20" rx="4" fill="#e8e8e8"/><rect x="2" y="22" width="16" height="56" rx="3" fill="#e0e0e0"/><rect x="132" y="22" width="16" height="56" rx="3" fill="#e0e0e0"/><line x1="75" y1="22" x2="75" y2="78" stroke-dasharray="2,2"/>
+</svg>

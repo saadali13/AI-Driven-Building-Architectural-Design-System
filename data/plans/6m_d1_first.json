@@ -1,0 +1,333 @@
+{
+ "plan_id": "6m_d1_first",
+ "house_id": "h_6m_d1",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/6marla/6-Marla-d1g.webp",
+  "crop": "6m_d1_first.png"
+ },
+ "plot": {
+  "marla_label": "6 marla",
+  "width_ft": 26.4,
+  "depth_ft": 49.9,
+  "extent": [
+   26.42,
+   49.9
+  ],
+  "area_sqft": 1318,
+  "implied_sqft_per_marla": 219.7,
+  "marla_basis_inferred": 225,
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.485,
+  "road_side": "front",
+  "scale_source": "printed_dimensions",
+  "scale_note": "sx=8.48 px/ft from plot width 27'-0\". Three sx labels (plot width, TV_LOUNGE 17'-9\", GEST_BED 13'-0\") all corroborate sx within 0.5 ft when wall thickness accounted for. sy=9.259 px/ft derived from ground-floor depth constraint (pp3=467 to place road), NOT from an independent printed y-label on this sheet; sy is not independently calibrated.",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH 7'-4\"x4'-7\u00bd\"",
+   "rects": [
+    [
+     0.0,
+     44.28,
+     8.73,
+     5.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.98,
+   "clear_h": 4.87,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH 7'-4\"x4'-7\u00bd\"",
+   "rects": [
+    [
+     18.28,
+     44.28,
+     8.14,
+     5.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.39,
+   "clear_h": 4.87,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED 11'-10\u00bd\"x11'-9\"",
+   "rects": [
+    [
+     0.0,
+     32.18,
+     12.97,
+     12.1
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 12.22,
+   "clear_h": 11.35,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED 12'-10\u00bd\"x11'-9\"",
+   "rects": [
+    [
+     12.97,
+     32.18,
+     13.44,
+     12.1
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 12.69,
+   "clear_h": 11.35,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "tv_lounge",
+   "type": "lounge",
+   "label_raw": "T.V. LOUNGE 17'-9\"x7'-0\"",
+   "rects": [
+    [
+     0.0,
+     23.33,
+     19.22,
+     8.86
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 18.47,
+   "clear_h": 8.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN 5'-3\"x7\u00bd\"",
+   "rects": [
+    [
+     19.22,
+     23.33,
+     7.19,
+     8.86
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 6.44,
+   "clear_h": 8.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_3",
+   "type": "bathroom",
+   "label_raw": "BATH 7'-3\"x5'-0\"",
+   "rects": [
+    [
+     0.0,
+     17.39,
+     8.73,
+     5.94
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.98,
+   "clear_h": 5.19,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     14.5,
+     16.2,
+     4.95,
+     5.83
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 4.2,
+   "clear_h": 5.08,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "guest_bed",
+   "type": "bedroom",
+   "label_raw": "GEST BED 13'-0\"x12'-0\"",
+   "rects": [
+    [
+     0.0,
+     5.08,
+     14.5,
+     12.31
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 13.75,
+   "clear_h": 11.56,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace",
+   "type": "other_open",
+   "label_raw": "TERRACE",
+   "rects": [
+    [
+     14.5,
+     5.08,
+     11.91,
+     3.24
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 11.16,
+   "clear_h": 2.49,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "tv_lounge",
+   "kind": "open"
+  },
+  {
+   "a": "tv_lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "tv_lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "tv_lounge",
+   "b": "bath_3",
+   "kind": "door"
+  },
+  {
+   "a": "tv_lounge",
+   "b": "guest_bed",
+   "kind": "door"
+  },
+  {
+   "a": "tv_lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "scale from d1g.webp right panel; sx=8.48 px/ft (x) and sy=9.259 px/ft (y) differ due to different panel resolutions in composite image",
+  "room sizes from image labels cross-checked against sx; y-positions derived from sy",
+  "kitchen and terrace extents estimated from remaining wall space",
+  "staircase rects_px: py=[263,317] derived from ground y_road=16.17..22.06 ft at sy=9.259; x=[124,170] from ground x_road=14.09..19.52 ft at sx=8.48"
+ ]
+}

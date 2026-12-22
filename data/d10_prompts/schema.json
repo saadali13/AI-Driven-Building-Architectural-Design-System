@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d10_prompt",
+  "title": "D10 Synthetic User Prompt",
+  "description": "One synthetic user query about Pakistani residential construction, for training/evaluation of the RAG system.",
+  "type": "object",
+  "required": ["prompt_id", "language", "text", "intent_category", "expected_dataset_refs"],
+  "additionalProperties": false,
+  "properties": {
+    "prompt_id": {"type": "string", "description": "Unique identifier, e.g. p_001"},
+    "language": {
+      "type": "string",
+      "enum": ["en", "ur", "roman_ur"],
+      "description": "en=English, ur=Urdu script, roman_ur=Urdu in Latin script"
+    },
+    "text":    {"type": "string", "description": "The prompt text as a user would type it"},
+    "intent_category": {
+      "type": "string",
+      "enum": [
+        "plot_regulations", "room_sizing", "construction_cost",
+        "material_selection", "seismic_safety", "fire_safety",
+        "plan_comparison", "general_construction", "climate_design",
+        "other"
+      ]
+    },
+    "expected_dataset_refs": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Dataset IDs whose records should appear in the ideal retrieval (e.g. ['d2','d3','d8'])"
+    },
+    "difficulty": {
+      "oneOf": [
+        {"type": "string", "enum": ["easy", "medium", "hard"]},
+        {"type": "null"}
+      ]
+    },
+    "notes": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D5 BOQ Quantity Factor Record",
+  "description": "One quantity take-off factor for a building element (rate per unit area, volume, length, or count). All coefficients are marked needs_engineer_review until verified by a licensed PE.",
+  "type": "object",
+  "required": [
+    "factor_id",
+    "element",
+    "trade",
+    "quantity_basis",
+    "coefficient",
+    "unit_in",
+    "unit_out",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "factor_id": {
+      "type": "string",
+      "pattern": "^qf_[0-9]{3,}$",
+      "description": "Unique factor ID, e.g. qf_001"
+    },
+    "element": {
+      "type": "string",
+      "description": "Building element, e.g. 'RCC flat slab', 'brick masonry wall 9-inch'"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "civil",
+        "structural",
+        "masonry",
+        "finishing",
+        "plumbing",
+        "electrical",
+        "external",
+        "doors_windows",
+        "roof",
+        "foundation",
+        "insulation",
+        "steel_work"
+      ]
+    },
+    "quantity_basis": {
+      "type": "string",
+      "description": "What the coefficient multiplies, e.g. 'floor area (sqft)', 'wall face area (sqft)'"
+    },
+    "coefficient": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Quantity of output per unit of input (null if unknown)"
+    },
+    "unit_in": {
+      "type": "string",
+      "description": "Unit of the input quantity, e.g. 'sqft'"
+    },
+    "unit_out": {
+      "type": "string",
+      "description": "Unit of the output quantity, e.g. 'cft concrete'"
+    },
+    "coverage_factor": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Fraction of input area that this element covers (0–1). E.g. 0.35 if element covers 35% of floor area on average."
+    },
+    "wastage_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Wastage allowance as a percentage (e.g. 5 for 5%)"
+    },
+    "plot_context": {
+      "type": "string",
+      "description": "Applicable plot/building type, e.g. '5-marla Lahore', 'all'"
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "needs_engineer_review",
+        "approximate",
+        "confirmed"
+      ],
+      "description": "All BOQ coefficients start at needs_engineer_review"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "document"
+      ],
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "clause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "formula": {
+      "type": "string"
+    },
+    "coefficient_old": {},
+    "added_by": {
+      "type": "string"
+    }
+  }
+}

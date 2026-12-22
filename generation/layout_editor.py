@@ -1,0 +1,827 @@
+"""
+generation/layout_editor.py - change the current floor plan in place, or redesign, on the client's word.
+
+Every edit is applied to the existing layout and then re-checked by the same engine as a new design
+(analyse_layout: doors, windows, furniture, access, light, bylaws + the programme and site checks), so an
+edited plan is held to exactly the same standard.  Nothing is applied unchecked.
+
+Operations
+  resize      "make bedroom 1 bigger" - always asks: take the space from a neighbour (each option named,
+              with the new sizes) or redesign the whole plan.  Every option offered has been checked.
+  merge       "remove the dirty kitchen, the kitchen takes its area" - the neighbour grows over the removed
+              room when the two make a rectangle; otherwise asks (redesign without it).
+  open        "open kitchen" - the kitchen-lounge/dining wall becomes a wide opening.
+  swap        "swap bedroom 1 with the drawing room" - each keeps its size and place, the uses swap.
+  redesign    "new design / change the complete layout" - a different valid layout (same brief).
+Anything else is not an in-place edit; the caller treats it as a brief change (add a study, ...).
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from generation.plan_geometry_engine import analyse_layout
+from generation import program_solver as ps
+
+EPS = 0.05
+OPEN_CATS = {"outdoor", "lawn", "open", "void", "ots", "pool", "terrace", "garden", "porch"}
+_KEEP_KEYS = ("id", "name", "type", "x_ft", "y_ft", "w_ft", "l_ft", "level", "door_from", "arch_to", "open_plan",
+              "part_of", "gate", "cars", "max_windows",
+              "keep_clear", "door_clear_full")
+_LEVEL_WORDS = {"ground": 0, "first": 1, "upper": 1, "upstairs": 1, "second": 2, "third": 3, "roof": None}
+
+
+# ----------------------------------------------------------------------------------------------
+# helpers
+# ----------------------------------------------------------------------------------------------
+def _rect(r):
+    x, y = float(r["x_ft"]), float(r["y_ft"])
+    return x, y, x + float(r["w_ft"]), y + float(r["l_ft"])
+
+
+def _area(r) -> float:
+    return float(r["w_ft"]) * float(r["l_ft"])
+
+
+def _ov(a0, a1, b0, b1) -> float:
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def _enclosed(r) -> bool:
+    return str(r.get("category", "")).lower() not in OPEN_CATS and "PASSAGE" not in str(r.get("name", "")).upper()
+
+
+def _nice(r) -> str:
+    return str(r.get("name", r.get("id"))).title().replace("Tv ", "TV ")
+
+
+def _dims(r) -> str:
+    return f"{float(r['w_ft']):g}x{float(r['l_ft']):g} ft"
+
+
+def _floor_name(lv: int) -> str:
+    return {0: "ground floor", 1: "first floor", 2: "second floor", 3: "third floor"}.get(lv, f"level {lv}")
+
+
+def programme_of(layout: Dict[str, Any]) -> ps.Programme:
+    d = dict(layout.get("program") or {})
+    d["beds_per_level"] = {int(k): int(v) for k, v in (d.get("beds_per_level") or {}).items()}
+    fields = ps.Programme.__dataclass_fields__
+    return ps.Programme(**{k: v for k, v in d.items() if k in fields})
+
+
+def reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> Dict[str, Any]:
+    """Re-runs the full engine on an edited layout (rooms only - doors, windows and furniture are re-derived)."""
+    prog = prog or programme_of(layout)
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    auth = str(layout.get("authority") or "LDA")
+    brief = str(layout.get("brief") or "")
+    site_req = layout.get("site_constraints")
+    site = ps.make_site(W, L, auth, brief, prog.storeys, site_req=site_req)
+    raw = {k: copy.deepcopy(v) for k, v in layout.items()
+           if k in ("project_title", "plot_width_ft", "plot_length_ft", "storeys", "front_setback_ft",
+                    "rear_setback_ft", "side_setback_ft", "authority", "style", "brief", "design_rationale",
+                    "typology_id", "source")}
+    raw["floors"] = []
+    for f in layout["floors"]:
+        rooms = []
+        for r in f["rooms"]:
+            rr = {k: copy.deepcopy(r[k]) for k in _KEEP_KEYS if k in r}
+            if r.get("role") == "setback_strip":
+                rr["role"] = "setback_strip"
+            rooms.append(rr)
+        raw["floors"].append({"level": f.get("level"), "label": f.get("label"), "rooms": rooms})
+    try:     # the drawing room keeps (or gets) its door into the TV lounge / dining after an edit
+        from generation import amenities as _amen
+        _amen.default_doors(raw["floors"], brief)
+    except Exception as e_door:
+        print(f"[editor] drawing-room door skipped: {e_door}")
+    n_baths = prog.beds_total + (1 if prog.powder else 0) + (1 if prog.servant and prog.servant_bath else 0)
+    lay = analyse_layout(raw, plot_w=W, plot_l=L, front_sb=site.front_sb, rear_sb=site.rear_sb,
+                         side_sb=0.0 if site.custom else site.side_sb, bedrooms=prog.beds_total,
+                         bathrooms=n_baths, bylaw_context=site.ctx)
+    ps._merge_requirements(lay, prog, site, site_req)
+    lay["program"] = prog.__dict__
+    lay["requirements_report"] = ps.requirement_report(lay, prog) + ps._site_report(lay, site, site_req)
+    for k in ("site_constraints", "variant", "clarifications"):
+        if k in layout:
+            lay[k] = copy.deepcopy(layout[k])
+    lay["site_plan"] = dict(layout.get("site_plan") or {}, measured=ps.measure_site(lay), bylaw=site.bylaw)
+    for k in ("site_context",):
+        if k in layout:
+            lay[k] = copy.deepcopy(layout[k])
+    try:
+        from generation.rules_applied import report as _rules_report
+        lay["rules_applied"] = _rules_report(lay)
+    except Exception as e_ra:
+        print(f"[editor] rules report skipped: {e_ra}")
+    lay["success"] = lay["validation"]["status"] == "PASS"
+    return lay
+
+
+def _errors(lay: Dict[str, Any], n: int = 3) -> List[str]:
+    return [e["message"] for e in lay["validation"]["errors"][:n]]
+
+
+def _floor(layout, lv) -> Dict[str, Any]:
+    return next(f for f in layout["floors"] if int(f.get("level", 0)) == lv)
+
+
+def _room(layout, lv, rid) -> Dict[str, Any]:
+    return next(r for r in _floor(layout, lv)["rooms"] if r["id"] == rid)
+
+
+# ----------------------------------------------------------------------------------------------
+# finding the rooms the client names
+# ----------------------------------------------------------------------------------------------
+_ALIASES = {"lounge": ["tv lounge", "lounge", "family lounge", "living", "living room", "tv room"],
+            "drawing": ["drawing room", "drawing", "guest room", "sitting room"],
+            "kitchen": ["main kitchen", "kitchen"], "dirty kitchen": ["dirty kitchen", "mess kitchen", "back kitchen"],
+            "dining": ["dining room", "dining"], "study": ["study", "office"], "store": ["store"],
+            "servant": ["servant quarter", "servant room"], "porch": ["car porch", "porch", "garage"]}
+
+
+def find_rooms(layout: Dict[str, Any], text: str) -> List[Tuple[int, Dict[str, Any], int]]:
+    """Rooms named in `text` in the order they are mentioned: [(level, room, position)]."""
+    t = " " + re.sub(r"[^a-z0-9 ]", " ", text.lower()) + " "
+    t = re.sub(r"\s+", " ", t)
+    lv_hint = None
+    for w, lv in _LEVEL_WORDS.items():
+        if re.search(r"\b" + w + r"\b\s*(floor|storey|story)?", t) and lv is not None and \
+                re.search(r"\b" + w + r"\b", t):
+            lv_hint = lv
+    cands: List[Tuple[int, int, int, Dict[str, Any]]] = []      # (start, -length, level, room)
+    for f in layout["floors"]:
+        lv = int(f.get("level", 0))
+        for r in f["rooms"]:
+            if not _enclosed(r) and str(r.get("category")) != "porch":
+                continue
+            nm = re.sub(r"[^a-z0-9 ]", " ", str(r["name"]).lower()).strip()
+            pats = {nm}
+            m = re.match(r"(bedroom|bath|dressing)\s*(\d+)$", nm)
+            if m:
+                pats |= {f"{m.group(1)} {m.group(2)}", f"{m.group(1)}{m.group(2)}", f"{m.group(1)} no {m.group(2)}"}
+            if nm.startswith("master"):
+                pats |= {"master bedroom", "master room", "master"}
+            for key, al in _ALIASES.items():
+                if key in nm or any(a == nm for a in al):
+                    if key == "kitchen" and "dirty" in nm:
+                        continue
+                    pats |= set(al)
+            for p in pats:
+                # "kitchen" must not match inside "dirty kitchen" / "mess kitchen"
+                guard = r"(?<!dirty )(?<!mess )(?<!back )" if p in ("kitchen", "main kitchen") else ""
+                for mm in re.finditer(guard + r"\b" + re.escape(p) + r"\b", t):
+                    cands.append((mm.start(), -len(p), lv, r))
+    cands.sort(key=lambda c: (c[0], c[1]))
+    out, taken = [], []
+    for start, neg, lv, r in cands:
+        end = start - neg
+        if any(_ov(start, end, a, b) > 0 for a, b in taken):
+            same = [o for o in out if o[2] == start]
+            if same and lv_hint is not None and same[0][0] != lv_hint and lv == lv_hint:
+                out = [o for o in out if o[2] != start] + [(lv, r, start)]
+            continue
+        taken.append((start, end))
+        out.append((lv, r, start))
+    # a generic word ("bedroom") matching several rooms is ambiguous - keep the floor hint if any
+    return out
+
+
+# ----------------------------------------------------------------------------------------------
+# geometry operations
+# ----------------------------------------------------------------------------------------------
+def _wall_group(rooms, room, side) -> Optional[Tuple[List[Dict], List[Dict], str, float]]:
+    """Rooms on both sides of the wall line on `side` of `room`, closed over the span they share, so the
+    whole wall can move without leaving a gap.  Returns (grow, shrink, axis, coord) or None (exterior wall)."""
+    x0, y0, x1, y1 = _rect(room)
+    if side in ("E", "W"):
+        c = x1 if side == "E" else x0
+        lo, hi = y0, y1
+        near = lambda r: abs((_rect(r)[2] if side == "E" else _rect(r)[0]) - c) < EPS      # same side as room
+        far = lambda r: abs((_rect(r)[0] if side == "E" else _rect(r)[2]) - c) < EPS
+        span = lambda r: (_rect(r)[1], _rect(r)[3])
+        axis = "x"
+    else:
+        c = y1 if side == "S" else y0
+        lo, hi = x0, x1
+        near = lambda r: abs((_rect(r)[3] if side == "S" else _rect(r)[1]) - c) < EPS
+        far = lambda r: abs((_rect(r)[1] if side == "S" else _rect(r)[3]) - c) < EPS
+        span = lambda r: (_rect(r)[0], _rect(r)[2])
+        axis = "y"
+    for _ in range(8):
+        A = [r for r in rooms if near(r) and _ov(*span(r), lo, hi) > EPS]
+        B = [r for r in rooms if far(r) and _ov(*span(r), lo, hi) > EPS]
+        nlo = min([lo] + [span(r)[0] for r in A + B])
+        nhi = max([hi] + [span(r)[1] for r in A + B])
+        if abs(nlo - lo) < EPS and abs(nhi - hi) < EPS:
+            break
+        lo, hi = nlo, nhi
+    if not B or any(not _enclosed(r) for r in A + B):
+        return None
+    if any(str(r.get("category")) == "stair" for r in A + B):
+        return None
+    covA = sum(_ov(*span(r), lo, hi) for r in A)
+    covB = sum(_ov(*span(r), lo, hi) for r in B)
+    if abs(covA - (hi - lo)) > 0.1 or abs(covB - (hi - lo)) > 0.1:
+        return None
+    return A, B, axis, c
+
+
+def _shift_wall(layout, lv, rid, side, d) -> Optional[Tuple[Dict[str, Any], List[Tuple[str, str, str]]]]:
+    """Moves the `side` wall of room rid outwards by d ft (negative = inwards). Returns (new layout, changes)."""
+    new = copy.deepcopy(layout)
+    rooms = _floor(new, lv)["rooms"]
+    room = next(r for r in rooms if r["id"] == rid)
+    g = _wall_group(rooms, room, side)
+    if g is None:
+        return None
+    A, B, axis, c = g
+    sign = 1 if side in ("E", "S") else -1
+    dd = sign * d
+    before = {r["id"]: _dims(r) for r in A + B}
+    for r in A:
+        if axis == "x":
+            if side == "E":
+                r["w_ft"] = round(float(r["w_ft"]) + d, 3)
+            else:
+                r["x_ft"] = round(float(r["x_ft"]) - d, 3)
+                r["w_ft"] = round(float(r["w_ft"]) + d, 3)
+        else:
+            if side == "S":
+                r["l_ft"] = round(float(r["l_ft"]) + d, 3)
+            else:
+                r["y_ft"] = round(float(r["y_ft"]) - d, 3)
+                r["l_ft"] = round(float(r["l_ft"]) + d, 3)
+    for r in B:
+        if axis == "x":
+            if side == "E":
+                r["x_ft"] = round(float(r["x_ft"]) + d, 3)
+            r["w_ft"] = round(float(r["w_ft"]) - d, 3)
+        else:
+            if side == "S":
+                r["y_ft"] = round(float(r["y_ft"]) + d, 3)
+            r["l_ft"] = round(float(r["l_ft"]) - d, 3)
+    if any(float(r["w_ft"]) < 3.0 or float(r["l_ft"]) < 3.0 for r in B):
+        return None
+    changes = [(_nice(r), before[r["id"]], _dims(r), "grow" if r in A else "shrink") for r in A + B]
+    return new, changes
+
+
+_DECK_CATS = ("terrace", "balcony", "outdoor")
+
+
+def _is_deck(r) -> bool:
+    nm = str(r.get("name", "")).upper()
+    return str(r.get("category", "")).lower() in _DECK_CATS and nm != "OPEN" and "PASSAGE" not in nm \
+        and "LAWN" not in nm
+
+
+def _extend_into_deck(layout, lv, rid, side, d) -> Optional[Tuple[Dict[str, Any], List[Tuple[str, str, str]], str]]:
+    """Upper floors: move the `side` wall of room rid d ft out over the open terrace / balcony beside it.
+    Only where the new floor area stands on built rooms of the floor below (their walls and slab carry it);
+    the terrace keeps the rest of its area. Returns (new layout, changes, deck name) or None."""
+    if lv < 1:
+        return None
+    from shapely.geometry import box as _box
+    from shapely.ops import unary_union as _uu
+    new = copy.deepcopy(layout)
+    rooms = _floor(new, lv)["rooms"]
+    room = next(r for r in rooms if r["id"] == rid)
+    x0, y0, x1, y1 = _rect(room)
+    if side == "E":
+        strip, touch = (x1, y0, x1 + d, y1), lambda q: abs(_rect(q)[0] - x1) < EPS and _rect(q)[1] <= y0 + EPS and _rect(q)[3] >= y1 - EPS
+    elif side == "W":
+        strip, touch = (x0 - d, y0, x0, y1), lambda q: abs(_rect(q)[2] - x0) < EPS and _rect(q)[1] <= y0 + EPS and _rect(q)[3] >= y1 - EPS
+    elif side == "S":
+        strip, touch = (x0, y1, x1, y1 + d), lambda q: abs(_rect(q)[1] - y1) < EPS and _rect(q)[0] <= x0 + EPS and _rect(q)[2] >= x1 - EPS
+    else:
+        strip, touch = (x0, y0 - d, x1, y0), lambda q: abs(_rect(q)[3] - y0) < EPS and _rect(q)[0] <= x0 + EPS and _rect(q)[2] >= x1 - EPS
+    deck = next((q for q in rooms if q["id"] != rid and _is_deck(q) and touch(q)), None)
+    if deck is None:
+        return None
+    dx0, dy0, dx1, dy1 = _rect(deck)
+    depth = (dx1 - dx0) if side in ("E", "W") else (dy1 - dy0)
+    if depth - d < 3.0 - 1e-6:                      # leave a usable terrace (or nothing at all)
+        if abs(depth - d) > EPS:
+            return None
+    # support: the strip must stand on built (enclosed) rooms or the porch of the floor below
+    below = [q for q in _floor(new, lv - 1)["rooms"] if _enclosed(q) or str(q.get("category")) == "porch"]
+    if not below:
+        return None
+    sb = _box(*strip)
+    if sb.difference(_uu([_box(*_rect(q)) for q in below])).area > 0.5:
+        return None
+    before_room, before_deck = _dims(room), _dims(deck)
+    if side == "E":
+        room["w_ft"] = round(float(room["w_ft"]) + d, 3)
+    elif side == "W":
+        room["x_ft"] = round(float(room["x_ft"]) - d, 3); room["w_ft"] = round(float(room["w_ft"]) + d, 3)
+    elif side == "S":
+        room["l_ft"] = round(float(room["l_ft"]) + d, 3)
+    else:
+        room["y_ft"] = round(float(room["y_ft"]) - d, 3); room["l_ft"] = round(float(room["l_ft"]) + d, 3)
+    # the terrace minus the strip, as rectangles (pieces beside the strip keep the terrace's name)
+    pieces = []
+    if side in ("E", "W"):
+        if dy0 < y0 - EPS:
+            pieces.append((dx0, dy0, dx1, y0))
+        if dy1 > y1 + EPS:
+            pieces.append((dx0, y1, dx1, dy1))
+        mid = (x1 + d, y0, dx1, y1) if side == "E" else (dx0, y0, x0 - d, y1)
+    else:
+        if dx0 < x0 - EPS:
+            pieces.append((dx0, dy0, x0, dy1))
+        if dx1 > x1 + EPS:
+            pieces.append((x1, dy0, dx1, dy1))
+        mid = (x0, y1 + d, x1, dy1) if side == "S" else (x0, dy0, x1, y0 - d)
+    if (mid[2] - mid[0]) > EPS and (mid[3] - mid[1]) > EPS:
+        pieces.append(mid)
+    idx = rooms.index(deck)
+    rooms.pop(idx)
+    for k, pc in enumerate(pieces):
+        q = copy.deepcopy(deck)
+        q.update(id=deck["id"] if k == 0 else f"{deck['id']}_{k + 1}", x_ft=round(pc[0], 3), y_ft=round(pc[1], 3),
+                 w_ft=round(pc[2] - pc[0], 3), l_ft=round(pc[3] - pc[1], 3))
+        if k > 0:
+            q.pop("door_from", None)
+        rooms.insert(idx + k, q)
+    # anything that opened from a removed piece opens from the room now
+    ids = {q["id"] for q in rooms}
+    for q in rooms:
+        if q.get("door_from") and q["door_from"] not in ids and q["door_from"].startswith(deck["id"]):
+            q["door_from"] = rid
+    changes = [(_nice(room), before_room, _dims(room), "grow"), (_nice(deck), before_deck, "smaller", "shrink")]
+    return new, changes, _nice(deck)
+
+
+# ----------------------------------------------------------------------------------------------
+# operations -> options
+# ----------------------------------------------------------------------------------------------
+def _option(oid, label, lay, result=None) -> Dict[str, Any]:
+    return {"id": oid, "label": label, "verified": True, "result": result or "checked: valid design",
+            "layout": lay}
+
+
+def resize_options(layout, lv, room, grow_ft: Optional[float] = None, target_area: Optional[float] = None,
+                   shrink: bool = False, max_options: int = 3) -> Dict[str, Any]:
+    name = _nice(room)
+    old_a = _area(room)
+    opts: List[Dict[str, Any]] = []
+    steps = [grow_ft] if grow_ft else [2.0, 1.5, 3.0, 1.0]
+    tried = set()
+    for d in steps:
+        for side in ("E", "W", "S", "N"):
+            dd = -d if shrink else d
+            r = _shift_wall(layout, lv, room["id"], side, dd)
+            if r is None:
+                continue
+            new, changes = r
+            nr = _room(new, lv, room["id"])
+            if target_area and not shrink and _area(nr) + 1e-6 < target_area:
+                continue
+            others = [c for c in changes if c[0] != name]
+            key = tuple(sorted(c[0] + c[3] for c in others))
+            if key in tried:
+                continue
+            lay = reanalyse(new)
+            if not lay["success"]:
+                continue
+            tried.add(key)
+            # the neighbours across the moved wall give (or get) the space; rooms beside this one move with it
+            across = [c for c in others if c[3] == ("grow" if shrink else "shrink")]
+            along = [c for c in others if c[3] != ("grow" if shrink else "shrink")]
+            verb = "Give" if shrink else "Take"
+            prep = "to" if shrink else "from"
+            detail = f"{name} {_dims(room)} -> {_dims(nr)}; " + ", ".join(f"{n} {a} -> {b}" for n, a, b, _ in across)
+            if along:
+                detail += "; moves with it: " + ", ".join(f"{n} {a} -> {b}" for n, a, b, _ in along)
+            opts.append(_option(f"neighbour_{len(opts) + 1}",
+                                f"{verb} {abs(dd):g} ft {prep} {' and '.join(sorted(set(c[0] for c in across)))} - same "
+                                f"layout ({detail})", lay,
+                                f"checked: valid design, {name} {_area(nr):.0f} sq ft (was {old_a:.0f})"))
+            if len(opts) >= max_options:
+                break
+        if len(opts) >= max_options:
+            break
+    # upper floors: grow over the open terrace beside the room where there are rooms below to carry it
+    if not shrink and len(opts) < max_options:
+        for d in steps:
+            for side in ("E", "W", "S", "N"):
+                r = _extend_into_deck(layout, lv, room["id"], side, d)
+                if r is None:
+                    continue
+                new, changes, deck_name = r
+                nr = _room(new, lv, room["id"])
+                if target_area and _area(nr) + 1e-6 < target_area:
+                    continue
+                if ("deck", deck_name) in tried:
+                    continue
+                lay = reanalyse(new)
+                if not lay["success"]:
+                    continue
+                tried.add(("deck", deck_name))
+                opts.append(_option(f"terrace_{len(opts) + 1}",
+                                    f"Extend {name} {d:g} ft onto the {deck_name} - same layout ({name} {_dims(room)} -> "
+                                    f"{_dims(nr)}; there are rooms below to carry it, the {deck_name} keeps the rest)",
+                                    lay, f"checked: valid design, {name} {_area(nr):.0f} sq ft (was {old_a:.0f})"))
+                break
+            if len(opts) >= max_options or any(o["id"].startswith("terrace_") for o in opts):
+                break
+    # redesign option: another valid layout where this room is bigger (other rooms move)
+    want = target_area or (old_a * (0.92 if shrink else 1.08))
+    nm = str(room["name"]).upper()
+
+    def accept(cand):
+        for f in cand["floors"]:
+            if int(f.get("level", 0)) != lv:
+                continue
+            for r in f["rooms"]:
+                if str(r["name"]).upper() == nm:
+                    return (_area(r) <= want + 1e-6) if shrink else (_area(r) >= want - 1e-6)
+        return False
+    try:
+        red = _redesign(layout, accept)
+    except Exception:
+        red = None
+    note = ""
+    if red is None:
+        note = (f" No other valid layout of this brief has a {'smaller' if shrink else 'bigger'} {name}, so a full "
+                f"redesign would not help.")
+    if red is not None:
+        nr = next((r for f in red["floors"] if int(f.get("level", 0)) == lv for r in f["rooms"]
+                   if str(r["name"]).upper() == nm), None)
+        if nr is not None:
+            opts.append(_option("redesign", f"Redesign the whole floor plan with a {'smaller' if shrink else 'bigger'} "
+                                            f"{name} ({_dims(nr)}, {_area(nr):.0f} sq ft) - rooms move", red,
+                                f"checked: valid new layout, {name} {_area(nr):.0f} sq ft"))
+    q = {"id": "resize", "question": f"To make {name} ({_dims(room)}, {_floor_name(lv)}) "
+                                     f"{'smaller' if shrink else 'bigger'}, how should I do it?",
+         "options": opts}
+    if opts and note:
+        q["question"] += note
+    if not opts:
+        q["question"] = (f"I could not make {name} {'smaller' if shrink else 'bigger'}: no neighbouring room "
+                         f"{'can take' if shrink else 'or terrace with rooms below can give'} the space and no other "
+                         f"valid layout does it. You can ask for a new layout of the brief instead.")
+    return {"status": "NEEDS_USER_CHOICE", "questions": [q]}
+
+
+def _redesign(layout, accept: Optional[Callable] = None, prog: Optional[ps.Programme] = None,
+              exclude_current: bool = True) -> Optional[Dict[str, Any]]:
+    prog = prog or programme_of(layout)
+    sig = (layout.get("variant") or {}).get("signature")
+    r = ps.solve(str(layout.get("brief") or ""), float(layout["plot_width_ft"]), float(layout["plot_length_ft"]),
+                 prog.storeys, str(layout.get("authority") or "LDA"), style=str(layout.get("style") or "modern"),
+                 max_evals=60, prog_override=prog, explore_alternatives=False,
+                 site_req=layout.get("site_constraints"), verify_options=False,
+                 exclude_signatures=[sig] if (sig and exclude_current) else None, accept=accept)
+    return r if r.get("success") else None
+
+
+_PROG_FLAG = {"dirty_kitchen": "dirty_kitchen", "drawing": "drawing", "study": "study", "dining": "dining",
+              "laundry": "laundry", "prayer": "prayer", "gym": "gym", "store": "store", "powder": "powder"}
+
+
+def _prog_without(prog: ps.Programme, room) -> ps.Programme:
+    import dataclasses
+    t = str(room.get("type", "")).lower()
+    nm = str(room.get("name", "")).upper()
+    for key, flag in _PROG_FLAG.items():
+        if key in t or key.replace("_", " ").upper() in nm:
+            return dataclasses.replace(prog, **{flag: False})
+    return prog
+
+
+def merge_room(layout, lv, room, into: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Remove `room`; a neighbour that forms a rectangle with it takes its area (same layout)."""
+    name = _nice(room)
+    f = _floor(layout, lv)
+    rx0, ry0, rx1, ry1 = _rect(room)
+    cands = []
+    for k in f["rooms"]:
+        if k is room or not _enclosed(k) or str(k.get("category")) == "stair":
+            continue
+        kx0, ky0, kx1, ky1 = _rect(k)
+        same_x = abs(kx0 - rx0) < EPS and abs(kx1 - rx1) < EPS and (abs(ky1 - ry0) < EPS or abs(ky0 - ry1) < EPS)
+        same_y = abs(ky0 - ry0) < EPS and abs(ky1 - ry1) < EPS and (abs(kx1 - rx0) < EPS or abs(kx0 - rx1) < EPS)
+        if same_x or same_y:
+            cands.append(k)
+    if into is not None:
+        cands = [k for k in cands if k["id"] == into["id"]] + [k for k in cands if k["id"] != into["id"]]
+    prog2 = _prog_without(programme_of(layout), room)
+    opts, why = [], []
+    for k in cands:
+        new = copy.deepcopy(layout)
+        nf = _floor(new, lv)
+        kk = next(r for r in nf["rooms"] if r["id"] == k["id"])
+        x0, y0 = min(_rect(kk)[0], rx0), min(_rect(kk)[1], ry0)
+        x1, y1 = max(_rect(kk)[2], rx1), max(_rect(kk)[3], ry1)
+        before = _dims(kk)
+        kk.update(x_ft=round(x0, 3), y_ft=round(y0, 3), w_ft=round(x1 - x0, 3), l_ft=round(y1 - y0, 3))
+        nf["rooms"] = [r for r in nf["rooms"] if r["id"] != room["id"]]
+        for r in nf["rooms"]:
+            if r.get("door_from") == room["id"]:
+                r["door_from"] = room.get("door_from") if r["id"] == kk["id"] else kk["id"]
+            if room["id"] in (r.get("arch_to") or []):
+                r["arch_to"] = [a for a in r["arch_to"] if a != room["id"]]
+        lay = reanalyse(new, prog2)
+        if lay["success"]:
+            opts.append(_option(f"merge_{k['id']}", f"Remove {name}; {_nice(k)} takes its area ({before} -> "
+                                                    f"{_dims(kk)}) - same layout", lay,
+                                f"checked: valid design, {_nice(k)} {_area(kk):.0f} sq ft"))
+        else:
+            why.append(f"{_nice(k)} taking the area: " + "; ".join(_errors(lay, 2)))
+    if opts and (into is None or opts[0]["id"] == f"merge_{into['id']}"):
+        return {"status": "APPLIED", "layout": opts[0]["layout"], "summary": opts[0]["label"],
+                "result": opts[0]["result"]}
+    red = _redesign(layout, prog=prog2, exclude_current=False)
+    if red is not None:
+        opts.append(_option("redesign", f"Redesign the floor plan without the {name} (rooms move)", red))
+    reason = ("no neighbouring room forms a clean rectangle with it" if not cands else "; ".join(why[:2]))
+    return {"status": "NEEDS_USER_CHOICE",
+            "questions": [{"id": "merge", "question": f"I cannot remove the {name} in the same layout: {reason}. "
+                                                      f"What should I do?", "options": opts}]}
+
+
+def open_kitchen(layout, lv, kitchen) -> Dict[str, Any]:
+    f = _floor(layout, lv)
+    best, blen = None, 0.0
+    kx0, ky0, kx1, ky1 = _rect(kitchen)
+    for r in f["rooms"]:
+        if r is kitchen or str(r.get("category")) not in ("lounge", "dining", "drawing"):
+            continue
+        x0, y0, x1, y1 = _rect(r)
+        if abs(x1 - kx0) < EPS or abs(x0 - kx1) < EPS:
+            ln = _ov(y0, y1, ky0, ky1)
+        elif abs(y1 - ky0) < EPS or abs(y0 - ky1) < EPS:
+            ln = _ov(x0, x1, kx0, kx1)
+        else:
+            ln = 0.0
+        if ln > blen:
+            best, blen = r, ln
+    if best is None or blen < 4.0:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "open_kitchen", "question": f"The kitchen does not share a wall of at least 4 ft with the lounge or "
+                                              f"dining on the {_floor_name(lv)}, so it cannot be opened in this layout.",
+            "options": []}]}
+    lay = None
+    # widest opening first; narrower ones keep more wall for the counters
+    for width in sorted({round(blen - 1.5, 1), 8.0, 6.0, 5.0}, reverse=True):
+        if width > blen - 1.5 + 1e-6 or width < 4.0:
+            continue
+        new = copy.deepcopy(layout)
+        k = _room(new, lv, kitchen["id"])
+        k["open_plan"] = float(width)
+        k["arch_to"] = list(set((k.get("arch_to") or []) + [best["id"]]))
+        if k.get("door_from") == best["id"]:
+            k["door_from"] = None
+        k["name"] = "OPEN KITCHEN" if "DIRTY" not in str(k["name"]).upper() else k["name"]
+        lay = reanalyse(new)
+        if lay["success"]:
+            return {"status": "APPLIED", "layout": lay,
+                    "summary": f"Kitchen opened to the {_nice(best)} with a {width:g} ft wide opening - same layout",
+                    "result": "checked: valid design"}
+    opts = []
+    for dk in [r for r in f["rooms"] if "DIRTY" in str(r.get("name", "")).upper()]:
+        m = merge_room(layout, lv, dk, into=kitchen)
+        if m["status"] == "APPLIED":
+            bigger = m["layout"]
+            kk = next((r for r in _floor(bigger, lv)["rooms"] if r["id"] == kitchen["id"]), None)
+            if kk is not None:
+                r2 = open_kitchen(bigger, lv, kk)
+                if r2["status"] == "APPLIED":
+                    opts.append(_option("merge_and_open", f"Remove the {_nice(dk)} so the kitchen is bigger, then open "
+                                                          f"it to the {_nice(best)} - same layout", r2["layout"]))
+    return {"status": "NEEDS_USER_CHOICE", "questions": [{
+        "id": "open_kitchen", "question": "The kitchen is too small to open in this layout: " +
+                                          "; ".join(_errors(lay) if lay else []) + ".", "options": opts}]}
+
+
+def swap_rooms(layout, lv_a, a, lv_b, b) -> Dict[str, Any]:
+    if lv_a != lv_b:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "swap", "question": f"{_nice(a)} and {_nice(b)} are on different floors; I can only swap rooms on the "
+                                      f"same floor in place.", "options": []}]}
+    new = copy.deepcopy(layout)
+    ra, rb = _room(new, lv_a, a["id"]), _room(new, lv_b, b["id"])
+    for key in ("name", "type"):
+        ra[key], rb[key] = rb[key], ra[key]
+    lay = reanalyse(new)
+    label = (f"Swap {_nice(a)} ({_dims(a)}) and {_nice(b)} ({_dims(b)}): each keeps its size and place, "
+             f"the uses swap")
+    if lay["success"]:
+        return {"status": "APPLIED", "layout": lay, "summary": label, "result": "checked: valid design"}
+    # explain, and offer a redesign that puts them the other way round
+    ax, ay = (_rect(a)[0] + _rect(a)[2]) / 2, (_rect(a)[1] + _rect(a)[3]) / 2
+    bx, by = (_rect(b)[0] + _rect(b)[2]) / 2, (_rect(b)[1] + _rect(b)[3]) / 2
+    na, nb = str(a["name"]).upper(), str(b["name"]).upper()
+    ta, tb = str(a.get("category")), str(b.get("category"))
+
+    def near(cand, cat, cx, cy):
+        for f in cand["floors"]:
+            if int(f.get("level", 0)) != lv_a:
+                continue
+            for r in f["rooms"]:
+                if str(r.get("category")) == cat:
+                    x0, y0, x1, y1 = _rect(r)
+                    if x0 - 2 <= cx <= x1 + 2 and y0 - 2 <= cy <= y1 + 2:
+                        return True
+        return False
+    red = None
+    try:
+        red = _redesign(layout, lambda c: near(c, ta, bx, by))
+    except Exception:
+        red = None
+    opts = []
+    if red is not None:
+        opts.append(_option("redesign", f"Redesign the floor plan with the {_nice(a)} where the {_nice(b)} is now "
+                                        f"(sizes change, rooms move)", red))
+    tail = ". What should I do?" if opts else (f". No other valid layout of this brief puts the {_nice(a)} where the "
+                                                f"{_nice(b)} is, so I have kept the current plan.")
+    return {"status": "NEEDS_USER_CHOICE", "questions": [{
+        "id": "swap", "question": "Swapping in place does not give a valid plan: " + "; ".join(_errors(lay)) + tail,
+        "options": opts}]}
+
+
+def redesign(layout, variant_index: int = 0) -> Dict[str, Any]:
+    red = _redesign(layout)
+    if red is None:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "redesign", "question": "There is no other valid layout for this brief on this plot.", "options": []}]}
+    return {"status": "APPLIED", "layout": red, "summary": "Completely new layout for the same brief",
+            "result": "checked: valid design"}
+
+
+# ----------------------------------------------------------------------------------------------
+# society / authority switch: "same layout but apply CDA setbacks"
+# ----------------------------------------------------------------------------------------------
+_AUTH_WORD = (r"\b(dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawalpindi|karachi|peshawar|quetta|"
+              r"society|societies|authority)\b")
+_AUTH_VERB = (r"\b(apply|use|change|switch|follow|convert|move|shift|as per|according to|set ?backs?|rules?|"
+              r"bylaws?|byelaws?|regulations?|instead|for)\b")
+_AUTH_NAMES = {"DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad / Rawalpindi", "DHA_KARACHI": "DHA Karachi",
+               "DHA_PESHAWAR": "DHA Peshawar", "BAHRIA_RWP_ISB": "Bahria Town (Rawalpindi / Islamabad)",
+               "LDA": "LDA (Lahore)", "CDA": "CDA (Islamabad)", "RDA": "RDA (Rawalpindi)", "SBCA": "SBCA (Karachi)",
+               "PDA": "PDA (Peshawar)", "QDA": "QDA (Quetta)"}
+
+
+def authority_request(message: str) -> Optional[str]:
+    """The authority code a change request asks for ("apply CDA setbacks", "same layout for DHA Lahore"), or None."""
+    m = (message or "").lower()
+    if not re.search(_AUTH_WORD, m) or not re.search(_AUTH_VERB, m):
+        return None
+    if re.search(r"\b(society|societies|authority)\b", m) and not re.search(
+            r"\b(dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawalpindi|karachi|peshawar|quetta)\b", m):
+        return None
+    from generation.rag.hybrid_rag import resolve_authority_and_city
+    code, _city = resolve_authority_and_city(m)
+    return code
+
+
+def _auth_name(code: str) -> str:
+    return _AUTH_NAMES.get(str(code), str(code))
+
+
+def _sb_text(b: Dict[str, Any]) -> str:
+    side = f"side {b['side']:g} ft" + (" (one side)" if b.get("one_side") and b["side"] > 0 else "")
+    if b["side"] <= 0:
+        side = "no side setback"
+    return f"front {b['front']:g} ft, rear {b['rear']:g} ft, {side}"
+
+
+def change_authority(layout: Dict[str, Any], new_auth: str) -> Dict[str, Any]:
+    """Keep the plan and check it against another society's bylaws; re-plan only when the plan breaks them."""
+    old_auth = str(layout.get("authority") or "LDA")
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    prog = programme_of(layout)
+    brief = str(layout.get("brief") or "")
+    site_req = layout.get("site_constraints")
+    so = ps.make_site(W, L, old_auth, brief, prog.storeys, site_req=site_req)
+    sn = ps.make_site(W, L, new_auth, brief, prog.storeys, site_req=site_req)
+    bo, bn = so.bylaw, sn.bylaw
+    o_name, n_name = _auth_name(old_auth), _auth_name(new_auth)
+    if str(new_auth).upper() == old_auth.upper():
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "same_authority", "question": f"This design already follows {n_name} ({_sb_text(bn)}). "
+            "Which society should it follow instead?", "options": []}]}
+    same = all(abs(float(bo[k]) - float(bn[k])) < 0.05 for k in ("front", "rear", "side")) and \
+        bool(bo.get("one_side")) == bool(bn.get("one_side"))
+    cand = copy.deepcopy(layout)
+    cand["authority"] = new_auth
+    cand["front_setback_ft"], cand["rear_setback_ft"], cand["side_setback_ft"] = bn["front"], bn["rear"], bn["side"]
+    checked = reanalyse(cand, prog)
+    plot = f"{W:g} x {L:g} ft"
+    if checked.get("success"):
+        if same:
+            summary = (f"{o_name} and {n_name} have the same setbacks for a {plot} plot ({_sb_text(bn)}), "
+                       f"so the layout stays the same; it is now checked against {n_name}.")
+        else:
+            summary = (f"Same layout kept: it already meets {n_name} setbacks ({_sb_text(bn)}; "
+                       f"{o_name} was {_sb_text(bo)}).")
+        return {"status": "APPLIED", "layout": checked, "summary": summary,
+                "result": f"checked against {n_name}: valid design", "same_setbacks": same}
+    red = _redesign(cand, prog=prog, exclude_current=False)
+    if red is None:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "authority_no_fit",
+            "question": (f"Under {n_name} ({_sb_text(bn)}) this brief does not fit on a {plot} plot. "
+                         "Remove a room, add a storey or keep " + o_name + "?"), "options": []}]}
+    return {"status": "APPLIED", "layout": red,
+            "summary": (f"Re-planned for {n_name}: setbacks {_sb_text(bn)} (were {_sb_text(bo)} under {o_name}); "
+                        "same rooms and storeys."),
+            "result": "checked: valid design", "same_setbacks": False}
+
+
+# ----------------------------------------------------------------------------------------------
+# chat message -> operation
+# ----------------------------------------------------------------------------------------------
+_GROW = r"\b(increase|enlarge|bigger|larger|expand|extend|widen|grow|more space|more room)\b"
+_SHRINK = r"\b(decrease|reduce|smaller|shrink|less space|cut down|narrower)\b"
+_REMOVE = r"\b(delete|remove|drop|eliminate|get rid of|no need of|don'?t need|do not need)\b"
+_SWAP = r"\b(swap|exchange|interchange|switch)\b"
+_OPEN = r"\bopen\s*(plan\s*)?kitchen\b|\bkitchen\b[^.]{0,25}\bopen\b|\bopen\s*(up\s*)?the\s*kitchen\b"
+_NEW = (r"\b(new|different|another|fresh)\s+(design|layout|floor\s*plan|plan)\b|\bredesign\b|"
+        r"\bchange\s+(the\s+)?(complete|whole|entire)\b|\bcompletely\s+(new|different)\b|\bstart\s+(over|again)\b")
+
+
+_ROOM_WORDS = {"dirty kitchen": "DIRTY", "drawing room": "DRAWING", "dining": "DINING", "study": "STUDY",
+               "servant": "SERVANT", "store": "STORE", "laundry": "LAUNDRY", "prayer": "PRAYER", "gym": "GYM",
+               "powder": "POWDER", "guest room": "GUEST", "dressing": "DRESSING"}
+
+
+def interpret(message: str, layout: Dict[str, Any]) -> Dict[str, Any]:
+    m = (message or "").lower()
+    rooms = find_rooms(layout, m)
+    all_names = " | ".join(str(r["name"]).upper() for f in layout["floors"] for r in f["rooms"])
+    edit_verb = re.search(_GROW, m) or re.search(_SHRINK, m) or re.search(_REMOVE, m) or re.search(_SWAP, m)
+    if edit_verb:
+        for word, key in _ROOM_WORDS.items():
+            if re.search(r"\b" + word + r"\b", m) and key not in all_names:
+                return {"op": "ask_room", "question": f"This plan has no {word}. Which room do you mean? The plan has: "
+                        + ", ".join(sorted({_nice(r) for f in layout["floors"] for r in f["rooms"] if _enclosed(r)}))}
+    if re.search(_NEW, m) and not rooms:
+        return {"op": "redesign"}
+    if re.search(_OPEN, m):
+        ks = [(lv, r) for lv, r, _ in rooms if "KITCHEN" in str(r["name"]).upper() and "DIRTY" not in str(r["name"]).upper()]
+        if not ks:
+            ks = [(int(f.get("level", 0)), r) for f in layout["floors"] for r in f["rooms"]
+                  if "KITCHEN" in str(r["name"]).upper() and "DIRTY" not in str(r["name"]).upper()]
+        if ks:
+            return {"op": "open", "level": ks[0][0], "room": ks[0][1]}
+    if re.search(_SWAP, m) and len(rooms) >= 2:
+        return {"op": "swap", "a": rooms[0], "b": rooms[1]}
+    if re.search(_REMOVE, m) and rooms:
+        into = rooms[1][1] if len(rooms) > 1 else None
+        return {"op": "merge", "level": rooms[0][0], "room": rooms[0][1], "into": into}
+    grow, shrink = re.search(_GROW, m), re.search(_SHRINK, m)
+    if (grow or shrink) and rooms:
+        d = re.search(r"\bby\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|')", m)
+        to = re.search(r"\bto\s*(\d+(?:\.\d+)?)\s*(?:ft|')?\s*(?:x|by|\*)\s*(\d+(?:\.\d+)?)", m)
+        area = float(to.group(1)) * float(to.group(2)) if to else None
+        shrink_ = bool(shrink) and not (grow and grow.start() < shrink.start())
+        return {"op": "resize", "level": rooms[0][0], "room": rooms[0][1],
+                "grow_ft": float(d.group(1)) if d else None, "target_area": area, "shrink": shrink_}
+    if (grow or shrink or re.search(_REMOVE, m) or re.search(_SWAP, m)) and not rooms:
+        names = sorted({_nice(r) for f in layout["floors"] for r in f["rooms"] if _enclosed(r)})
+        return {"op": "ask_room", "question": "Which room do you mean? The plan has: " + ", ".join(names)}
+    return {"op": None}
+
+
+def edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
+    """Main entry. Returns {status: APPLIED, layout, summary} | {status: NEEDS_USER_CHOICE, questions}
+    | {status: NOT_AN_EDIT}."""
+    new_auth = authority_request(message)
+    if new_auth:
+        return change_authority(layout, new_auth)
+    it = interpret(message, layout)
+    op = it.get("op")
+    if op is None:
+        return {"status": "NOT_AN_EDIT"}
+    if op == "ask_room":
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "which_room", "question": it["question"],
+                                                              "options": []}]}
+    if op == "redesign":
+        return redesign(layout)
+    if op == "open":
+        return open_kitchen(layout, it["level"], it["room"])
+    if op == "swap":
+        (la, a, _), (lb, b, _) = it["a"], it["b"]
+        return swap_rooms(layout, la, a, lb, b)
+    if op == "merge":
+        return merge_room(layout, it["level"], it["room"], it.get("into"))
+    if op == "resize":
+        return resize_options(layout, it["level"], it["room"], it.get("grow_ft"), it.get("target_area"),
+                              it.get("shrink", False))
+    return {"status": "NOT_AN_EDIT"}
+
+
+def public(res: Dict[str, Any]) -> Dict[str, Any]:
+    """The edit result without the option layouts (for the API response; layouts stay server-side)."""
+    out = {k: v for k, v in res.items() if k != "layout"}
+    if "questions" in out:
+        out["questions"] = [dict(q, options=[{k: v for k, v in o.items() if k != "layout"} for o in q["options"]])
+                            for q in out["questions"]]
+    return out

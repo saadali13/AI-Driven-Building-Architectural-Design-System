@@ -1,0 +1,299 @@
+{
+  "plan_id": "5m_h4_ground",
+  "house_id": "h_5m_h4",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/h4/gf1 (1).webp",
+    "crop": "5m_h4_ground.png"
+  },
+  "plot_px": [
+    0,
+    0,
+    1020,
+    2330
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": null,
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. Rects are in relative units where the plot width = 100.",
+  "scale_error_ft": null,
+  "calibration": {
+    "dims": [],
+    "rooms": []
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "rooms": [
+    {
+      "id": "master_bed",
+      "type": "master_bedroom",
+      "label_raw": "Master Bed",
+      "rects_px": [
+        [
+          30,
+          30,
+          610,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "Bath 1",
+      "rects_px": [
+        [
+          610,
+          30,
+          830,
+          330
+        ]
+      ]
+    },
+    {
+      "id": "dressing",
+      "type": "dressing",
+      "label_raw": "Dressing",
+      "rects_px": [
+        [
+          610,
+          330,
+          830,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "laundry_open",
+      "type": "other_open",
+      "label_raw": "Open/Laundry",
+      "rects_px": [
+        [
+          830,
+          20,
+          1000,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "Lounge",
+      "rects_px": [
+        [
+          30,
+          560,
+          610,
+          1110
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Open Kitchen",
+      "rects_px": [
+        [
+          610,
+          560,
+          1000,
+          1110
+        ]
+      ]
+    },
+    {
+      "id": "dining",
+      "type": "dining",
+      "label_raw": "Dining",
+      "rects_px": [
+        [
+          30,
+          1110,
+          500,
+          1610
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "Lobby",
+      "rects_px": [
+        [
+          500,
+          1110,
+          720,
+          1610
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "Bath 2",
+      "rects_px": [
+        [
+          720,
+          1110,
+          1000,
+          1265
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "Stairs Up",
+      "rects_px": [
+        [
+          720,
+          1265,
+          1000,
+          1610
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "Drawing",
+      "rects_px": [
+        [
+          30,
+          1610,
+          520,
+          2100
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "Porch",
+      "rects_px": [
+        [
+          520,
+          1610,
+          1000,
+          2330
+        ]
+      ],
+      "covered_fraction": "unknown",
+      "covered_basis": "unknown",
+      "covered_evidence": "no area table and first-floor sheet not yet read for this porch"
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "Lawn",
+      "rects_px": [
+        [
+          30,
+          2100,
+          520,
+          2330
+        ]
+      ]
+    }
+  ],
+  "features": [],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "dining",
+      "kind": "door"
+    },
+    {
+      "a": "dining",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "master_bed",
+      "kind": "door"
+    },
+    {
+      "a": "master_bed",
+      "b": "dressing",
+      "kind": "door"
+    },
+    {
+      "a": "dressing",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "bath_1",
+      "b": "laundry_open",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "no printed dimensions",
+    "plot boundary is cut by the image edges; plot box = image extent",
+    "Step Up labels at the entrance not modelled",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status": "layout_verified",
+  "exclude_from_stats": false,
+  "status_note": "layout verified by owner 2026-11-17: room arrangement only, no real dimensions; never use for sizes"
+}

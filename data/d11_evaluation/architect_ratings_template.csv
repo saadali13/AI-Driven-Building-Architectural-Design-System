@@ -1,0 +1,2 @@
+eval_id,design_version_id,rater_name,rater_role(architect|engineer|student),looks_real_1to5,meets_requirements_1to5,circulation_1to5,room_proportions_1to5,buildable_1to5,would_approve_yes_no,comments
+ev_01,,,,,,,,,,

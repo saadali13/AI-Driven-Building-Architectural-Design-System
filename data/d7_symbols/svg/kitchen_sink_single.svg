@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kitchen Sink Single Bowl | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 55" width="60mm" height="55mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="56" height="51"/><rect x="6" y="6" width="48" height="43" rx="3"/><circle cx="30" cy="27" r="5"/><circle cx="30" cy="27" r="2" fill="#000"/><rect x="25" y="2" width="10" height="6"/>
+</svg>

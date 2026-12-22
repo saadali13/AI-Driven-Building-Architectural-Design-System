@@ -1,0 +1,280 @@
+"""
+generation/plot_context.py - which way the plot faces, corner plots, and plots that are not rectangles.
+
+Plan coordinates (every engine module): the plot's front edge, on the main road, is y = 0; y grows into the plot;
+x grows to the right as seen from the main road. This module reads from the brief:
+
+* facing  - the compass side of the main road ("north facing", "road on the east"). It turns the plan's axes
+            into compass sides, so drawings can rotate the north arrow and the 3D view can place the roads.
+* corner  - a corner plot has a second (link) road along one side. The house keeps that side open (a side
+            strip at least as wide as the side setback, 5 ft when the rule data has none) and the 3D view
+            draws both roads.
+* shape   - triangle, trapezoid or an explicit list of corner points. The engine designs rectangular houses,
+            so the house is planned in the largest rectangle that fits inside the plot after the setbacks;
+            the corners left over become lawn. That rectangle is handed to the site planner as the client's
+            own setbacks, so every later check (bylaws, requirement report) treats it the usual way.
+
+Nothing here invents bylaw numbers: corner-side widths that the rule table does not hold are stated as
+assumptions in the requirement report.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Any, Dict, List, Optional, Tuple
+
+COMPASS = {"north": 0, "north-east": 45, "east": 90, "south-east": 135, "south": 180, "south-west": 225,
+           "west": 270, "north-west": 315}
+_ABBR = {"n": "north", "s": "south", "e": "east", "w": "west", "ne": "north-east", "nw": "north-west",
+         "se": "south-east", "sw": "south-west"}
+CORNER_SIDE_MIN_FT = 5.0
+MIN_HOUSE_W = 18.0
+MIN_HOUSE_D = 24.0
+MAX_HOUSE_D = 54.5          # deepest house the programme solver builds (site_planner.MAX_HOUSE_DEPTH)
+
+_DIR = r"(north[\s\-]?east|north[\s\-]?west|south[\s\-]?east|south[\s\-]?west|north|south|east|west)"
+_NUM = r"(\d+(?:\.\d+)?)"
+
+
+def _dir_name(tok: str) -> str:
+    t = re.sub(r"[\s\-]+", "-", tok.strip().lower())
+    return _ABBR.get(t, t)
+
+
+def _compass_of(angle: float) -> str:
+    a = round((angle % 360) / 45.0) * 45 % 360
+    return {v: k for k, v in COMPASS.items()}[a]
+
+
+def plan_axes(facing: Optional[str]) -> Dict[str, str]:
+    """Compass side of each plan side. front = the main road (y < 0)."""
+    if not facing or facing not in COMPASS:
+        return {}
+    f = COMPASS[facing]
+    return {"front": _compass_of(f), "rear": _compass_of(f + 180), "right": _compass_of(f - 90),
+            "left": _compass_of(f + 90)}
+
+
+def north_angle_deg(facing: Optional[str]) -> Optional[float]:
+    """Direction of north in plan coordinates, degrees counter-clockwise from +y (the plan's 'up', into the plot).
+    A north-facing plot has north at -y (180); a south-facing plot has north at +y (0)."""
+    if not facing or facing not in COMPASS:
+        return None
+    return float((COMPASS[facing] + 180) % 360)
+
+
+def plot_size_from_shape(brief: str) -> Optional[Tuple[float, float]]:
+    """Width x depth of the rectangle around a shaped plot when the brief gives only its edges, e.g. "tapered plot
+    30 ft on the road, 40 ft at the back, 60 ft deep" -> (40, 60), or corner points -> their bounding box."""
+    t = (brief or "").lower()
+    pts = re.findall(r"\(\s*" + _NUM + r"\s*,\s*" + _NUM + r"\s*\)", t)
+    if len(pts) >= 3:
+        xs, ys = [float(a) for a, _ in pts], [float(b) for _, b in pts]
+        if max(xs) - min(xs) > 0 and max(ys) - min(ys) > 0:
+            return round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)
+    depth = re.search(_NUM + r"\s*(?:ft|feet|')?\s*(?:deep|depth|long|in depth)", t) or \
+        re.search(r"(?:depth|deep|length)\s*(?:is|of|=|:)?\s*" + _NUM, t)
+    front = re.search(_NUM + r"\s*(?:ft|feet|')?\s*(?:on|at|along|facing)\s*the\s*(?:road|street|front)", t) or \
+        re.search(r"(?:front|road side|road)\s*(?:side|width|edge)?\s*(?:is|of|=|:)?\s*" + _NUM, t)
+    rear = re.search(_NUM + r"\s*(?:ft|feet|')?\s*(?:at|on|along)\s*the\s*(?:back|rear)", t) or \
+        re.search(r"(?:back|rear)\s*(?:side|width|edge)?\s*(?:is|of|=|:)?\s*" + _NUM, t)
+    if depth and (front or rear):
+        w = max(float(front.group(1)) if front else 0.0, float(rear.group(1)) if rear else 0.0)
+        if w > 0:
+            return w, float(depth.group(1))
+    return None
+
+
+def _shape_from_text(t: str, plot_w: float, plot_l: float) -> Optional[Dict[str, Any]]:
+    W, L = float(plot_w or 0), float(plot_l or 0)
+    # explicit corner points: "corners (0,0) (40,0) (46,70) (0,70)"
+    pts = re.findall(r"\(\s*" + _NUM + r"\s*,\s*" + _NUM + r"\s*\)", t)
+    if len(pts) >= 3 and re.search(r"\b(corners?|points?|vertices|coordinates|shape)\b", t):
+        poly = [(float(a), float(b)) for a, b in pts]
+        return {"kind": "polygon", "polygon": poly, "note": f"plot drawn from the {len(poly)} corner points given"}
+    if W <= 0 or L <= 0:
+        return None
+    if re.search(r"\btriang(le|ular)\b", t):
+        if re.search(r"right[\s\-]?angled?|right\s*triangle", t):
+            side = "right" if re.search(r"(?:square|straight|90)[^.;,]{0,20}\bright\b", t) else "left"
+            poly = [(0.0, 0.0), (W, 0.0), (0.0, L)] if side == "left" else [(0.0, 0.0), (W, 0.0), (W, L)]
+            return {"kind": "triangle", "polygon": poly,
+                    "note": f"right-angled triangle plot: {W:g} ft on the road, {L:g} ft deep along the {side} side"}
+        return {"kind": "triangle", "polygon": [(0.0, 0.0), (W, 0.0), (W / 2.0, L)],
+                "note": f"triangle plot: {W:g} ft on the road, narrowing to a point {L:g} ft back"}
+    if re.search(r"\btrapez(ium|oid)\b|\btapered\b|\bwider\s+at\s+the\s+(back|rear|front)\b|\bnarrow(er)?\s+at\b", t):
+        rear = re.search(r"(?:back|rear)\s*(?:side|width|edge)?\s*(?:is|of|=|:)?\s*" + _NUM, t) or \
+            re.search(_NUM + r"\s*(?:ft|feet|')?\s*(?:at|on|along)\s*the\s*(?:back|rear)", t)
+        front = re.search(r"front\s*(?:side|width|edge)?\s*(?:is|of|=|:)?\s*" + _NUM, t) or \
+            re.search(_NUM + r"\s*(?:ft|feet|')?\s*(?:at|on|along|facing)\s*the\s*(?:front|road|street)", t)
+        wf = float(front.group(1)) if front else W
+        wr = float(rear.group(1)) if rear else (W * 0.7 if re.search(r"narrow(er)?\s+at\s+the\s+(back|rear)", t) else W)
+        if abs(wf - wr) < 0.5:
+            return None
+        bw = max(wf, wr)
+        poly = [((bw - wf) / 2, 0.0), ((bw + wf) / 2, 0.0), ((bw + wr) / 2, L), ((bw - wr) / 2, L)]
+        return {"kind": "trapezoid", "polygon": poly,
+                "note": f"tapered plot: {wf:g} ft on the road, {wr:g} ft at the back, {L:g} ft deep"}
+    if re.search(r"\b(l[\s\-]?shaped?|irregular|odd[\s\-]?shaped?|pentagon|five[\s\-]sided)\b", t):
+        return {"kind": "unknown", "polygon": None,
+                "note": "irregular plot without corner points: give them like (0,0) (40,0) (46,70) (0,70)"}
+    return None
+
+
+def parse_plot_context(brief: str, plot_w: float = 0.0, plot_l: float = 0.0) -> Dict[str, Any]:
+    """Facing, corner and shape read from the client's words. Empty values mean 'not said'."""
+    t = " " + (brief or "").lower().replace("’", "'") + " "
+    t = re.sub(r"\bfeet\b|\bfoot\b|\bft\.?\b|'", " ft ", t)
+    out: Dict[str, Any] = {"facing": None, "corner": False, "corner_road": None, "roads": [], "shape": None,
+                           "understood": [], "assumptions": []}
+    m = re.search(_DIR + r"[\s\-]*(?:facing|face|faced|open|opening)\b", t) or \
+        re.search(r"\bfac(?:ing|es|e)\s*(?:the\s*)?" + _DIR, t) or \
+        re.search(r"\b(?:main\s*)?road\s*(?:is\s*)?(?:on|at|to(?:wards)?)\s*(?:the\s*)?" + _DIR, t) or \
+        re.search(_DIR + r"\s*(?:side\s*)?(?:main\s*)?road\b", t)
+    if m:
+        out["facing"] = _dir_name(m.group(1))
+        out["understood"].append(f"{out['facing']}-facing plot (main road on the {out['facing']})")
+    if re.search(r"\bcorner\s*(plot|house|property|lot|side)\b|\bon\s*a\s*corner\b|\btwo\s*roads\b|\b2\s*roads\b|\bdouble\s*road\b", t):
+        out["corner"] = True
+        dirs = [_dir_name(d) for d in re.findall(_DIR, t)]
+        other = next((d for d in dirs if d != out["facing"] and out["facing"] and
+                      d in plan_axes(out["facing"]).values() and d not in (plan_axes(out["facing"])["rear"],)), None)
+        side = None
+        if other:
+            ax = plan_axes(out["facing"])
+            side = "left" if ax["left"] == other else ("right" if ax["right"] == other else None)
+        if side is None:
+            mm = re.search(r"\b(left|right)\s*(?:side\s*)?(?:road|street|lane)\b|\broad\s*(?:on|at)\s*the\s*(left|right)", t)
+            side = (mm.group(1) or mm.group(2)) if mm else None
+        if side is None:
+            side = "right"
+            out["assumptions"].append("corner plot: the side road was not named, so it was put on the right "
+                                      "(as seen from the main road)")
+        out["corner_road"] = side
+        ax = plan_axes(out["facing"])
+        out["understood"].append(f"corner plot: link road on the {side}" + (f" ({ax[side]})" if ax else ""))
+    rw = re.search(r"\b" + _NUM + r"\s*ft\s*(?:wide\s*)?(?:main\s*)?road", t)
+    lw = re.search(r"\b" + _NUM + r"\s*ft\s*(?:wide\s*)?(?:link|side|service)\s*(?:road|street|lane)", t)
+    out["roads"] = [{"side": "front", "kind": "main", "width_ft": float(rw.group(1)) if rw else 40.0}]
+    if out["corner"]:
+        out["roads"].append({"side": out["corner_road"], "kind": "link", "width_ft": float(lw.group(1)) if lw else 30.0})
+    shape = _shape_from_text(t, plot_w, plot_l)
+    if shape:
+        out["shape"] = shape
+        if shape.get("polygon"):
+            out["understood"].append(shape["note"])
+        else:
+            out["assumptions"].append(shape["note"])
+    ax = plan_axes(out["facing"])
+    out["compass"] = ax
+    out["north_angle_deg"] = north_angle_deg(out["facing"])
+    return out
+
+
+def _x_interval(poly, y: float) -> Optional[Tuple[float, float]]:
+    from shapely.geometry import LineString
+    minx, _, maxx, _ = poly.bounds
+    seg = poly.intersection(LineString([(minx - 1, y), (maxx + 1, y)]))
+    if seg.is_empty:
+        return None
+    xs = []
+    for g in getattr(seg, "geoms", [seg]):
+        if hasattr(g, "coords"):
+            xs += [c[0] for c in g.coords]
+    return (min(xs), max(xs)) if xs else None
+
+
+def largest_rect(polygon: List[Tuple[float, float]], front_sb: float, rear_sb: float, side_sb: float,
+                 step: float = 0.5) -> Optional[Dict[str, float]]:
+    """Prefers a house at least 26 ft wide (a workable 5 Marla width) and at most 54 ft deep; falls back to the
+    narrowest the engine can plan (22 ft)."""
+    for min_w in (26.0, MIN_HOUSE_W):
+        r = _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w)
+        if r:
+            return r
+    return None
+
+
+def _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w) -> Optional[Dict[str, float]]:
+    """Largest axis-aligned rectangle inside the plot that keeps the setbacks: front from y = 0, rear from the
+    back of the plot, and side_sb from every other edge (slanted edges included)."""
+    from shapely.geometry import Polygon
+    poly = Polygon(polygon)
+    if not poly.is_valid or poly.area <= 0:
+        return None
+    inner = poly.buffer(-max(side_sb, 0.01), join_style=2)
+    if inner.is_empty:
+        return None
+    if inner.geom_type == "MultiPolygon":
+        inner = max(inner.geoms, key=lambda g: g.area)
+    ymax = poly.bounds[3]
+    y0 = max(front_sb, inner.bounds[1])
+    best = None
+    y1 = min(ymax - rear_sb, y0 + MAX_HOUSE_D)
+    while y1 > y0 + MIN_HOUSE_D - 1e-6:
+        lo, hi = -1e9, 1e9
+        ok = True
+        y = y0
+        while y <= y1 + 1e-6:
+            iv = _x_interval(inner, y)
+            if not iv:
+                ok = False
+                break
+            lo, hi = max(lo, iv[0]), min(hi, iv[1])
+            y += 1.0
+        iv = _x_interval(inner, y1)
+        if ok and iv:
+            lo, hi = max(lo, iv[0]), min(hi, iv[1])
+            if hi - lo >= min_w:
+                area = (hi - lo) * (y1 - y0)
+                if best is None or area > best["area"]:
+                    best = {"x0": round(lo, 2), "x1": round(hi, 2), "y0": round(y0, 2), "y1": round(y1, 2),
+                            "area": round(area, 1)}
+        y1 -= step
+    return best
+
+
+def site_setbacks(ctx: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Optional[Dict[str, Any]] = None,
+                  asked: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+    """Setbacks (in the site planner's terms) that put the house inside the shaped plot / off the link road.
+    Returns {"setbacks": {...}, "notes": [...], "rect": {...} | None}."""
+    b = bylaw or {}
+    asked = dict(asked or {})
+    f_sb = max(float(b.get("front") or 0.0), float(asked.get("front") or 0.0))
+    r_sb = max(float(b.get("rear") or 0.0), float(asked.get("rear") or 0.0))
+    s_sb = float(b.get("side") or 0.0)
+    out: Dict[str, Any] = {"setbacks": {}, "notes": [], "rect": None}
+    shape = (ctx or {}).get("shape") or {}
+    if shape.get("polygon"):
+        # a one-side rule (LDA "5 ft on one side") is shared between the two slanted sides; 2.5 ft stays open
+        # along every edge so the walls can be built and maintained
+        side_clear = max(s_sb / 2.0 if b.get("one_side") else s_sb, 2.5)
+        rect = largest_rect(shape["polygon"], f_sb, r_sb, side_clear)
+        if rect:
+            out["rect"] = rect
+            out["setbacks"] = {"front": rect["y0"], "rear": round(plot_l - rect["y1"], 2),
+                               "left": rect["x0"], "right": round(plot_w - rect["x1"], 2)}
+            out["notes"].append(f"{shape['kind']} plot: the house is planned in the largest rectangle that fits "
+                                f"inside the setbacks ({rect['x1'] - rect['x0']:.1f} x {rect['y1'] - rect['y0']:.1f} ft); "
+                                "the leftover corners are lawn")
+        else:
+            out["notes"].append(f"{shape['kind']} plot: no rectangle of at least {MIN_HOUSE_W:g} x {MIN_HOUSE_D:g} ft "
+                                "fits inside the setbacks")
+    if (ctx or {}).get("corner"):
+        side = ctx.get("corner_road") or "right"
+        need = max(s_sb, CORNER_SIDE_MIN_FT)
+        cur = float(out["setbacks"].get(side) or asked.get(side) or 0.0)
+        if cur < need:
+            out["setbacks"][side] = need
+        other = "left" if side == "right" else "right"
+        if s_sb > 0 and not b.get("one_side"):
+            # the rule asks for an open strip on BOTH sides: the inner side keeps it too (otherwise the site
+            # planner asks the client about a setback the engine itself chose)
+            cur_o = float(out["setbacks"].get(other) or asked.get(other) or 0.0)
+            if cur_o < s_sb:
+                out["setbacks"][other] = s_sb
+        out["notes"].append(f"corner plot: {need:g} ft kept open along the {side}-side link road"
+                            + ("" if s_sb >= CORNER_SIDE_MIN_FT else
+                               " (the rule data has no corner-side figure for this society: please confirm)"))
+    return out

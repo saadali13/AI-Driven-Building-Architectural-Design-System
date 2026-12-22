@@ -1,0 +1,2 @@
+city,area,date,contractor_name,contact,work_type(grey|finishing|turnkey|labour_only),quality(economy|standard|premium),rate_pkr_per_sqft,includes,plot_size,storeys,notes
+Lahore,Johar Town,2026-11-20,Contractor A,,grey,standard,,material+labour,5 marla,2,

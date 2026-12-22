@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 2-Pin Power Socket | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20mm" height="20mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="16" height="16" rx="2"/><circle cx="10" cy="8" r="2"/><circle cx="6" cy="14" r="1.5"/><circle cx="14" cy="14" r="1.5"/>
+</svg>

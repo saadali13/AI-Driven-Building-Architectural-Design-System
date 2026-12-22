@@ -1,0 +1,425 @@
+{
+  "plan_id": "10m_h1_ground",
+  "house_id": "h_10m_h1",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla/h1/GF01-2048x1962.webp",
+    "crop": "10m_h1_ground.png"
+  },
+  "plot_px": [
+    0,
+    66,
+    1600,
+    1532
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": 29.3,
+  "scale_source": "printed_dimensions",
+  "scale_note": "Only one room has a printed size: front-left BED ROOM 13'-0\" x 14'-0\". Its clear width between wall faces is 381 px (x 23 to 404) = 13 ft -> 29.31 px/ft; its clear depth from the wardrobe line to the front wall is 410 px (y 769 to 1179) = 14 ft -> 29.29 px/ft. Mean 29.30 px/ft. The 14 ft side excludes the 2 ft wardrobe recess. Plot = outer faces of the boundary wall (1600 x 1466 px). Road taken as the bottom edge of the sheet (car porch and lawn side); the sheet is not rotated.",
+  "scale_error_ft": 0.3,
+  "covered_area_sqft_printed": null,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          11,
+          71,
+          268,
+          251
+        ]
+      ]
+    },
+    {
+      "id": "patio",
+      "type": "patio",
+      "label_raw": "LANDSCAPE PATIO",
+      "rects_px": [
+        [
+          268,
+          71,
+          877,
+          251
+        ]
+      ]
+    },
+    {
+      "id": "laundry",
+      "type": "laundry",
+      "label_raw": "LAUNDRY SHED / WASHING",
+      "rects_px": [
+        [
+          877,
+          71,
+          1232,
+          251
+        ]
+      ],
+      "covered_uncertain": true,
+      "covered_fraction": 1.0
+    },
+    {
+      "id": "planter_rear",
+      "type": "other_open",
+      "label_raw": null,
+      "rects_px": [
+        [
+          1232,
+          71,
+          1339,
+          251
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          1339,
+          71,
+          1587,
+          251
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED ROOM",
+      "rects_px": [
+        [
+          11,
+          251,
+          415,
+          609
+        ],
+        [
+          11,
+          609,
+          268,
+          704
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BED ROOM",
+      "size_printed": [
+        13,
+        14
+      ],
+      "rects_px": [
+        [
+          11,
+          704,
+          268,
+          794
+        ],
+        [
+          11,
+          794,
+          415,
+          1190
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          268,
+          609,
+          415,
+          794
+        ],
+        [
+          415,
+          251,
+          986,
+          794
+        ]
+      ]
+    },
+    {
+      "id": "drawing_dining",
+      "type": "drawing_dining",
+      "label_raw": "DRAWING/DINING",
+      "rects_px": [
+        [
+          415,
+          794,
+          986,
+          1190
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "STAIRCASE",
+      "rects_px": [
+        [
+          986,
+          251,
+          1213,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "ENTRANCE LOBBY",
+      "rects_px": [
+        [
+          986,
+          560,
+          1213,
+          871
+        ]
+      ]
+    },
+    {
+      "id": "podium",
+      "type": "veranda",
+      "label_raw": "PODIUM",
+      "rects_px": [
+        [
+          986,
+          871,
+          1213,
+          1000
+        ]
+      ]
+    },
+    {
+      "id": "bed_3",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          1213,
+          251,
+          1587,
+          691
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          1213,
+          691,
+          1587,
+          1000
+        ]
+      ]
+    },
+    {
+      "id": "car_porch",
+      "type": "car_porch",
+      "label_raw": "CAR PORCH",
+      "rects_px": [
+        [
+          1010,
+          1000,
+          1587,
+          1520
+        ]
+      ],
+      "covered_basis": "first_floor_over",
+      "covered_evidence": "10m_h1_first: a plain TERRACE (door from the open kitchen) lies over the rear 40 percent of the porch depth; PERGOLAS slats over the next 30 percent do not count; nothing over the front 30 percent. covered_fraction 0.4.",
+      "covered_fraction": 0.4
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "LANDSCAPE LAWN",
+      "rects_px": [
+        [
+          209,
+          1190,
+          1010,
+          1520
+        ]
+      ]
+    },
+    {
+      "id": "bath_3",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          11,
+          1190,
+          209,
+          1401
+        ]
+      ]
+    },
+    {
+      "id": "powder",
+      "type": "powder",
+      "label_raw": "PWD",
+      "rects_px": [
+        [
+          11,
+          1401,
+          209,
+          1520
+        ]
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "podium",
+      "b": "car_porch",
+      "kind": "open"
+    },
+    {
+      "a": "car_porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "car_porch",
+      "b": "lawn",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "bed_3",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "drawing_dining",
+      "kind": "door"
+    },
+    {
+      "a": "drawing_dining",
+      "b": "car_porch",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "bath_3",
+      "kind": "door"
+    },
+    {
+      "a": "bed_3",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "staircase",
+      "b": "laundry",
+      "kind": "door"
+    },
+    {
+      "a": "laundry",
+      "b": "patio",
+      "kind": "open"
+    },
+    {
+      "a": "powder",
+      "b": "lawn",
+      "kind": "door"
+    }
+  ],
+  "uncertain": [
+    "plot gate position not drawn; road side inferred from car porch and lawn",
+    "all sizes except bed_2 are measured from pixels (one printed dimension on the sheet)",
+    "laundry shed: covered or open not stated, treated as covered",
+    "lounge door marked OPTIONAL on the sheet",
+    "no covered area printed"
+  ],
+  "wall_thickness_ft": 0.75,
+  "features": [
+    {
+      "kind": "powder_under_stairs",
+      "label_raw": "PWD APS",
+      "in_room": "staircase",
+      "uncertain": true,
+      "note": "label inside the staircase box; no fixtures drawn"
+    },
+    {
+      "kind": "ablution_area",
+      "label_raw": "ABLUTION AREA",
+      "in_room": "lawn",
+      "uncertain": true,
+      "note": "two taps drawn at the front boundary inside the lawn"
+    }
+  ],
+  "printed_size_basis": "clear",
+  "floors_present": [
+    "ground",
+    "first",
+    "second"
+  ],
+  "calibration": {
+    "dims": [
+      "front-left BED ROOM 13'-0\" (clear width)",
+      "front-left BED ROOM 14'-0\" (clear depth)"
+    ],
+    "rooms": [
+      "bed_2"
+    ]
+  },
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

@@ -1,0 +1,22 @@
+# keep the server image small and free of secrets
+.env
+.env.*
+**/.env
+.git
+node_modules
+**/node_modules
+frontend
+frontend-v2/node_modules
+output
+instance
+_backup*
+temp_test
+scratch
+agent_reports
+docs
+tests
+*.sqlite
+*.log
+data/rag_index/vector_prev
+__pycache__
+**/__pycache__

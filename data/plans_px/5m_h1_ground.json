@@ -1,0 +1,285 @@
+{
+  "plan_id": "5m_h1_ground",
+  "house_id": "h_5m_h1",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first",
+    "second"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/h1/Drawing2-Model-01.webp",
+    "crop": "5m_h1_ground.png"
+  },
+  "plot_px": [
+    12,
+    12,
+    490,
+    790
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": null,
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. Rects are in relative units where the plot width = 100.",
+  "scale_error_ft": null,
+  "calibration": {
+    "dims": [],
+    "rooms": []
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          15,
+          15,
+          165,
+          105
+        ]
+      ]
+    },
+    {
+      "id": "courtyard",
+      "type": "courtyard",
+      "label_raw": "Courtyard",
+      "rects_px": [
+        [
+          165,
+          15,
+          490,
+          105
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          15,
+          105,
+          165,
+          215
+        ]
+      ]
+    },
+    {
+      "id": "dress",
+      "type": "dressing",
+      "label_raw": "Dress",
+      "rects_px": [
+        [
+          165,
+          105,
+          330,
+          215
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Kitchen",
+      "rects_px": [
+        [
+          330,
+          105,
+          490,
+          365
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "Bed",
+      "rects_px": [
+        [
+          15,
+          215,
+          265,
+          410
+        ],
+        [
+          265,
+          225,
+          330,
+          365
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "Lounge",
+      "rects_px": [
+        [
+          265,
+          365,
+          425,
+          410
+        ],
+        [
+          225,
+          410,
+          425,
+          590
+        ],
+        [
+          425,
+          365,
+          490,
+          445
+        ],
+        [
+          15,
+          410,
+          225,
+          465
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "Up",
+      "rects_px": [
+        [
+          425,
+          445,
+          490,
+          590
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "Porch",
+      "rects_px": [
+        [
+          15,
+          465,
+          225,
+          790
+        ]
+      ],
+      "covered_fraction": "unknown",
+      "covered_basis": "unknown",
+      "covered_evidence": "no area table and first-floor sheet not yet read for this porch"
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "Drawing",
+      "rects_px": [
+        [
+          225,
+          590,
+          490,
+          790
+        ]
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "second_stair",
+      "label_raw": "Up",
+      "in_room": "porch",
+      "uncertain": true,
+      "note": "stair flight drawn along the left side of the porch"
+    },
+    {
+      "kind": "almirah",
+      "label_raw": "Almirah",
+      "in_room": "bed_1",
+      "uncertain": false,
+      "note": "built-in wardrobe block"
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lounge",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lounge",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "drawing",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "dress",
+      "kind": "door"
+    },
+    {
+      "a": "dress",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "courtyard",
+      "kind": "door"
+    },
+    {
+      "a": "bath_1",
+      "b": "courtyard",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    }
+  ],
+  "uncertain": [
+    "no printed dimensions",
+    "two stairs are drawn (one inside the lounge, one beside the porch); the lounge one is stored as the staircase",
+    "bath_1 opens to the courtyard",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status": "layout_verified",
+  "exclude_from_stats": false,
+  "status_note": "layout verified by owner 2026-11-17: room arrangement only, no real dimensions; never use for sizes"
+}

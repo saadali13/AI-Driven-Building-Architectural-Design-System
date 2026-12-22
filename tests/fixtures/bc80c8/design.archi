@@ -1,0 +1,47 @@
+PLOT 35 x 65
+SETBACKS front 10 rear 7
+LEVEL 0 "GROUND FLOOR"
+ROWS
+  8 COLS
+    5 | SIDE PASSAGE | open
+    30 | FRONT LAWN | lawn
+  11.75 COLS
+    15 | CAR PORCH | car_porch | door: STREET | furniture: car
+    15 | FOYER | entrance | door: CAR PORCH | furniture: prayer_mat
+    5 | SIDE PASSAGE | open
+  12 COLS
+    15 | DRAWING ROOM | drawing | door: FOYER | furniture: sofa_3, sofa_2
+    15 | STAIRWELL | stair | door: FOYER | furniture: stair
+    5 | SIDE PASSAGE | open
+  14.25 COLS
+    15 | KITCHEN/DINING | dining | door: TV LOUNGE | furniture: dining_6, counter, sink, hob, fridge
+    15 | OTS COURTYARD | ots
+    5 | SIDE PASSAGE | open
+  13.5 COLS
+    15 | TV LOUNGE | lounge | door: KITCHEN/DINING | furniture: sofa_3, tv_console
+    15 | BEDROOM 1 | bedroom | door: TV LOUNGE | furniture: queen_bed, wardrobe
+    5 | SIDE PASSAGE | open
+  5.5 | REAR LAWN | lawn
+LEVEL 1 "FIRST FLOOR"
+ROWS
+  10 | FRONT BALCONY | balcony | door: UPPER LOUNGE
+  9.75 COLS
+    5 | SIDE PASSAGE | open
+    25 | UPPER LOUNGE | lounge | door: STAIR | furniture: sofa_3, tv_console
+    5 | SIDE PASSAGE | open
+  12 COLS
+    5 | SIDE PASSAGE | open
+    15 | STAIRWELL | stair | door: UPPER LOUNGE | furniture: stair
+    10 | BEDROOM 2 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+    5 | SIDE PASSAGE | open
+  14.25 COLS
+    5 | SIDE PASSAGE | open
+    10 | BATH 2 | bath | door: BEDROOM 2
+    15 | OTS COURTYARD | ots
+    5 | SIDE PASSAGE | open
+  12 COLS
+    5 | SIDE PASSAGE | open
+    15 | BEDROOM 3 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+    10 | BATH 3 | bath | door: BEDROOM 3
+    5 | SIDE PASSAGE | open
+  7 | REAR OPEN TERRACE | terrace | door: BEDROOM 3

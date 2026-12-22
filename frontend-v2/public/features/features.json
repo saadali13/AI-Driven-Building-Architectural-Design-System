@@ -1,0 +1,88 @@
+{
+ "note": "Every image and number here is real ArchiCraft output from the gallery designs (generated 26 Nov 2026).",
+ "cards": {
+  "ai_floor_plan": {
+   "image": "/features/ai-floor-plan.jpg",
+   "caption": "Furnished ground floor, 10 Marla (35' x 65')"
+  },
+  "cad_2d": {
+   "image": "/features/cad-2d.jpg",
+   "caption": "Walls, doors and dimensions in feet and inches"
+  },
+  "visualisation_3d": {
+   "image": "/features/3d-visualisation.jpg",
+   "caption": "7 Marla Spanish Revival, 3D view"
+  },
+  "front_elevation": {
+   "image": "/features/front-elevation.jpg",
+   "caption": "1 Kanal stone & wood front elevation"
+  },
+  "multi_floor": {
+   "image": "/features/multi-floor.jpg",
+   "caption": "Ground and first floor of the same 10 Marla house"
+  },
+  "ai_modification": {
+   "image": "/features/ai-modification.jpg",
+   "caption": "Same 5 Marla plan, front switched from Modern Minimal White to Spanish Revival Villa (the client's wood cladding is kept)"
+  },
+  "templates": {
+   "image": "/features/templates.jpg",
+   "caption": "5, 7, 10 Marla and 1 Kanal designs"
+  },
+  "bylaws": {
+   "image": "/features/bylaws-setbacks.jpg",
+   "caption": "Front lawn, driveway and rear court kept clear by the setback rules"
+  },
+  "cost": {
+   "example": "10 Marla, standard finish",
+   "currency": "PKR",
+   "grand_total_pkr": 14137821,
+   "parts": [
+    {
+     "label": "Finishing",
+     "pkr": 7380480
+    },
+    {
+     "label": "Grey structure materials",
+     "pkr": 4821053
+    },
+    {
+     "label": "Labour",
+     "pkr": 1263058
+    }
+   ],
+   "front_works_allowance_pkr": 599427,
+   "note": "Front works are an allowance shown separately. Estimate, not a quotation."
+  },
+  "boq": {
+   "example": "10 Marla, measured from the plan",
+   "rows": [
+    {
+     "item": "Brick masonry",
+     "qty": 2903.5,
+     "unit": "cft"
+    },
+    {
+     "item": "RCC slabs",
+     "qty": 1194.7,
+     "unit": "cft"
+    },
+    {
+     "item": "Steel Grade 60",
+     "qty": 6942.8,
+     "unit": "kg"
+    },
+    {
+     "item": "Cement (50 kg)",
+     "qty": 626,
+     "unit": "bags"
+    },
+    {
+     "item": "Plaster",
+     "qty": 5036.5,
+     "unit": "sq ft"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d8_room_norm",
+  "title": "D8 Room Norm",
+  "description": "Typical or minimum dimension / area norm for a room type in Pakistani residential construction.",
+  "type": "object",
+  "required": ["norm_id", "room_type", "parameter", "value_min", "value_typical", "unit", "plot_context", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "norm_id":       {"type": "string"},
+    "room_type": {
+      "type": "string",
+      "enum": [
+        "bedroom_master", "bedroom_single", "bedroom_double",
+        "lounge", "drawing_room", "dining_room",
+        "kitchen", "bathroom", "tv_lounge",
+        "staircase", "lobby", "corridor",
+        "servant_room", "garage", "lawn",
+        "other"
+      ]
+    },
+    "parameter": {
+      "type": "string",
+      "enum": ["area", "min_dimension", "door_width", "window_area", "ceiling_height", "other"]
+    },
+    "value_min":     {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "value_typical": {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "unit":          {"type": "string"},
+    "plot_context":  {"type": "string", "description": "e.g. '5-marla Lahore', 'general Pakistan residential'"},
+    "notes":         {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "needs_source", "derived_from_plans", "needs_engineer_review"]
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["document"],
+          "additionalProperties": false,
+          "properties": {
+            "document": {"type": "string"},
+            "year":     {"oneOf": [{"type": "integer"}, {"type": "null"}]},
+            "url":      {"oneOf": [{"type": "string"}, {"type": "null"}]}
+          }
+        },
+        {"type": "null"}
+      ]
+    }
+  }
+}

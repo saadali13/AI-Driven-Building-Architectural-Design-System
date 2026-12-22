@@ -1,0 +1,48 @@
+# gitleaks configuration (Website 1, Phase 2). Run: gitleaks git --staged  (pre-commit) or gitleaks dir .
+# Starts from the gitleaks default rules and adds the keys this project uses.
+title = "ArchiCraft secrets"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-api-key"
+description = "Google / Gemini API key"
+regex = '''AIza[0-9A-Za-z\-_]{35}'''
+tags = ["key", "google"]
+
+[[rules]]
+id = "google-aq-key"
+description = "Google AI Studio key (AQ. format)"
+regex = '''\bAQ\.[0-9A-Za-z\-_]{40,}'''
+tags = ["key", "google"]
+
+[[rules]]
+id = "anthropic-api-key"
+description = "Anthropic API key"
+regex = '''sk-ant-[0-9A-Za-z\-_]{20,}'''
+tags = ["key", "anthropic"]
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Database URL with a password (Neon etc.)"
+regex = '''postgres(?:ql)?://[^:\s/]+:[^@\s]{6,}@[^\s'"]+'''
+tags = ["database"]
+
+[[rules]]
+id = "oauth-client-secret"
+description = "OAuth client secret assignment"
+regex = '''(?i)(?:GOOGLE|GITHUB|FACEBOOK)_CLIENT_SECRET\s*[=:]\s*['"]?[0-9A-Za-z\-_]{16,}'''
+tags = ["oauth"]
+
+[allowlist]
+description = "Example values, tests and generated or vendored folders"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)_backup[^/]*/''',
+  '''(^|/)output/''',
+  '''(^|/)data/rag_index/''',
+]
+regexes = ['''example\.com''', '''YOUR_[A-Z_]+''', '''<your[- ]key>''']

@@ -1,0 +1,277 @@
+{
+ "plan_id": "5m_luxury_first",
+ "house_id": "h_5m_luxury",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/5-marla-luxury.webp",
+  "crop": "5m_luxury_first.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 25.0,
+  "depth_ft": 40.9,
+  "extent": [
+   25.0,
+   40.94
+  ],
+  "area_sqft": 1024,
+  "implied_sqft_per_marla": 204.8,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.57,
+  "road_side": "front",
+  "scale_source": "none",
+  "scale_note": "No independent scale calibration: scale_source=none. Scale [23.04, 24.67] assumed from ground-floor 25\u00d745 ft plot size. Room-label cross-checks give sx=26.18 (BED_1) to 27.58 (BATH) and sy=24.67 (BED_2) to 28.0 (BED_1) \u2014 inconsistent across rooms, suggesting room-box assignments and/or printed labels are ambiguous. Independent calibration from printed labels not possible without clearer image.",
+  "scale_error_ft": 0.5
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked",
+  "note": "previous 'pass' was text-only assertion without pixel offset measurement"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED 11'x11'",
+   "rects": [
+    [
+     1.65,
+     28.58,
+     11.33,
+     12.36
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.58,
+   "clear_h": 11.61,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_top",
+   "type": "other_open",
+   "label_raw": "OPEN TERRACE",
+   "rects": [
+    [
+     12.98,
+     28.58,
+     12.02,
+     12.36
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 11.27,
+   "clear_h": 11.61,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH 9'-6\"x5'-4\u00bd\"",
+   "rects": [
+    [
+     0.0,
+     22.74,
+     10.24,
+     5.84
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.49,
+   "clear_h": 5.09,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "living",
+   "type": "lounge",
+   "label_raw": "LIVING 9'-1\u00bd\"x10'-4\u00bd\"",
+   "rects": [
+    [
+     12.98,
+     17.27,
+     8.72,
+     11.31
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.97,
+   "clear_h": 10.56,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     21.7,
+     17.27,
+     3.3,
+     11.31
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 2.55,
+   "clear_h": 10.56,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED 13'-6\"x11'",
+   "rects": [
+    [
+     0.0,
+     3.0,
+     15.06,
+     14.27
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 14.31,
+   "clear_h": 13.52,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "STORE 8'-1\u00bd\"x4'",
+   "rects": [
+    [
+     15.06,
+     12.57,
+     9.94,
+     4.7
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.19,
+   "clear_h": 3.95,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_bottom",
+   "type": "other_open",
+   "label_raw": "OPEN TERRACE",
+   "rects": [
+    [
+     15.06,
+     0.0,
+     9.94,
+     12.57
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.19,
+   "clear_h": 11.82,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "living",
+   "kind": "open"
+  },
+  {
+   "a": "living",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bath_1",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "store",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "room sizes from image labels; scale inherited from ground floor",
+  "patio and open terrace extents estimated from remaining wall space"
+ ]
+}

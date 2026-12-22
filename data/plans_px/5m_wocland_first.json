@@ -1,0 +1,244 @@
+{
+  "plan_id": "5m_wocland_first",
+  "house_id": "h_5m_wocland",
+  "floor": "first",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-Marla-wocland-house-plan.webp",
+    "crop": "5m_wocland_first.png"
+  },
+  "plot_px": [
+    56,
+    10,
+    522,
+    960
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": 18.9,
+  "scale_source": "none",
+  "scale_note": "No independent scale calibration: scale_source=none. Scale 18.9 px/ft inherited from ground floor. Room-label cross-checks give sx=19.00 (BED_1) to 22.28 (BATH) and sy=23.36 (BED_1) to 23.67 (BATH) — inconsistent across rooms, suggesting composite scan at different resolution than ground floor.",
+  "scale_error_ft": 0.5,
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "openings": [
+    {
+      "a": "staircase",
+      "b": "outside",
+      "kind": "stairs"
+    },
+    {
+      "a": "staircase",
+      "b": "lobby",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "box",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    }
+  ],
+  "overlay_check": {
+    "result": "not_checked",
+    "note": "previous 'pass' was text-only assertion without pixel offset measurement"
+  },
+  "rooms": [
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED ROOM 15'x11'",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          56,
+          10,
+          341,
+          267
+        ]
+      ]
+    },
+    {
+      "id": "box",
+      "type": "store",
+      "label_raw": "BOX. 8'-1½\"x4'-7½\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          341,
+          10,
+          522,
+          125
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH 8'-1½\"x6'",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          341,
+          125,
+          522,
+          267
+        ]
+      ]
+    },
+    {
+      "id": "terrace_topleft",
+      "type": "other_open",
+      "label_raw": "OPEN TERRACE",
+      "covered_fraction": 0.0,
+      "rects_px": [
+        [
+          56,
+          267,
+          230,
+          340
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "DN",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          56,
+          340,
+          210,
+          566
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "passage",
+      "label_raw": "LOBBY 5'-10½\"-WIDE",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          210,
+          340,
+          321,
+          566
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BED ROOM 14'x12'-4½\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          321,
+          267,
+          522,
+          529
+        ]
+      ]
+    },
+    {
+      "id": "terrace_bottomleft",
+      "type": "other_open",
+      "label_raw": "OPEN TERRACE",
+      "covered_fraction": 0.0,
+      "rects_px": [
+        [
+          56,
+          566,
+          230,
+          960
+        ]
+      ]
+    },
+    {
+      "id": "terrace_bottomright",
+      "type": "other_open",
+      "label_raw": "OPEN TERRACE",
+      "covered_fraction": 0.0,
+      "rects_px": [
+        [
+          321,
+          529,
+          522,
+          960
+        ]
+      ]
+    }
+  ],
+  "uncertain": [
+    "room sizes from image labels; scale inherited from ground floor",
+    "lobby and terrace extents estimated from remaining wall space"
+  ],
+  "metric_residuals": [
+    {
+      "dim": "BED_1(15'×11') width, rects_px[56..341]=285px",
+      "measured_ft": 15.079,
+      "printed_ft": 15.0,
+      "residual_ft": 0.079,
+      "note": "sx estimate from this label: 285/15=19.00 px/ft; assumed 18.9"
+    },
+    {
+      "dim": "BATH(8'1½\"×6') width, rects_px[341..522]=181px",
+      "measured_ft": 9.577,
+      "printed_ft": 8.125,
+      "residual_ft": 1.452,
+      "note": "sx estimate from this label: 181/8.125=22.28 px/ft; inconsistent with assumed 18.9"
+    },
+    {
+      "dim": "BED_2(14'×12'4½\") width, rects_px[321..522]=201px",
+      "measured_ft": 10.635,
+      "printed_ft": 12.375,
+      "residual_ft": -1.74,
+      "note": "sx estimate from this label: 201/12.375=16.24 px/ft; inconsistent"
+    },
+    {
+      "dim": "BED_1(15'×11') height, rects_px[10..267]=257px",
+      "measured_ft": 13.598,
+      "printed_ft": 11.0,
+      "residual_ft": 2.598,
+      "note": "sy estimate from this label: 257/11=23.36 px/ft; assumed 18.9"
+    },
+    {
+      "dim": "BATH(8'1½\"×6') height, rects_px[125..267]=142px",
+      "measured_ft": 7.513,
+      "printed_ft": 6.0,
+      "residual_ft": 1.513,
+      "note": "sy estimate from this label: 142/6=23.67 px/ft; inconsistent"
+    },
+    {
+      "dim": "BED_2(14'×12'4½\") height, rects_px[267..529]=262px",
+      "measured_ft": 13.862,
+      "printed_ft": 14.0,
+      "residual_ft": -0.138,
+      "note": "sy estimate from this label: 262/14=18.71 px/ft; inconsistent"
+    }
+  ],
+  "registration_basis": "stair_anchor",
+  "status": "needs_confirmation",
+  "exclude_from_stats": true
+}

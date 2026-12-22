@@ -1,0 +1,37 @@
+"""Facing, corner plots and shaped plots: read from the brief, turned into plan sides and a buildable rectangle."""
+from generation.plot_context import parse_plot_context, site_setbacks, plan_axes, north_angle_deg
+
+LDA = {"front": 10.0, "rear": 7.0, "side": 5.0, "one_side": True}
+
+
+def test_facing_maps_plan_sides_to_compass():
+    c = parse_plot_context("10 marla 35x65 north facing house", 35, 65)
+    assert c["facing"] == "north"
+    assert plan_axes("north") == {"front": "north", "rear": "south", "right": "west", "left": "east"}
+    assert north_angle_deg("north") == 180.0 and north_angle_deg("south") == 0.0
+    assert parse_plot_context("house facing east, 5 marla", 25, 45)["facing"] == "east"
+    assert parse_plot_context("main road on the west side", 25, 45)["facing"] == "west"
+
+
+def test_corner_plot_two_roads_and_open_side():
+    c = parse_plot_context("corner plot 40x80, roads on north and east, north facing", 40, 80)
+    assert c["corner"] and c["corner_road"] == "left"          # east is on the left seen from a north road
+    assert [r["kind"] for r in c["roads"]] == ["main", "link"]
+    s = site_setbacks(c, 40, 80, LDA)
+    assert s["setbacks"]["left"] >= 5.0
+    unnamed = parse_plot_context("1 kanal corner house 50x90", 50, 90)
+    assert unnamed["corner_road"] == "right" and unnamed["assumptions"]
+
+
+def test_shaped_plots_get_a_rectangle_inside():
+    from shapely.geometry import Polygon, box
+    for brief, w, l in (("triangular plot 70x90 facing south", 70, 90),
+                        ("trapezoid plot 40x70, front 40 ft and back 30 ft", 40, 70),
+                        ("plot corners (0,0) (40,0) (46,70) (0,70)", 46, 70)):
+        c = parse_plot_context(brief, w, l)
+        poly = Polygon(c["shape"]["polygon"])
+        s = site_setbacks(c, w, l, LDA)
+        r = s["rect"]
+        assert r and r["x1"] - r["x0"] >= 22 and r["y0"] >= 10
+        assert poly.contains(box(r["x0"], r["y0"], r["x1"], r["y1"]))
+    assert parse_plot_context("L-shaped plot 50x80", 50, 80)["assumptions"]

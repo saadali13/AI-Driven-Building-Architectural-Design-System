@@ -1,0 +1,339 @@
+{
+  "plan_id": "10m_b_ground",
+  "house_id": "h_10m_b",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    5,
+    2,
+    505,
+    985
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": null,
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. Rects are in relative units where the plot width = 100. The plot boundary is partly outside the image; the plot box is approximate. Aspect test against 35:65 (0.538): outline 0.509, 5.5 percent off, outside the 5 percent limit, so no provisional scale is assigned.",
+  "rooms": [
+    {
+      "id": "rear_passage",
+      "type": "other_open",
+      "label_raw": "WIDE PASSAGE",
+      "rects_px": [
+        [
+          5,
+          2,
+          418,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          418,
+          2,
+          505,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "side_passage",
+      "type": "side_passage",
+      "label_raw": "WIDE PASSAGE",
+      "rects_px": [
+        [
+          5,
+          100,
+          78,
+          705
+        ]
+      ]
+    },
+    {
+      "id": "dress",
+      "type": "dressing",
+      "label_raw": "DRESS",
+      "rects_px": [
+        [
+          78,
+          105,
+          165,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          165,
+          105,
+          290,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          78,
+          200,
+          290,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          290,
+          100,
+          505,
+          300
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          78,
+          400,
+          200,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge_dining",
+      "label_raw": "LOUNGE / DINING",
+      "rects_px": [
+        [
+          300,
+          300,
+          505,
+          600
+        ],
+        [
+          200,
+          400,
+          300,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          78,
+          560,
+          215,
+          705
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": "LOBBY",
+      "rects_px": [
+        [
+          215,
+          560,
+          300,
+          705
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          310,
+          600,
+          505,
+          800
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "PORCH",
+      "rects_px": [
+        [
+          5,
+          705,
+          310,
+          940
+        ]
+      ],
+      "covered_basis": "first_floor_over",
+      "covered_evidence": "10m_b_first: an outlined TERRACE with a door (STEP DN) from the stair hall lies in the position of the ground-floor PORCH.",
+      "covered_fraction": 1.0
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "WIDE LAWN",
+      "rects_px": [
+        [
+          310,
+          800,
+          505,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "front_strip",
+      "type": "other_open",
+      "label_raw": "MAIN GATE",
+      "rects_px": [
+        [
+          5,
+          940,
+          505,
+          985
+        ]
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "powder_under_stairs",
+      "label_raw": "PWD UNDER STAIRS",
+      "in_room": "staircase",
+      "uncertain": true,
+      "note": "label only"
+    }
+  ],
+  "openings": [
+    {
+      "a": "front_strip",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "front_strip",
+      "b": "porch",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "bath_1",
+      "b": "dress",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "kitchen",
+      "b": "side_passage",
+      "kind": "door"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    },
+    {
+      "a": "side_passage",
+      "b": "rear_passage",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "no printed dimensions",
+    "plot boundary partly cut by the image edge",
+    "diagonal kitchen counter and lobby walls squared off",
+    "dress reached through bath_1 on the drawing; order may be bed -> dress -> bath"
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla h2/GF-520x1024.webp",
+    "crop": "10m_b_ground.png"
+  },
+  "exclude_from_stats": false,
+  "floors_present": [
+    "ground",
+    "first",
+    "second"
+  ],
+  "calibration": {
+    "dims": [],
+    "rooms": []
+  },
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status": "layout_verified",
+  "status_note": "layout verified by owner 2026-11-17: room arrangement only, no real dimensions; never use for sizes"
+}

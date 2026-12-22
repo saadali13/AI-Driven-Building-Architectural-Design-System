@@ -1,0 +1,215 @@
+{
+  "plan_id": "5m_plan_first",
+  "house_id": "h_5m_plan",
+  "floor": "first",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-marla-house-plan-sketch.webp",
+    "crop": "5m_plan_first.png"
+  },
+  "plot_px": [
+    16,
+    0,
+    340,
+    686
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    16.0,
+    16.0
+  ],
+  "scale_source": "printed_plot_size",
+  "scale_note": "scale_source=printed_plot_size: sx=sy=16 from ground-floor outer width. Interior room-label cross-checks show large residuals (stair: -3.75 ft), indicating room-box assignments may be incorrect. Scale calibration is based on plot outer width only; interior verification failed.",
+  "scale_confidence": "estimated",
+  "metric_residuals": [
+    {
+      "dim": "OUTER WIDTH (16..340=324px)",
+      "measured_ft": 20.25,
+      "printed_ft": 20.5,
+      "residual_ft": -0.25,
+      "note": "printed plot size 20.5ft; sx=16 from ground-floor outer width; this is the ONLY calibration point"
+    },
+    {
+      "dim": "BATH width at rects_px[20..150]=130px",
+      "measured_ft": 8.125,
+      "printed_ft": 7.375,
+      "residual_ft": 0.75,
+      "note": "label 7'-4½\"=7.375ft; outer-to-outer includes ~0.75ft wall; clear≈8.125-0.75=7.375ft (ok)"
+    },
+    {
+      "dim": "STAIRCASE width at rects_px[266..340]=74px",
+      "measured_ft": 4.625,
+      "printed_ft": 8.375,
+      "residual_ft": -3.75,
+      "note": "label 8'-4½\"=8.375ft; measured 4.625ft at sx=16 — LARGE discrepancy; staircase rect assignment likely incorrect or staircase spans different columns"
+    }
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "openings": [
+    {
+      "a": "staircase",
+      "b": "outside",
+      "kind": "stairs"
+    },
+    {
+      "a": "staircase",
+      "b": "stair_hall",
+      "kind": "open"
+    },
+    {
+      "a": "stair_hall",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "stair_hall",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "stair_hall",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "stair_hall",
+      "b": "kitchen",
+      "kind": "door"
+    }
+  ],
+  "overlay_check": {
+    "result": "not_checked"
+  },
+  "rooms": [
+    {
+      "id": "terrace_left",
+      "type": "other_open",
+      "label_raw": "Terrace",
+      "covered_fraction": 0.0,
+      "rects_px": [
+        [
+          20,
+          5,
+          150,
+          130
+        ]
+      ]
+    },
+    {
+      "id": "terrace_right",
+      "type": "other_open",
+      "label_raw": "Terrace",
+      "covered_fraction": 0.0,
+      "rects_px": [
+        [
+          150,
+          5,
+          340,
+          130
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "Bath 7'.4½x8'.0\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          20,
+          130,
+          150,
+          282
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "Bed Room 12'.0\"x11'.0\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          150,
+          130,
+          340,
+          295
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "Bed Room 11'.0\"x11'.3\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          20,
+          282,
+          150,
+          500
+        ]
+      ]
+    },
+    {
+      "id": "stair_hall",
+      "type": "passage",
+      "label_raw": "Stair Hall 8'.4½x10'.3\"",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          150,
+          295,
+          204,
+          487
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Kitchen",
+      "covered_fraction": 1.0,
+      "retrace_note": "Retraced 2026-11-15: old rect [[150,500,266,620]] was below the drawing. Counter symbol measured at x=316-338, y=345-382 (image px). Kitchen room = white-tiled service zone above staircase: x=204-339, y=295-385. No measured wall found between kitchen and stair_hall labels in this zone.",
+      "rects_px": [
+        [
+          204,
+          295,
+          339,
+          385
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "DN",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          266,
+          416,
+          340,
+          546
+        ]
+      ]
+    }
+  ],
+  "uncertain": [
+    "sketch-quality image; scale estimated from plot size (outer width residual -0.250 ft)",
+    "room sizes from image labels; scale corroborated by stair_hall dimensions but not independently measured per room",
+    "terrace extents estimated from remaining plot area",
+    "staircase rects_px derived: py1=894-21.75*16=546, py0=546-8.12*16=416, x0=16+15.81*15.80=266, x1=340 (right outer wall); y_road=21.75 ft matches ground staircase exactly"
+  ],
+  "registration_basis": "stair_anchor",
+  "status": "excluded",
+  "exclude_from_stats": true,
+  "retrace_source": "rooms copied from tools/retrace_first_floors.py output (data/plans, commit e451554) on 2026-11-17 by owner decision"
+}

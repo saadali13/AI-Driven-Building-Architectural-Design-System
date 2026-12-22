@@ -1,0 +1,384 @@
+{
+ "plan_id": "10m_h2_first",
+ "house_id": "h_10m_h2",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/h2/Nabeel-02.webp",
+  "crop": "10m_h2_first.png"
+ },
+ "plot": {
+  "marla_label": "10 marla",
+  "width_ft": 35.5,
+  "depth_ft": 57.2,
+  "extent": [
+   35.47,
+   57.22
+  ],
+  "area_sqft": 2030,
+  "implied_sqft_per_marla": 203.0,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.539,
+  "road_side": "front",
+  "scale_source": "printed_dimensions",
+  "scale_note": "Scale and plot box are taken from the ground floor of the same house (10m_h2_ground); this sheet is drawn at the same pixel scale. No plot outline on this sheet. Aligned to the ground sheet by the outer house walls (x = 240-1540 here against 230-1530 on the ground sheet; rear wall y = 280 on both), shift (-10, 0). The stair here (240-600 x 1720-2100) lies over the ground powder room plus stair.",
+  "scale_error_ft": 3.0
+ },
+ "calibration": {
+  "dims": [
+   "inherited from the ground floor of the same house; no dimension on this sheet was used"
+  ],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "outer_walls",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     28.03,
+     50.57,
+     7.04,
+     6.53
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.29,
+   "clear_h": 5.78,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "dress_bath",
+   "type": "bathroom",
+   "label_raw": "DRESS\\BAT",
+   "rects": [
+    [
+     4.55,
+     46.29,
+     16.2,
+     6.12
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 15.45,
+   "clear_h": 5.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects": [
+    [
+     4.55,
+     34.65,
+     15.26,
+     11.63
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 14.51,
+   "clear_h": 10.88,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects": [
+    [
+     20.75,
+     37.71,
+     7.28,
+     14.29
+    ],
+    [
+     28.03,
+     37.71,
+     7.04,
+     12.86
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.57,
+   "clear_h": 13.54,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "STORE",
+   "rects": [
+    [
+     4.55,
+     30.37,
+     10.8,
+     4.29
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 10.05,
+   "clear_h": 3.54,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN",
+   "rects": [
+    [
+     4.55,
+     23.02,
+     10.8,
+     7.35
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 10.05,
+   "clear_h": 6.6,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "LOUNGE",
+   "rects": [
+    [
+     19.81,
+     22.0,
+     15.26,
+     15.71
+    ],
+    [
+     15.35,
+     24.24,
+     4.46,
+     10.41
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 18.97,
+   "clear_h": 14.96,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     4.55,
+     15.27,
+     8.45,
+     7.76
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.7,
+   "clear_h": 7.01,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": null,
+   "rects": [
+    [
+     15.35,
+     15.27,
+     3.76,
+     8.98
+    ],
+    [
+     13.0,
+     15.27,
+     2.35,
+     7.76
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 5.36,
+   "clear_h": 8.23,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "DRAWING",
+   "rects": [
+    [
+     19.11,
+     9.76,
+     15.96,
+     12.24
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 15.21,
+   "clear_h": 11.49,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace",
+   "type": "terrace",
+   "label_raw": "TERRAC",
+   "rects": [
+    [
+     0.33,
+     6.49,
+     18.78,
+     8.78
+    ],
+    [
+     19.11,
+     6.49,
+     15.02,
+     3.27
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 33.05,
+   "clear_h": 8.03,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "lobby",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "lounge",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "terrace",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "drawing",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "store",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "dress_bath",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "no printed dimensions on this sheet; weak scale inherited from the ground floor",
+  "diagonal walls squared off"
+ ],
+ "registration_note": "No plot outline on this sheet. Aligned to the ground sheet by the outer house walls (x = 240-1540 here against 230-1530 on the ground sheet; rear wall y = 280 on both), shift (-10, 0). The stair here (240-600 x 1720-2100) lies over the ground powder room plus stair."
+}

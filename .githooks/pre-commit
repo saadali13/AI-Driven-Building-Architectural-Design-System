@@ -1,0 +1,17 @@
+#!/bin/sh
+# Website 1, Phase 2: block commits that contain secrets.
+# Enable once per clone:  git config core.hooksPath .githooks
+# Uses gitleaks when it is installed; otherwise a built-in pattern check on the staged changes.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --config .gitleaks.toml --redact --no-banner || {
+    echo "pre-commit: gitleaks found a secret in the staged changes. Remove it (keys belong in .env only)." >&2
+    exit 1
+  }
+  exit 0
+fi
+PY=$(command -v python3 || command -v python)
+if [ -z "$PY" ]; then
+  echo "pre-commit: neither gitleaks nor python found; secret check skipped." >&2
+  exit 0
+fi
+git diff --cached --name-only --diff-filter=ACM -z | "$PY" -I scripts/secret_scan.py --staged

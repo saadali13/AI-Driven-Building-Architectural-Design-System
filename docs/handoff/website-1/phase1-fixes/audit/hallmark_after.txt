@@ -1,0 +1,115 @@
+render tier: 90 screenshots in C:\Users\m\OneDrive\Desktop\New folder\frontend-v2\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+http://127.0.0.1:4173/privacy
+  FAIL 58 :1 [1440px] 100 words on one screen (from y=0) | fix: One idea per screen: cut to about 80 words, make the section an object
+  WARN 77 :1 [1440px] 2 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 438px of nothing between the hero's last content (y 255) and the next section
+http://127.0.0.1:4173/terms
+  FAIL 58 :1 [1440px] 98 words on one screen (from y=0)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 438px of nothing between the hero's last content (y 255) and the next section
+src\design-system\Button.tsx
+  WAIVER 44c :1 waiver on 44c REJECTED (reason shares no word with the page) | fix: Fix the gate, or satisfy the guard and say why in the page's own words
+  WAIVER 85 :1 waiver on 85 REJECTED (reason shares no word with the page) | fix: Fix the gate, or satisfy the guard and say why in the page's own words
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis… | fix: Three · -separated fields: /* Hallmark · waive <gate> · <guard evidence> · <reason> */
+src\features\auth\AuthPages.tsx
+  WAIVER 44c :1 waiver on 44c REJECTED (reason shares no word with the page)
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis…
+  WARN 74 :127 default palette instead of theme tokens: 6 distinct palette classes (text-slate-500 bg-amber-50 border-amber-200 text-a… | fix: Extend the Tailwind theme with the Hallmark tokens and use those names
+src\index.css
+  WAIVER 44c :1 waiver on 44c REJECTED (reason shares no word with the page)
+  WAIVER 85 :1 waiver on 85 REJECTED (reason shares no word with the page)
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis…
+src\layouts\PublicLayout.tsx
+  WAIVER 85 :1 waiver on 85 REJECTED (reason shares no word with the page)
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis…
+src\features\landing\CoreFeaturesSection.tsx
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis…
+  WARN 28a :192 lazy-loaded first image (likely LCP) | fix: fetchpriority=high on the LCP element
+  NOTE waive :1 4 reflex gates waived (79, 44c, 39b, 85): that is a house style, not a … | fix: Lock it into a design.md so later pages inherit it instead of re-arguing it
+src\features\landing\DesignGallerySection.tsx
+  WARN 28a :161 lazy-loaded first image (likely LCP)
+  WARN 29 :182 glass: backdrop-blur-xs over bg-white/20 on <span class="px-1.5 py-0.5 rounded bg-white/…"> | fix: Solid or grained surface; elevation by lightness, shadows with offset and blur
+  WARN F24 :295 a hairline border under a wide soft shadow (border with shadow-xl or shadow-2xl) | fix: Commit to one: a defined edge, or elevation by shadow
+src\features\landing\LandingSections.tsx
+  WARN 28a :44 lazy-loaded first image (likely LCP)
+src\features\landing\ScrollStory.tsx
+  WARN 28a :63 lazy-loaded first image (likely LCP)
+http://127.0.0.1:4173/
+  WARN 58 :1 [1440px] 91 words on one screen (from y=3400) | fix: Close to the 80-word screen budget
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+http://127.0.0.1:4173/about
+  WARN 58 :1 [1440px] 89 words on one screen (from y=0)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 439px of nothing between the hero's last content (y 255) and the next section
+http://127.0.0.1:4173/how-it-works
+  WARN 58 :1 [1440px] 85 words on one screen (from y=400)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 645px of nothing between the hero's last content (y 255) and the fold
+http://127.0.0.1:4173/pricing
+  WARN 58 :1 [1440px] 86 words on one screen (from y=0)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 79 :1 [1440px] 169px of nothing between the hero's last content (y 664) and the next section
+http://127.0.0.1:4173/professionals
+  WARN 58 :1 [1440px] 93 words on one screen (from y=0)
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 698px of a 900px screen
+  WAIVED 79 :1 [1440px] 169px of nothing between the hero's last content (y 586) and the next section
+http://127.0.0.1:4173/contact
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 421px of nothing between the hero's last content (y 255) and the next section
+http://127.0.0.1:4173/features
+  WARN 77 :1 [1440px] 3 sections, hero and footer included
+  WARN F20 :1 [1440px] div.grid leaves one item alone on its last row (3 + 3 + 3 + 1) | fix: Change the count or the columns so the last row is not an orphan
+  WAIVED 44c :1 [1440px] hero ends at 367px of a 900px screen
+http://127.0.0.1:4173/forgot-password
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+  WAIVED 79 :1 [1440px] 321px of nothing between the hero's last content (y 579) and the fold
+http://127.0.0.1:4173/gallery
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 39b :1 [1440px] control height outside 44 to 52px: button.min-h-10 40px, button.min-h-10 40px, button.min-h-10 40px
+  WAIVED 44c :1 [1440px] hero ends at 349px of a 900px screen
+  WAIVED 79 :1 [1440px] 615px of nothing between the hero's last content (y 285) and the fold
+http://127.0.0.1:4173/login
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+  WAIVED 39b :1 [1440px] control height outside 44 to 52px: button.inline-flex 40px
+  WAIVED 85 :1 [1440px] the page closes on an email sign-up and the stamp names no job
+http://127.0.0.1:4173/no-such-page
+  WARN 77 :1 [1440px] 0 sections, hero and footer included
+  WAIVED 39b :1 [1440px] control height outside 44 to 52px: button.inline-flex 40px
+http://127.0.0.1:4173/reset-password?token=x
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+  WAIVED 79 :1 [1440px] 372px of nothing between the hero's last content (y 528) and the fold
+http://127.0.0.1:4173/signup
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+  WAIVED 39b :1 [1440px] control height outside 44 to 52px: button.p-3.5 63px, button.p-3.5 63px, button.p-3.5 63px
+  WAIVED 79 :1 [1440px] 207px of nothing between the hero's last content (y 693) and the fold
+http://127.0.0.1:4173/support
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 386px of nothing between the hero's last content (y 255) and the next section
+http://127.0.0.1:4173/templates
+  WARN 77 :1 [1440px] 2 sections, hero and footer included
+  WAIVED 44c :1 [1440px] hero ends at 319px of a 900px screen
+  WAIVED 79 :1 [1440px] 645px of nothing between the hero's last content (y 255) and the fold
+http://127.0.0.1:4173/verify-email
+  WARN 77 :1 [1440px] 1 sections, hero and footer included
+  WAIVED 79 :1 [1440px] 380px of nothing between the hero's last content (y 520) and the fold
+sloplint: 2 FAIL, 31 WARN, 29 WAIVED, 11 REJECTED, 1 NOTE across 22 file(s) and 18 URL(s).
+render tier: 5 screenshots in C:\Users\m\OneDrive\Desktop\New folder\frontend-v2\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+src\features\community\MarketplacePage.tsx
+  WAIVER 44c :1 waiver on 44c REJECTED (reason shares no word with the page) | fix: Fix the gate, or satisfy the guard and say why in the page's own words
+  WAIVER 85 :1 waiver on 85 REJECTED (reason shares no word with the page) | fix: Fix the gate, or satisfy the guard and say why in the page's own words
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis… | fix: Three · -separated fields: /* Hallmark · waive <gate> · <guard evidence> · <reason> */
+src\index.css
+  WAIVER 44c :1 waiver on 44c REJECTED (reason shares no word with the page)
+  WAIVER 85 :1 waiver on 85 REJECTED (reason shares no word with the page)
+  WAIVER waive :1 malformed waiver, ignored: /* Hallmark · waive 59 · the marketplace lis…
+http://127.0.0.1:4173/marketplace
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 600, 700) | fix: Three weights at most, display and body together, picked as extremes
+  WAIVED 39b :1 [1440px] control height outside 32 to 52px: button.block 24px, button.block 24px
+sloplint: 0 FAIL, 1 WARN, 1 WAIVED, 6 REJECTED across 2 file(s) and 1 URL(s).

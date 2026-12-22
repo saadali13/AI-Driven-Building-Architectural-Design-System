@@ -1,0 +1,361 @@
+{
+ "plan_id": "5m_21x45_first",
+ "house_id": "h_5m_21x45",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/5m-single-story.webp",
+  "crop": "5m_21x45_first.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 21.5,
+  "depth_ft": 40.8,
+  "extent": [
+   21.5,
+   40.77
+  ],
+  "area_sqft": 876,
+  "implied_sqft_per_marla": 175.2,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "printed",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.527,
+  "road_side": "front",
+  "scale_source": "printed_plot_size",
+  "scale_note": "Scale inherited from ground floor calibration (21'-6\"x45'-6\" outline, sx=30.05, sy=30.07 px/ft). pp3=1226 derived: staircase bottom py=740, ground staircase y_road=16.16 ft \u2192 pp3=740+16.16\u00d730.07=1226 (plot depth 40.77 ft). Corroborating: BED 9'-7\u00bd\" label \u2192 9.6 ft measured at 30.05 px/ft; LOUNGE 11'-0\u215b\" label \u2192 11.6 ft measured (walls included). First-floor image is 688\u00d71477 px; inner wall at py\u22481183 (bottom of terrace), outer wall at pp3=1226.",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "Bath 5'",
+   "rects": [
+    [
+     0.0,
+     35.58,
+     5.72,
+     5.19
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 4.97,
+   "clear_h": 4.44,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "Bath 5'",
+   "rects": [
+    [
+     15.47,
+     35.58,
+     5.26,
+     5.19
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 4.51,
+   "clear_h": 4.44,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "Bed 1 9'-7\u00bd\"",
+   "rects": [
+    [
+     0.0,
+     26.01,
+     10.35,
+     9.58
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.6,
+   "clear_h": 8.83,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "Bed 2 9'-7\u00bd\"",
+   "rects": [
+    [
+     10.35,
+     26.01,
+     10.38,
+     9.58
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.63,
+   "clear_h": 8.83,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "Down",
+   "rects": [
+    [
+     0.0,
+     14.77,
+     4.23,
+     11.24
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 3.48,
+   "clear_h": 10.49,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "Lounge 11'-0\u215b\" x 11'-9\"",
+   "rects": [
+    [
+     4.23,
+     14.77,
+     11.25,
+     11.24
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.5,
+   "clear_h": 10.49,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "Kitchen 5'-3\"",
+   "rects": [
+    [
+     14.74,
+     18.86,
+     5.99,
+     7.15
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 5.24,
+   "clear_h": 6.4,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "Drawing 10'-3\"x9'-3\"",
+   "rects": [
+    [
+     0.0,
+     4.96,
+     10.35,
+     9.81
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.6,
+   "clear_h": 9.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "room",
+   "type": "bedroom",
+   "label_raw": "Room 10'-2\u00be\"",
+   "rects": [
+    [
+     10.35,
+     4.96,
+     11.15,
+     9.81
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.4,
+   "clear_h": 9.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_3",
+   "type": "bathroom",
+   "label_raw": "Bath 5'x4'",
+   "rects": [
+    [
+     0.0,
+     1.5,
+     4.23,
+     4.49
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 3.48,
+   "clear_h": 3.74,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace",
+   "type": "other_open",
+   "label_raw": "Terrace 14'-3\"",
+   "rects": [
+    [
+     4.23,
+     1.5,
+     16.51,
+     4.49
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 15.76,
+   "clear_h": 3.74,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "lounge",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "drawing",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "room",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "room",
+   "b": "bath_3",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "room sizes from image labels; scale inherited from ground floor",
+  "known tracing error on ground floor (wall_alignment median 2.0 ft)",
+  "terrace extent estimated from remaining plot area",
+  "plot_px[3]=1226 derived from stair_anchor registration (staircase at y_road=16.16 ft from road in ground floor, mirrored to first floor); pp[3] is NOT from an independent printed label or measured outer wall \u2014 it is a registration point, not scale evidence. Image height is 1477 px; actual bottom wall position below pp[3] is unverified."
+ ]
+}

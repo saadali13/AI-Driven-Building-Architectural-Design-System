@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RCC Column 300×300mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="30mm" height="30mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="26" height="26" fill="#c0c0c0"/><line x1="2" y1="2" x2="28" y2="28" stroke-width="0.5"/><line x1="28" y1="2" x2="2" y2="28" stroke-width="0.5"/>
+</svg>

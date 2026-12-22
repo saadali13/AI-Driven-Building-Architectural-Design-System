@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D10 Refine Corpus Record",
+  "description": "Instruction-to-operations pairs for training the FYP residential design engine. Each record maps a natural-language instruction to a gold sequence of engine operations. Vocabulary is strictly limited to the 14 engine ops defined in master prompt C5.3.",
+  "type": "object",
+  "required": ["id", "plan_context_summary", "instruction", "ops", "expected_behaviour", "synthetic"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^d10_[0-9]{4}$",
+      "description": "Unique record identifier, e.g. d10_0001"
+    },
+    "plan_context_summary": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Brief description of the design context in which the instruction is given, e.g. plot size, road side, floors, present rooms."
+    },
+    "instruction": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Natural-language instruction as a user might type it. May be in English, Urdu, or Roman Urdu."
+    },
+    "ops": {
+      "type": "array",
+      "minItems": 0,
+      "description": "Gold sequence of engine operations. Empty array for refuse or ask responses. Each item is a single engine op name from the allowed vocabulary.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "set_plot",
+          "set_road_side",
+          "add_room",
+          "remove_room",
+          "swap_slot",
+          "resize_room",
+          "move_room_zone",
+          "mirror",
+          "set_floors",
+          "add_attached_bath",
+          "set_car_count",
+          "set_style",
+          "lock_room",
+          "unlock_room"
+        ]
+      }
+    },
+    "expected_behaviour": {
+      "type": "string",
+      "enum": ["apply", "ask", "refuse_with_reason"],
+      "description": "How the engine should respond: apply (execute ops), ask (clarify before executing), refuse_with_reason (reject with explanation)."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 5,
+      "description": "Required when expected_behaviour is ask or refuse_with_reason. Explains why the engine must ask or refuse."
+    },
+    "synthetic": {
+      "type": "boolean",
+      "const": true,
+      "description": "Must always be true. All records in this corpus are synthetically generated."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "room_add_remove",
+        "room_resize",
+        "room_move",
+        "plot_config",
+        "style_config",
+        "floor_config",
+        "bath_config",
+        "parking_config",
+        "mirror_flip",
+        "lock_unlock",
+        "impossible",
+        "ambiguous",
+        "urdu_roman_urdu"
+      ],
+      "description": "Informal category for analysis and balance checking."
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "medium", "hard"],
+      "description": "Rough difficulty level."
+    }
+  },
+  "if": {
+    "properties": {
+      "expected_behaviour": { "enum": ["ask", "refuse_with_reason"] }
+    }
+  },
+  "then": {
+    "required": ["reason"]
+  }
+}

@@ -1,0 +1,21 @@
+source: 3 marla house/5 marla/5-marla-01.webp
+--- text box 0 (percent [0, 0, 100, 13]) raw OCR ---
+j 5 Marla
+Design and Fler Plan Sf see
+(5 Marla) House Al-Harmain-I Total Covered Area: 1739.00Sft
+
+--- text box 1 (percent [63, 50, 100, 97]) raw OCR ---
+Accommodation
+Ground Floor Plan
+1. Two Bed Rooms with attached Bath
+2. TV. Lounge
+3. Drawing Room
+4. Kitchen
+5. Laundry
+6. Independent Stair Hall
+7. Car porch
+8. Front Lawn
+9. Back open Area
+First Floor Plan
+1. Two Bed Rooms with attached Bath
+2. Big open Terrace

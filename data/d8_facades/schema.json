@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D8 Facade Style Preset Record",
+  "description": "One facade style preset: tags only, no images shipped.",
+  "type": "object",
+  "required": [
+    "preset_id",
+    "style_name",
+    "style_family",
+    "tags",
+    "material_tags",
+    "colour_palette",
+    "window_style",
+    "door_style",
+    "plot_context",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "preset_id": {
+      "type": "string",
+      "pattern": "^fs_[0-9]{3,}$"
+    },
+    "style_name": {
+      "type": "string",
+      "description": "Human-readable style name, e.g. 'Contemporary Minimal'"
+    },
+    "style_family": {
+      "type": "string",
+      "enum": [
+        "contemporary",
+        "colonial",
+        "mughal_revival",
+        "modernist",
+        "traditional_punjabi",
+        "mediterranean",
+        "islamic_geometric",
+        "industrial",
+        "traditional_hill"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "description": "2–3 sentence prose description of the style"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string"
+      },
+      "description": "General style tags"
+    },
+    "material_tags": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      },
+      "description": "Exterior material descriptors (no proprietary brand names)"
+    },
+    "colour_palette": {
+      "type": "object",
+      "required": [
+        "primary",
+        "accent",
+        "trim"
+      ],
+      "properties": {
+        "primary": {
+          "type": "string",
+          "description": "Primary wall colour descriptor (not hex — descriptive name)"
+        },
+        "accent": {
+          "type": "string",
+          "description": "Accent / detail colour descriptor"
+        },
+        "trim": {
+          "type": "string",
+          "description": "Trim / moulding colour descriptor"
+        }
+      },
+      "additionalProperties": false
+    },
+    "window_style": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Window shape and frame style descriptors"
+    },
+    "door_style": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Main entrance door style descriptors"
+    },
+    "roof_style": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "decorative_elements": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "plot_context": {
+      "type": "string"
+    },
+    "typical_cost_tier": {
+      "type": "string",
+      "enum": [
+        "budget",
+        "mid_range",
+        "premium",
+        "luxury"
+      ],
+      "description": "Rough cost tier relative to standard 5-marla construction"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "draft",
+        "needs_review"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "document"
+      ],
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "render_params": {
+      "type": "object"
+    },
+    "added_by": {
+      "type": "string"
+    }
+  }
+}

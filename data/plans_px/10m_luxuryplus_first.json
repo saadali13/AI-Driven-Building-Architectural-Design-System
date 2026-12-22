@@ -1,0 +1,387 @@
+{
+ "house_id": "h_10m_luxuryplus",
+ "marla_label": "10 marla",
+ "road_side_in_image": "bottom",
+ "scale_px_per_ft": [
+  17.6,
+  20.8
+ ],
+ "scale_source": "printed_dimensions",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "scale_error_ft": 1.3,
+ "plan_id": "10m_luxuryplus_first",
+ "floor": "first",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/Untitled1.webp",
+  "crop": "10m_luxuryplus_first.png"
+ },
+ "plot_px": [
+  22,
+  -35,
+  645,
+  1325
+ ],
+ "scale_note": "Scale and plot box are taken from the ground floor of the same house (10m_luxuryplus_ground); this sheet is drawn at the same pixel scale. No plot outline on this panel. Aligned to the ground panel by the outer walls and the terrace: house walls x = 125-640 here against 132-648 on the ground panel; the hatched terrace (30-392 x 830-1125) lands on the ground porch (36-392 x 902-1195) after a shift of (+7, +75). The stair here (125-300 x 660-830) lies over the ground stair plus powder room.",
+ "registration_note": "No plot outline on this panel. Aligned to the ground panel by the outer walls and the terrace: house walls x = 125-640 here against 132-648 on the ground panel; the hatched terrace (30-392 x 830-1125) lands on the ground porch (36-392 x 902-1195) after a shift of (+7, +75). The stair here (125-300 x 660-830) lies over the ground stair plus powder room.",
+ "covered_area_sqft_printed": 1303,
+ "rooms": [
+  {
+   "id": "open_rear",
+   "type": "other_open",
+   "label_raw": "OPEN",
+   "rects_px": [
+    [
+     125,
+     85,
+     240,
+     175
+    ]
+   ]
+  },
+  {
+   "id": "toilet",
+   "type": "powder",
+   "label_raw": "TOILET",
+   "rects_px": [
+    [
+     125,
+     175,
+     240,
+     245
+    ]
+   ],
+   "size_printed": [
+    6,
+    3.5
+   ]
+  },
+  {
+   "id": "s_qtr",
+   "type": "servant_room",
+   "label_raw": "SQ",
+   "rects_px": [
+    [
+     240,
+     90,
+     405,
+     360
+    ]
+   ],
+   "size_printed": [
+    8.5,
+    12.38
+   ]
+  },
+  {
+   "id": "terrace_rear",
+   "type": "terrace",
+   "label_raw": "TERRACE",
+   "rects_px": [
+    [
+     405,
+     90,
+     505,
+     225
+    ]
+   ]
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects_px": [
+    [
+     505,
+     90,
+     642,
+     230
+    ]
+   ],
+   "size_printed": [
+    7,
+    6
+   ]
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects_px": [
+    [
+     125,
+     245,
+     240,
+     400
+    ]
+   ],
+   "size_printed": [
+    6,
+    6.63
+   ]
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects_px": [
+    [
+     125,
+     400,
+     360,
+     660
+    ],
+    [
+     240,
+     360,
+     405,
+     400
+    ],
+    [
+     360,
+     400,
+     405,
+     490
+    ]
+   ],
+   "size_printed": [
+    12.38,
+    12
+   ]
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects_px": [
+    [
+     405,
+     230,
+     642,
+     490
+    ],
+    [
+     505,
+     490,
+     642,
+     530
+    ]
+   ],
+   "size_printed": [
+    13.25,
+    12
+   ]
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": "LOBBY",
+   "rects_px": [
+    [
+     360,
+     490,
+     505,
+     830
+    ],
+    [
+     300,
+     660,
+     360,
+     830
+    ]
+   ],
+   "size_printed": [
+    7.63,
+    16.17
+   ]
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "STORE",
+   "rects_px": [
+    [
+     505,
+     530,
+     642,
+     715
+    ]
+   ],
+   "size_printed": [
+    7.38,
+    8.88
+   ]
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects_px": [
+    [
+     125,
+     660,
+     300,
+     830
+    ]
+   ]
+  },
+  {
+   "id": "bed_3",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects_px": [
+    [
+     505,
+     715,
+     642,
+     830
+    ],
+    [
+     395,
+     830,
+     642,
+     1085
+    ]
+   ],
+   "size_printed": [
+    14,
+    14.5
+   ]
+  },
+  {
+   "id": "bath_3",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects_px": [
+    [
+     285,
+     838,
+     395,
+     1022
+    ]
+   ],
+   "size_printed": [
+    5.38,
+    8
+   ]
+  },
+  {
+   "id": "terrace_porch",
+   "type": "terrace",
+   "label_raw": null,
+   "rects_px": [
+    [
+     30,
+     830,
+     285,
+     1125
+    ],
+    [
+     285,
+     1022,
+     392,
+     1125
+    ]
+   ]
+  }
+ ],
+ "features": [
+  {
+   "kind": "spiral_stair",
+   "label_raw": "DN",
+   "in_room": "open_rear",
+   "uncertain": true,
+   "note": "external spiral stair at the rear, the only access to the SQ and toilet"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "lobby",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "store",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_3",
+   "kind": "door"
+  },
+  {
+   "a": "bed_3",
+   "b": "bath_3",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "open_rear",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "open_rear",
+   "b": "s_qtr",
+   "kind": "door"
+  },
+  {
+   "a": "open_rear",
+   "b": "toilet",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "image is stretched; x and y scales differ (from the ground sheet)",
+  "servant quarter and toilet are reached only from the rear spiral stair, not from the main stair",
+  "bed_3 printed 14' x 14'-6\" is L-shaped around the lobby door",
+  "bay window at the front of bed_3 not modelled"
+ ],
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "calibration": {
+  "dims": [
+   "inherited from the ground floor of the same house; no dimension on this sheet was used"
+  ],
+  "rooms": []
+ },
+ "registration_basis": "outer_walls",
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "open_rear"
+  }
+ ],
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ }
+}

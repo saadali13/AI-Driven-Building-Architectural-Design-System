@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Septic Tank (Plan) | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50" width="80mm" height="50mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="76" height="46" rx="4"/><line x1="38" y1="2" x2="38" y2="48"/><text x="20" y="28" font-size="5" stroke="none" fill="#000" text-anchor="middle">CHAMBER</text><text x="58" y="28" font-size="5" stroke="none" fill="#000" text-anchor="middle">CHAMBER</text>
+</svg>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wardrobe / Almirah 1200×600mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="120mm" height="60mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="116" height="56"/><line x1="61" y1="2" x2="61" y2="58"/><path d="M 2 2 A 59 56 0 0 1 61 58" stroke-dasharray="3,2"/><path d="M 118 2 A 59 56 0 0 0 61 58" stroke-dasharray="3,2"/>
+</svg>

@@ -1,0 +1,9 @@
+# ArchiCraft AI Studio
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /admin
+Disallow: /api/
+Disallow: /output/
+# Add your sitemap once the site has its public address, e.g.:
+# Sitemap: https://YOUR-DOMAIN/sitemap.xml

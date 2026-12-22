@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wash Basin Plan View | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 55 45" width="55mm" height="45mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="51" height="41" rx="6"/><ellipse cx="27" cy="22" rx="18" ry="14"/><circle cx="27" cy="6" r="3"/><line x1="24" y1="6" x2="22" y2="10"/><line x1="30" y1="6" x2="32" y2="10"/>
+</svg>

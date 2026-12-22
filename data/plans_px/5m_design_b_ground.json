@@ -1,0 +1,264 @@
+{
+  "plan_id": "5m_design_b_ground",
+  "house_id": "h_5m_design_b",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-marla-Design-B-Final.webp",
+    "crop": "5m_design_b_ground.png"
+  },
+  "plot_px": [
+    18,
+    5,
+    570,
+    640
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    17.8,
+    15.6
+  ],
+  "scale_source": "printed_dimensions",
+  "scale_note": "No plot size printed (the green label 'size 14-9 x 24-0' is the lawn). Scale fitted from DRAWING 11'-0\" x 15'-6\" (198 x 240 px clear) and LOUNGE 10'-0\" x 15'-6\" (177 x 240 px): 17.8 px/ft across, 15.6 px/ft front to rear (scanned brochure, stretched about 14 percent). Kitchen, bath and laundry labels are left out of the fit and used as residuals.",
+  "scale_error_ft": 1.0,
+  "calibration": {
+    "dims": [
+      "DRAWING 11'-0\" x 15'-6\"",
+      "LOUNGE 10'-0\" x 15'-6\""
+    ],
+    "rooms": [
+      "drawing",
+      "lounge"
+    ]
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": 530,
+  "rooms": [
+    {
+      "id": "rear_open",
+      "type": "other_open",
+      "label_raw": null,
+      "rects_px": [
+        [
+          18,
+          5,
+          570,
+          68
+        ]
+      ]
+    },
+    {
+      "id": "laundry",
+      "type": "laundry",
+      "label_raw": "LAUNDRY",
+      "rects_px": [
+        [
+          22,
+          68,
+          122,
+          170
+        ]
+      ],
+      "size_printed": [
+        5.17,
+        5.5
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          122,
+          68,
+          230,
+          170
+        ]
+      ],
+      "size_printed": [
+        5.5,
+        5.5
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          230,
+          68,
+          413,
+          170
+        ]
+      ],
+      "size_printed": [
+        10,
+        5.5
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          22,
+          170,
+          230,
+          415
+        ]
+      ],
+      "size_printed": [
+        11,
+        15.5
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          230,
+          170,
+          413,
+          360
+        ]
+      ],
+      "size_printed": [
+        10,
+        15.5
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          230,
+          360,
+          413,
+          415
+        ]
+      ]
+    },
+    {
+      "id": "side_drive",
+      "type": "other_open",
+      "label_raw": "PASSAGE 8'-9\" WIDE",
+      "rects_px": [
+        [
+          413,
+          68,
+          570,
+          640
+        ]
+      ]
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "size 14-9 x 24-0",
+      "rects_px": [
+        [
+          18,
+          415,
+          413,
+          640
+        ]
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "side_driveway",
+      "label_raw": "PASSAGE 8'-9\" WIDE",
+      "in_room": "side_drive",
+      "uncertain": true,
+      "note": "paved side strip used as the drive; no porch roof drawn"
+    }
+  ],
+  "openings": [
+    {
+      "a": "side_drive",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lounge",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lounge",
+      "b": "side_drive",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "drawing",
+      "kind": "open"
+    },
+    {
+      "a": "drawing",
+      "b": "lawn",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "laundry",
+      "b": "rear_open",
+      "kind": "door"
+    },
+    {
+      "a": "rear_open",
+      "b": "side_drive",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lawn",
+      "b": "side_drive",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "no printed plot size; plot = outer boundary of the paving and lawn",
+    "lounge printed 15'-6\" deep includes the stair strip",
+    "no car porch drawn: the 8'-9\" paved side passage serves as the drive",
+    "laundry door not visible; taken from the rear open strip",
+    "bath door position unclear",
+    "lawn label 14'-9\" x 24'-0\" not stored as a room size",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

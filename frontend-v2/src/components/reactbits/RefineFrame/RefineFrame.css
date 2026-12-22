@@ -1,0 +1,124 @@
+.refine-frame {
+  position: relative;
+  width: min(var(--rf-w, 100%), 100%);
+  aspect-ratio: var(--rf-ar, 16 / 9);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-2, #141712);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  color: var(--ink, #f4f4ef);
+}
+
+.refine-frame__content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.refine-frame__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.refine-frame__mosaic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 320ms ease;
+}
+
+.refine-frame__mosaic--done {
+  opacity: 0;
+}
+
+.refine-frame__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--accent, #c6f35e) 10%, transparent),
+    rgba(17, 21, 12, 0.72)
+  );
+  z-index: 3;
+}
+
+.refine-frame__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-1, rgba(24, 26, 23, 0.9));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink, #f4f4ef);
+}
+
+.refine-frame__badge--accent {
+  border-color: color-mix(in srgb, var(--accent, #c6f35e) 45%, transparent);
+  color: var(--accent, #c6f35e);
+}
+
+.refine-frame__badge--error {
+  border-color: color-mix(in srgb, var(--danger, #f87171) 50%, transparent);
+  color: #fecaca;
+}
+
+.refine-frame__message {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #b4b9ae);
+  max-width: 34ch;
+}
+
+.refine-frame__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.18));
+  background: var(--surface-1, #1f221d);
+  color: var(--ink, #f4f4ef);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.refine-frame__retry:hover {
+  border-color: var(--accent, #c6f35e);
+}
+
+.refine-frame__spin {
+  animation: refine-frame-spin 1s linear infinite;
+}
+
+@keyframes refine-frame-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refine-frame__mosaic,
+  .refine-frame__retry {
+    transition: none;
+  }
+  .refine-frame__spin {
+    animation: none;
+  }
+}

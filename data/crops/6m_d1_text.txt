@@ -1,0 +1,5 @@
+source: 3 marla house/6marla/6-Marla-d1g.webp
+--- text box 0 (percent [52, 90, 100, 100]) raw OCR ---
+Ground Floor Cov. Area = 23757 te
+First Floor Cov. Area = 1034.00 Sit
+TOTAL COVERED AREA @ 2271.57 Sit

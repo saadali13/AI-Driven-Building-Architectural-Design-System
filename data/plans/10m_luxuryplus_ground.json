@@ -1,0 +1,525 @@
+{
+ "plan_id": "10m_luxuryplus_ground",
+ "house_id": "h_10m_luxuryplus",
+ "floor": "ground",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "verified",
+ "scale_confidence": "measured",
+ "exclude_from_stats": false,
+ "flags": [],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/Untitled1.webp",
+  "crop": "10m_luxuryplus_ground.png"
+ },
+ "plot": {
+  "marla_label": "10 marla",
+  "width_ft": 35.4,
+  "depth_ft": 65.4,
+  "extent": [
+   35.4,
+   65.38
+  ],
+  "area_sqft": 2314,
+  "implied_sqft_per_marla": 231.4,
+  "marla_basis_inferred": 225,
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.458,
+  "road_side": "front",
+  "scale_source": "printed_dimensions",
+  "scale_note": "No plot size printed. The image is stretched like its sister sheet (10 Marla Crystal), so two scales are fitted from printed room sizes. Across: BED and DINING 12'-4.5\" = 220 px (17.8), KITCHEN 8'-4.5\" = 146 px (17.4) -> 17.6 px/ft. Front to rear: BED 14' = 291 px, KITCHEN 14' = 291 px -> 20.8 px/ft. Plot = paved boundary 623 x 1360 px. Area table: G.F Area = 1538 sft.",
+  "scale_error_ft": 1.3
+ },
+ "calibration": {
+  "dims": [
+   "BED 12'-4.5\" x 14'",
+   "KITCHEN 8'-4.5\" x 14'",
+   "DINING 12'-4.5\" (width)"
+  ],
+  "rooms": [
+   "bed_1",
+   "kitchen",
+   "dining"
+  ]
+ },
+ "metric_residuals": {
+  "n": 5,
+  "mean_ft": 0.65,
+  "max_ft": 2.11,
+  "rooms": {
+   "bath_1": 0.3,
+   "lounge": 0.25,
+   "lobby": 2.11,
+   "drawing": 0.2,
+   "porch": 0.4
+  }
+ },
+ "registration_basis": "own_sheet",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": 1538,
+ "area_check": "pass",
+ "rooms": [
+  {
+   "id": "side_open",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     0.0,
+     24.04,
+     5.85,
+     41.35
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 5.1,
+   "clear_h": 40.6,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "rear_open",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     5.85,
+     59.62,
+     29.55,
+     5.77
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 28.8,
+   "clear_h": 5.02,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED",
+   "rects": [
+    [
+     5.85,
+     44.81,
+     13.24,
+     14.81
+    ],
+    [
+     19.09,
+     53.85,
+     1.82,
+     5.77
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 14.31,
+   "clear_h": 14.06,
+   "size_printed": [
+    12.38,
+    14
+   ],
+   "size_source": "printed",
+   "used_for_calibration": true
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     20.91,
+     49.9,
+     5.45,
+     9.71
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 4.7,
+   "clear_h": 8.96,
+   "size_printed": [
+    5,
+    9
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby_rear",
+   "type": "passage",
+   "label_raw": "LOBBY 5'-0\" WIDE",
+   "rects": [
+    [
+     19.09,
+     44.81,
+     7.27,
+     5.1
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.52,
+   "clear_h": 4.35,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN",
+   "rects": [
+    [
+     26.36,
+     44.81,
+     8.81,
+     14.81
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 8.06,
+   "clear_h": 14.06,
+   "size_printed": [
+    8.38,
+    14
+   ],
+   "size_source": "printed",
+   "used_for_calibration": true
+  },
+  {
+   "id": "dining",
+   "type": "dining",
+   "label_raw": "DINING",
+   "rects": [
+    [
+     5.85,
+     32.21,
+     13.24,
+     12.6
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 12.49,
+   "clear_h": 11.85,
+   "size_printed": [
+    12.38,
+    12
+   ],
+   "size_source": "printed",
+   "used_for_calibration": true
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "LOUNGE",
+   "rects": [
+    [
+     19.09,
+     32.21,
+     16.08,
+     12.6
+    ],
+    [
+     21.08,
+     27.31,
+     14.09,
+     4.9
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 15.33,
+   "clear_h": 16.75,
+   "size_printed": [
+    15.38,
+    16.5
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "stair block (stair + powder under the upper flight)",
+   "rects": [
+    [
+     5.85,
+     27.5,
+     9.55,
+     4.23
+    ],
+    [
+     5.85,
+     23.94,
+     6.7,
+     3.56
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 8.8,
+   "clear_h": 7.04,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": "LOBBY",
+   "rects": [
+    [
+     15.4,
+     23.94,
+     5.68,
+     8.27
+    ],
+    [
+     12.56,
+     23.94,
+     2.84,
+     3.56
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.77,
+   "clear_h": 7.52,
+   "size_printed": [
+    9.88,
+    7.38
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "DRAWING",
+   "rects": [
+    [
+     20.62,
+     12.12,
+     14.55,
+     15.19
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.8,
+   "clear_h": 14.44,
+   "size_printed": [
+    14,
+    14.5
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "porch",
+   "type": "car_porch",
+   "label_raw": "PORCH",
+   "rects": [
+    [
+     0.4,
+     9.86,
+     20.23,
+     14.09
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "area_table_fit",
+   "clear_w": 19.48,
+   "clear_h": 13.34,
+   "size_printed": [
+    19.08,
+    13.25
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false,
+   "covered_evidence": "area table fit; also 10m_luxuryplus_first shows a hatched terrace exactly over the porch."
+  },
+  {
+   "id": "driveway",
+   "type": "other_open",
+   "label_raw": "DRIVE WAY",
+   "rects": [
+    [
+     0.0,
+     0.0,
+     20.23,
+     9.86
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 19.48,
+   "clear_h": 9.11,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lawn",
+   "type": "lawn",
+   "label_raw": null,
+   "rects": [
+    [
+     20.23,
+     0.0,
+     15.17,
+     12.12
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 14.42,
+   "clear_h": 11.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [
+  {
+   "kind": "fireplace",
+   "label_raw": "F/P",
+   "in_room": "dining",
+   "uncertain": true,
+   "note": "F/P label on the wall between dining and stair"
+  },
+  {
+   "kind": "powder_under_stairs",
+   "label_raw": "PWD",
+   "in_room": "staircase",
+   "uncertain": false,
+   "note": "PWD sits under the upper stair flight (the first-floor stair covers it). Printed size 6'-0\" x 3'-6\". Pixel box [132, 828, 250, 902]."
+  }
+ ],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "lobby"
+  }
+ ],
+ "openings": [
+  {
+   "a": "driveway",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "driveway",
+   "b": "porch",
+   "kind": "open"
+  },
+  {
+   "a": "lobby",
+   "b": "outside",
+   "kind": "main_door"
+  },
+  {
+   "a": "lobby",
+   "b": "staircase",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "staircase",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "lounge",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "drawing",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "dining",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "lobby_rear",
+   "kind": "open"
+  },
+  {
+   "a": "lobby_rear",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby_rear",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby_rear",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "kitchen",
+   "b": "rear_open",
+   "kind": "door"
+  },
+  {
+   "a": "side_open",
+   "b": "rear_open",
+   "kind": "open"
+  },
+  {
+   "a": "driveway",
+   "b": "lawn",
+   "kind": "open"
+  }
+ ],
+ "uncertain": [
+  "image is stretched; x and y scales fitted separately",
+  "no printed plot size; plot taken as the paved boundary",
+  "lounge-dining wall drawn light, taken as open",
+  "drawing printed 14' x 14'-6\" measures about 14 x 15.2",
+  "porch printed size partly unreadable (19'-1\" x 13'-3\")",
+  "car porch covered decided by area-table fit (tested with and without the porch)"
+ ]
+}

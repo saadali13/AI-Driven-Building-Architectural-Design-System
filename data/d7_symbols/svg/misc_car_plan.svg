@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Car Plan View | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 110" width="50mm" height="110mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="4" y="4" width="42" height="102" rx="8" fill="#f5f5f5"/><line x1="8" y1="22" x2="42" y2="22"/><line x1="8" y1="88" x2="42" y2="88"/><rect x="2" y="12" width="8" height="18" rx="2" fill="#aaa"/><rect x="40" y="12" width="8" height="18" rx="2" fill="#aaa"/><rect x="2" y="76" width="8" height="18" rx="2" fill="#aaa"/><rect x="40" y="76" width="8" height="18" rx="2" fill="#aaa"/>
+</svg>

@@ -1,0 +1,450 @@
+{
+ "plan_id": "5m_h3_ground",
+ "house_id": "h_5m_h3",
+ "floor": "ground",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "layout_verified",
+ "scale_confidence": "none",
+ "exclude_from_stats": false,
+ "flags": [
+  "two_garages"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/h3/GF1.webp",
+  "crop": "5m_h3_ground.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": null,
+  "depth_ft": null,
+  "extent": [
+   100.0,
+   179.97
+  ],
+  "area_sqft": null,
+  "implied_sqft_per_marla": null,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "none",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.556,
+  "road_side": "front_and_left",
+  "scale_source": "none",
+  "scale_note": "No dimension is printed on the sheet. Rects are in relative units where the plot width = 100.",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "own_sheet",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "porch_upper",
+   "type": "car_porch",
+   "label_raw": "Upper Garrage",
+   "rects": [
+    [
+     2.94,
+     151.2,
+     59.94,
+     25.91
+    ],
+    [
+     2.94,
+     137.28,
+     46.02,
+     13.92
+    ]
+   ],
+   "covered_fraction": "unknown",
+   "covered": "unknown",
+   "covered_basis": "unknown",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false,
+   "covered_evidence": "no area table and first-floor sheet not yet read for this porch"
+  },
+  {
+   "id": "big_bath",
+   "type": "bathroom",
+   "label_raw": "Big Bath",
+   "rects": [
+    [
+     65.97,
+     153.91,
+     30.94,
+     23.2
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "Bed 1",
+   "rects": [
+    [
+     48.96,
+     108.28,
+     47.95,
+     42.92
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": null,
+   "rects": [
+    [
+     2.94,
+     108.28,
+     23.98,
+     25.91
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "Bath",
+   "rects": [
+    [
+     30.78,
+     108.28,
+     15.47,
+     25.91
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": "Lobby",
+   "rects": [
+    [
+     46.25,
+     74.63,
+     20.11,
+     33.64
+    ],
+    [
+     2.94,
+     105.18,
+     43.31,
+     3.09
+    ],
+    [
+     26.91,
+     108.28,
+     3.87,
+     25.91
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "Bed 2",
+   "rects": [
+    [
+     2.94,
+     66.13,
+     43.31,
+     39.06
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "Kitchen",
+   "rects": [
+    [
+     66.36,
+     74.63,
+     30.55,
+     30.55
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "Lounge",
+   "rects": [
+    [
+     46.25,
+     46.02,
+     50.66,
+     28.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "entry",
+   "type": "passage",
+   "label_raw": null,
+   "rects": [
+    [
+     42.38,
+     46.02,
+     3.87,
+     20.11
+    ],
+    [
+     42.38,
+     25.14,
+     6.57,
+     20.88
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "porch",
+   "type": "car_porch",
+   "label_raw": "Garrage",
+   "rects": [
+    [
+     2.94,
+     3.09,
+     39.44,
+     59.94
+    ]
+   ],
+   "covered_fraction": "unknown",
+   "covered": "unknown",
+   "covered_basis": "unknown",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false,
+   "covered_evidence": "no area table and first-floor sheet not yet read for this porch"
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "Drawing",
+   "rects": [
+    [
+     48.96,
+     3.09,
+     47.95,
+     40.22
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "planter",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     42.38,
+     3.09,
+     6.57,
+     22.04
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": null,
+   "clear_h": null,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "lounge"
+  }
+ ],
+ "openings": [
+  {
+   "a": "porch",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "porch_upper",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "lounge",
+   "b": "outside",
+   "kind": "main_door"
+  },
+  {
+   "a": "entry",
+   "b": "lounge",
+   "kind": "door"
+  },
+  {
+   "a": "entry",
+   "b": "drawing",
+   "kind": "door"
+  },
+  {
+   "a": "entry",
+   "b": "porch",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "lobby",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "staircase",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "big_bath",
+   "kind": "door"
+  },
+  {
+   "a": "staircase",
+   "b": "porch_upper",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "no printed dimensions",
+  "two garages and two gates (Main Gate 1 at the front, Main Gate 2 on the left side): corner or two-road plot",
+  "spiral stair in its own room",
+  "diagonal wall between the upper garage and bed 1 squared off",
+  "entry passage between garage and lounge inferred from the door swings",
+  "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off",
+  "needs_scale"
+ ]
+}

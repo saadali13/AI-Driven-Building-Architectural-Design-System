@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D9 Texture Record",
+  "description": "One CC0 texture entry: name, source URL, license. Download links only — no images shipped.",
+  "type": "object",
+  "required": ["texture_id","name","category","subcategory","source_url","license","source_site","resolution","tileable","tags","status"],
+  "additionalProperties": false,
+  "properties": {
+    "texture_id": {
+      "type": "string",
+      "pattern": "^tx_[0-9]{3,}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Descriptive name, e.g. 'Red Brick Wall Running Bond'"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["masonry","concrete","plaster","stone","wood","metal","tile","fabric","ground","glass","roof","misc"]
+    },
+    "subcategory": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Direct download or detail page URL for the texture"
+    },
+    "license": {
+      "type": "string",
+      "enum": ["CC0 1.0","CC-BY 3.0","CC-BY 4.0","Public Domain"],
+      "description": "Must be CC0 or public domain for unrestricted use"
+    },
+    "source_site": {
+      "type": "string",
+      "enum": ["ambientcg.com","polyhaven.com","3dtextures.me","texturecan.com","freepbr.com","sharetextures.com","cgbookcase.com","openverse.org","lostandtaken.com","arroway-textures.ch"]
+    },
+    "resolution": {
+      "type": "string",
+      "description": "Available resolution, e.g. '2K', '4K', '1K'"
+    },
+    "tileable": {
+      "type": "boolean",
+      "description": "Whether the texture tiles seamlessly"
+    },
+    "pbr_maps": {
+      "type": ["array","null"],
+      "items": {
+        "type": "string",
+        "enum": ["albedo","normal","roughness","metalness","ao","height","displacement"]
+      },
+      "description": "PBR maps available for this texture"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 2,
+      "items": {"type": "string"}
+    },
+    "notes": {
+      "type": ["string","null"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["verified","unverified","unavailable"]
+    }
+  }
+}

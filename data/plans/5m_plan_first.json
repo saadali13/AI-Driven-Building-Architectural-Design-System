@@ -1,0 +1,278 @@
+{
+ "plan_id": "5m_plan_first",
+ "house_id": "h_5m_plan",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "excluded",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/5-marla-house-plan-sketch.webp",
+  "crop": "5m_plan_first.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 20.2,
+  "depth_ft": 42.9,
+  "extent": [
+   20.25,
+   42.88
+  ],
+  "area_sqft": 868,
+  "implied_sqft_per_marla": 173.6,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "printed",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.472,
+  "road_side": "front",
+  "scale_source": "printed_plot_size",
+  "scale_note": "scale_source=printed_plot_size: sx=sy=16 from ground-floor outer width. Interior room-label cross-checks show large residuals (stair: -3.75 ft), indicating room-box assignments may be incorrect. Scale calibration is based on plot outer width only; interior verification failed.",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "terrace_left",
+   "type": "other_open",
+   "label_raw": "Terrace",
+   "rects": [
+    [
+     0.25,
+     34.75,
+     8.12,
+     7.81
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.37,
+   "clear_h": 7.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_right",
+   "type": "other_open",
+   "label_raw": "Terrace",
+   "rects": [
+    [
+     8.38,
+     34.75,
+     11.88,
+     7.81
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 11.13,
+   "clear_h": 7.06,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "Bath 7'.4\u00bdx8'.0\"",
+   "rects": [
+    [
+     0.25,
+     25.25,
+     8.12,
+     9.5
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.37,
+   "clear_h": 8.75,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "Bed Room 12'.0\"x11'.0\"",
+   "rects": [
+    [
+     8.38,
+     24.44,
+     11.88,
+     10.31
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 11.13,
+   "clear_h": 9.56,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "Bed Room 11'.0\"x11'.3\"",
+   "rects": [
+    [
+     0.25,
+     11.62,
+     8.12,
+     13.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.37,
+   "clear_h": 12.87,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "stair_hall",
+   "type": "passage",
+   "label_raw": "Stair Hall 8'.4\u00bdx10'.3\"",
+   "rects": [
+    [
+     8.38,
+     12.44,
+     3.38,
+     12.0
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 2.63,
+   "clear_h": 11.25,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "Kitchen",
+   "rects": [
+    [
+     11.75,
+     18.81,
+     8.44,
+     5.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 7.69,
+   "clear_h": 4.87,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     15.62,
+     8.75,
+     4.62,
+     8.12
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 3.87,
+   "clear_h": 7.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "stair_hall",
+   "kind": "open"
+  },
+  {
+   "a": "stair_hall",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "stair_hall",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "stair_hall",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "stair_hall",
+   "b": "kitchen",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "sketch-quality image; scale estimated from plot size (outer width residual -0.250 ft)",
+  "room sizes from image labels; scale corroborated by stair_hall dimensions but not independently measured per room",
+  "terrace extents estimated from remaining plot area",
+  "staircase rects_px derived: py1=894-21.75*16=546, py0=546-8.12*16=416, x0=16+15.81*15.80=266, x1=340 (right outer wall); y_road=21.75 ft matches ground staircase exactly"
+ ]
+}

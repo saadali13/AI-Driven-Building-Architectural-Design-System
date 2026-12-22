@@ -1,0 +1,502 @@
+{
+ "plan_id": "10m_crystal_first",
+ "house_id": "h_10m_crystal",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "DRAFT_unverified",
+ "scale_confidence": "measured",
+ "exclude_from_stats": false,
+ "flags": [],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/SF01-2048x1884.webp",
+  "crop": "10m_crystal_first.png"
+ },
+ "plot": {
+  "marla_label": "10 marla",
+  "width_ft": 35.0,
+  "depth_ft": 65.0,
+  "extent": [
+   34.99,
+   65.0
+  ],
+  "area_sqft": 2274,
+  "implied_sqft_per_marla": 227.4,
+  "marla_basis_inferred": 225,
+  "plot_basis": "printed",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.482,
+  "road_side": "front",
+  "scale_source": "printed_plot_size",
+  "scale_note": "Scale and plot box are taken from the ground floor of the same house (10m_crystal_ground); this sheet is drawn at the same pixel scale. No plot outline on this panel. Aligned to the ground panel by the outer walls and terraces: left house wall x = 110 here against 100 on the ground panel; the two terrace outlines (30-300 x 850-1140 and 380-645 x 845-1090) land on the ground porch (8-290 x 885-1170) and on the drawing-room front (to y 1122) after a shift of (-10, +35). The stair here (110-300 x 685-845) lies over the ground powder room plus stair flight.",
+  "scale_error_ft": 1.0
+ },
+ "calibration": {
+  "dims": [
+   "inherited from the ground floor of the same house; no dimension on this sheet was used"
+  ],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 8,
+  "mean_ft": 0.42,
+  "max_ft": 1.0,
+  "rooms": {
+   "bath_1": 0.25,
+   "bath_2": 0.14,
+   "bed_1": 0.25,
+   "bath_3": 0.5,
+   "s_qtr": 0.25,
+   "store": 1.0,
+   "bed_2": 0.75,
+   "living": 0.25
+  }
+ },
+ "registration_basis": "outer_walls",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ },
+ "covered_area_sqft_printed": 1300,
+ "area_check": "pass",
+ "rooms": [
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "Bath",
+   "rects": [
+    [
+     5.14,
+     51.95,
+     8.11,
+     7.25
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.36,
+   "clear_h": 6.5,
+   "size_printed": [
+    7.5,
+    6.75
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "Bath",
+   "rects": [
+    [
+     5.14,
+     44.2,
+     8.11,
+     7.75
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.36,
+   "clear_h": 7.0,
+   "size_printed": [
+    7.5,
+    6.88
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "Bed",
+   "rects": [
+    [
+     13.25,
+     44.2,
+     12.86,
+     15.0
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 12.11,
+   "clear_h": 14.25,
+   "size_printed": [
+    12,
+    14
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_3",
+   "type": "powder",
+   "label_raw": "Bath",
+   "rects": [
+    [
+     30.02,
+     55.2,
+     4.58,
+     4.25
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 3.83,
+   "clear_h": 3.5,
+   "size_printed": [
+    4,
+    4
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "rear_landing",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     26.1,
+     55.2,
+     3.91,
+     4.25
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 3.16,
+   "clear_h": 3.5,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "s_qtr",
+   "type": "servant_room",
+   "label_raw": "S.Qtr",
+   "rects": [
+    [
+     26.1,
+     45.95,
+     8.5,
+     9.25
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.75,
+   "clear_h": 8.5,
+   "size_printed": [
+    7.88,
+    8.75
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "Store",
+   "rects": [
+    [
+     26.1,
+     40.2,
+     8.5,
+     5.75
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 7.75,
+   "clear_h": 5.0,
+   "size_printed": [
+    7.88,
+    6
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "Bed",
+   "rects": [
+    [
+     5.14,
+     29.7,
+     12.3,
+     14.5
+    ],
+    [
+     17.44,
+     29.7,
+     2.24,
+     14.5
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.79,
+   "clear_h": 13.75,
+   "size_printed": [
+    12,
+    14.5
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "living",
+   "type": "lounge",
+   "label_raw": "Living",
+   "rects": [
+    [
+     19.68,
+     21.7,
+     14.92,
+     18.5
+    ],
+    [
+     19.68,
+     40.2,
+     6.43,
+     4.0
+    ],
+    [
+     15.76,
+     21.7,
+     3.91,
+     8.0
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 18.09,
+   "clear_h": 21.75,
+   "size_printed": [
+    14.25,
+    18
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     5.14,
+     21.7,
+     10.62,
+     8.0
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 9.87,
+   "clear_h": 7.25,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "veranda",
+   "type": "veranda",
+   "label_raw": "Veranda",
+   "rects": [
+    [
+     0.67,
+     14.7,
+     12.58,
+     7.0
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 11.83,
+   "clear_h": 6.25,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchenette",
+   "type": "other_covered",
+   "label_raw": null,
+   "rects": [
+    [
+     13.25,
+     14.85,
+     7.27,
+     6.85
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.52,
+   "clear_h": 6.1,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_porch",
+   "type": "terrace",
+   "label_raw": "Terrace",
+   "rects": [
+    [
+     0.67,
+     6.95,
+     15.09,
+     7.75
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 14.34,
+   "clear_h": 7.0,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_front",
+   "type": "terrace",
+   "label_raw": "Terrace",
+   "rects": [
+    [
+     20.51,
+     9.45,
+     14.53,
+     12.25
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 13.78,
+   "clear_h": 11.5,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [
+  {
+   "kind": "spiral_stair",
+   "label_raw": "DN / UP",
+   "in_room": "rear_landing",
+   "uncertain": true,
+   "note": "external spiral stair at the rear corner"
+  }
+ ],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "rear_landing"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "living",
+   "kind": "stairs"
+  },
+  {
+   "a": "living",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "store",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "s_qtr",
+   "kind": "door"
+  },
+  {
+   "a": "s_qtr",
+   "b": "bath_3",
+   "kind": "door"
+  },
+  {
+   "a": "living",
+   "b": "veranda",
+   "kind": "door"
+  },
+  {
+   "a": "veranda",
+   "b": "kitchenette",
+   "kind": "open"
+  },
+  {
+   "a": "veranda",
+   "b": "terrace_porch",
+   "kind": "open"
+  },
+  {
+   "a": "rear_landing",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "rear_landing",
+   "b": "s_qtr",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "image is stretched; x and y scales differ (from the ground sheet)",
+  "small kitchenette beside the veranda has no label",
+  "spiral stair at the rear corner (DN/UP) is outside the house wall; taken as service access to the S.Qtr side",
+  "veranda: roofed or open not stated, treated as open",
+  "kitchenette (stove and sink drawn, no label) stored as other_covered; bath_3 is a 4' x 4' WC stored as powder"
+ ],
+ "registration_note": "No plot outline on this panel. Aligned to the ground panel by the outer walls and terraces: left house wall x = 110 here against 100 on the ground panel; the two terrace outlines (30-300 x 850-1140 and 380-645 x 845-1090) land on the ground porch (8-290 x 885-1170) and on the drawing-room front (to y 1122) after a shift of (-10, +35). The stair here (110-300 x 685-845) lies over the ground powder room plus stair flight."
+}

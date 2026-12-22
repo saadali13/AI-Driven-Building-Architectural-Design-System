@@ -1,0 +1,273 @@
+{
+ "house_id": "h_10m_h2",
+ "marla_label": "10 marla",
+ "road_side_in_image": "bottom",
+ "scale_px_per_ft": [
+  42.6,
+  49.0
+ ],
+ "scale_source": "printed_dimensions",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "status": "needs_confirmation",
+ "exclude_from_stats": true,
+ "scale_error_ft": 3.0,
+ "plan_id": "10m_h2_first",
+ "floor": "first",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/h2/Nabeel-02.webp",
+  "crop": "10m_h2_first.png"
+ },
+ "plot_px": [
+  46,
+  44,
+  1557,
+  2848
+ ],
+ "scale_note": "Scale and plot box are taken from the ground floor of the same house (10m_h2_ground); this sheet is drawn at the same pixel scale. No plot outline on this sheet. Aligned to the ground sheet by the outer house walls (x = 240-1540 here against 230-1530 on the ground sheet; rear wall y = 280 on both), shift (-10, 0). The stair here (240-600 x 1720-2100) lies over the ground powder room plus stair.",
+ "registration_note": "No plot outline on this sheet. Aligned to the ground sheet by the outer house walls (x = 240-1540 here against 230-1530 on the ground sheet; rear wall y = 280 on both), shift (-10, 0). The stair here (240-600 x 1720-2100) lies over the ground powder room plus stair.",
+ "covered_area_sqft_printed": null,
+ "rooms": [
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects_px": [
+    [
+     1240,
+     50,
+     1540,
+     370
+    ]
+   ]
+  },
+  {
+   "id": "dress_bath",
+   "type": "bathroom",
+   "label_raw": "DRESS\\BAT",
+   "rects_px": [
+    [
+     240,
+     280,
+     930,
+     580
+    ]
+   ]
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects_px": [
+    [
+     240,
+     580,
+     890,
+     1150
+    ]
+   ]
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects_px": [
+    [
+     930,
+     300,
+     1240,
+     1000
+    ],
+    [
+     1240,
+     370,
+     1540,
+     1000
+    ]
+   ]
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "STORE",
+   "rects_px": [
+    [
+     240,
+     1150,
+     700,
+     1360
+    ]
+   ]
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN",
+   "rects_px": [
+    [
+     240,
+     1360,
+     700,
+     1720
+    ]
+   ]
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "LOUNGE",
+   "rects_px": [
+    [
+     890,
+     1000,
+     1540,
+     1770
+    ],
+    [
+     700,
+     1150,
+     890,
+     1660
+    ]
+   ]
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects_px": [
+    [
+     240,
+     1720,
+     600,
+     2100
+    ]
+   ]
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": null,
+   "rects_px": [
+    [
+     700,
+     1660,
+     860,
+     2100
+    ],
+    [
+     600,
+     1720,
+     700,
+     2100
+    ]
+   ]
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "DRAWING",
+   "rects_px": [
+    [
+     860,
+     1770,
+     1540,
+     2370
+    ]
+   ]
+  },
+  {
+   "id": "terrace",
+   "type": "terrace",
+   "label_raw": "TERRAC",
+   "rects_px": [
+    [
+     60,
+     2100,
+     860,
+     2530
+    ],
+    [
+     860,
+     2370,
+     1500,
+     2530
+    ]
+   ]
+  }
+ ],
+ "features": [],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "lobby",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "lounge",
+   "kind": "door"
+  },
+  {
+   "a": "lobby",
+   "b": "terrace",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "drawing",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "store",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "dress_bath",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "no printed dimensions on this sheet; weak scale inherited from the ground floor",
+  "diagonal walls squared off"
+ ],
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "calibration": {
+  "dims": [
+   "inherited from the ground floor of the same house; no dimension on this sheet was used"
+  ],
+  "rooms": []
+ },
+ "registration_basis": "outer_walls",
+ "overlay_check": {
+  "checked": false,
+  "result": "not_checked",
+  "note": "seen only on the reduced overlay sheet"
+ }
+}

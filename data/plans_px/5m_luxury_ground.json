@@ -1,0 +1,261 @@
+{
+  "plan_id": "5m_luxury_ground",
+  "house_id": "h_5m_luxury",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-Marla-Luxury-P.webp",
+    "crop": "5m_luxury_ground.png"
+  },
+  "plot_px": [
+    12,
+    15,
+    588,
+    1125
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    23.04,
+    24.67
+  ],
+  "scale_source": "printed_plot_size",
+  "scale_note": "Sheet prints plot 25'-0\" x 45'-0\". Outline 576 x 1110 px -> 23.04 px/ft across, 24.67 px/ft front to rear. All room labels are independent of the calibration.",
+  "scale_error_ft": 0.5,
+  "calibration": {
+    "dims": [
+      "printed plot 25'-0\" x 45'-0\""
+    ],
+    "rooms": []
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": 901,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          20,
+          20,
+          205,
+          155
+        ]
+      ],
+      "size_printed": [
+        7,
+        5
+      ]
+    },
+    {
+      "id": "passage_rear",
+      "type": "other_open",
+      "label_raw": "PASSAGE 5'-0\" WIDE",
+      "rects_px": [
+        [
+          205,
+          20,
+          585,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED",
+      "rects_px": [
+        [
+          20,
+          155,
+          380,
+          438
+        ]
+      ],
+      "size_printed": [
+        14,
+        11
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          380,
+          150,
+          585,
+          438
+        ]
+      ],
+      "size_printed": [
+        9,
+        11
+      ]
+    },
+    {
+      "id": "living",
+      "type": "lounge",
+      "label_raw": "LIVING",
+      "rects_px": [
+        [
+          20,
+          438,
+          490,
+          705
+        ]
+      ],
+      "size_printed": [
+        20,
+        10.75
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          490,
+          438,
+          585,
+          705
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          20,
+          705,
+          345,
+          1000
+        ]
+      ],
+      "size_printed": [
+        13.5,
+        11
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "Porch",
+      "rects_px": [
+        [
+          345,
+          705,
+          585,
+          1125
+        ]
+      ],
+      "size_printed": [
+        10,
+        16.33
+      ],
+      "covered_fraction": "auto",
+      "covered_evidence": "decided by area-table fit (tested with and without the porch); 'unknown' if neither option is within 5 percent"
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "Lawn",
+      "rects_px": [
+        [
+          20,
+          1000,
+          345,
+          1125
+        ]
+      ],
+      "size_printed": [
+        14.25,
+        5
+      ]
+    }
+  ],
+  "features": [
+    {
+      "kind": "powder_under_stairs",
+      "label_raw": "Powder Room",
+      "in_room": "staircase",
+      "uncertain": true,
+      "note": "label written along the stair block"
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "living",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "living",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "living",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "kitchen",
+      "kind": "open"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "passage_rear",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "porch",
+      "b": "lawn",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "Powder Room label on the stair block; no fixtures drawn",
+    "kitchen opening to the living room unclear",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

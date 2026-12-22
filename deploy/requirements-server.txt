@@ -1,0 +1,12 @@
+# Server runtime only (no test / OCR / dataset tools). Used by deploy/Dockerfile.api.
+pydantic>=2.5.0
+shapely>=2.0.2
+ezdxf>=1.4.0
+matplotlib>=3.8.2
+networkx>=3.2.1
+numpy>=1.26.2
+Pillow>=10.0
+google-genai>=0.1.0
+anyio>=4.0.0
+psycopg[binary]>=3.2
+fastembed>=0.4

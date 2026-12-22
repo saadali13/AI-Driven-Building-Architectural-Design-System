@@ -1,0 +1,27 @@
+source: 3 marla house/01-Kanal.webp
+--- text box 0 (percent [0, 0, 100, 13]) raw OCR ---
+: 1 Kanal
+Design ed Ge Plan of Size: 50’-0” xX 90’-0”
+(1 Kanal) House Al-Harmain-I Total Covered Area: 5000.00Sft
+
+--- text box 1 (percent [63, 54, 100, 97]) raw OCR ---
+Accommodation
+Ground Floor Plan
+1. Two Bed Rooms with attached Bath & Dressing
+2. TV. Lounge
+3. Drawing Room with Powder
+4. Dining Room
+5. Kitchen, Store, D/Kitchen
+6. Store
+7. Lobby
+8. Stair Hall
+8. Car porch
+9. Front Lawn
+10.Side open Area
+First Floor Plan
+1. Two Bed Rooms with attached Bath & Dressing
+2. TV. Lounge
+3. Dining Room
+4. Kitchen
+5. Servant Room with attached Bath
+6. Store

@@ -1,0 +1,663 @@
+/* Hallmark · audit (checked form) · genre: atmospheric · theme: Night Studio (by request, ADR-web1-001) · job: sign up (start a design; log in on auth pages) · hero: stage, headline and one sentence beside the house · nav: edge-aligned, wordmark and one action · footer: wordmark over four link groups · signature: the real 10 Marla house turning in 3D · posture: restrained · surface: tinted */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the info pages share one text-hero template; kept because they are reference pages, not landings */
+/* Hallmark · waive 79 · info and auth pages keep a short text hero above their content · privacy, terms, support and contact are reference text with no picture to fill the screen */
+/* Hallmark · waive 44c · the same short heroes on gallery, templates, privacy, terms and contact pages · the listing starts right under the heading so the plans stay above the fold */
+/* Hallmark · waive 39b · marketplace and auth controls stand 40px with a 44px hit area · they are app UI forms shared with the dashboards, not marketing buttons */
+/* Hallmark · waive 85 · the login page ends on the sign-in form itself · its email and password fields log a homeowner in, it is not a mailing list */
+/* Hallmark · waive 59 · the marketplace listing is an app screen with 97px between its filter band and its results */
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------------------------------------
+   Night Studio (Website 1, chosen by Saad). Dark is the default; data-theme="light" keeps the old
+   light palette for users who pick it in Settings. Every Tailwind colour token below reads a CSS
+   variable, so existing pages follow the theme without edits.
+   Rules: lime (--accent) only for the main action, key numbers and the active state; text on lime
+   is always #0E1113; never lime text on a light background. Drawings sit on .paper-card (#ECE7DD).
+   ------------------------------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Night Studio tokens (handoff section 1) */
+  --bg: #0E1113;
+  --surface-1: #14181B;
+  --surface-2: #1A1F23;
+  --border: #262D31;
+  --text: #ECE7DD;
+  --text-2: #A9B0B3;
+  --muted: #7A8B91;
+  --accent: #C6F35E;
+  --on-accent: #0E1113;
+  --danger: #F2685B;
+  --warning: #E8B04B;
+  --success: #C6F35E;
+  --paper: #ECE7DD;
+  --on-paper: #0E1113;
+
+  /* derived (kept so older code that reads these names keeps working) */
+  --surface: var(--surface-1);
+  --ink: var(--text);
+  --ink-2: #CFCBC2;
+  --fill-strong: #232A2E;
+  --fill-strong-hover: #2C3438;
+  --primary: var(--accent);
+  --primary-hover: #B5E64A;
+  --primary-soft: rgba(198, 243, 94, 0.12);
+  --accent-hover: #B5E64A;
+  --accent-soft: rgba(198, 243, 94, 0.12);
+  --sand: #D9C3A5;
+  --shimmer: rgba(236, 231, 221, 0.06);
+  --overlay: rgba(6, 8, 9, 0.62);
+  --focus: var(--accent);
+  /* extended palette (13 Dec 2026): lime brand + teal secondary + warm apricot, for charts, badges, highlights */
+  --accent-2: #5EEAD4;
+  --accent-2-soft: rgba(94, 234, 212, 0.12);
+  --accent-3: #F4B97A;
+  --accent-3-soft: rgba(244, 185, 122, 0.12);
+  --info: #8AB4F8;
+  --surface-3: #20262B;
+  --brand-gradient: linear-gradient(120deg, #C6F35E 0%, #5EEAD4 100%);
+  --field-border: #5E6D73;
+  --photo-scrim: #0E1113;
+  --photo-text: #ECE7DD;
+  --photo-text-2: #A9B0B3;
+  --shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 12px 24px -12px rgba(15, 27, 45, 0.18);
+  --tint-danger: rgba(242, 104, 91, 0.10);
+  --tint-warning: rgba(232, 176, 75, 0.10);
+  --tint-success: rgba(198, 243, 94, 0.08);
+  --edge-danger: rgba(242, 104, 91, 0.35);
+  --edge-warning: rgba(232, 176, 75, 0.35);
+  --edge-success: rgba(198, 243, 94, 0.30);
+  --info-text: #A9C4D2;
+  --paper-ink: #0E1113;
+  --paper-ink-2: #263037;
+  --paper-text-2: #3E4A50;
+  --paper-border: #CFC8BB;
+  --paper-surface-2: #E2DCD0;
+  --paper-accent: #3D6B00;
+  --glass-bg: rgba(20, 24, 27, 0.92);
+  --glass-bg-fallback: rgba(20, 24, 27, 0.98);
+  --glass-border: var(--border);
+  --glass-blur: 12px;
+
+  --dur-ui: 180ms;
+  --dur-panel: 240ms;
+  --dur-marketing: 520ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Light option (Settings > Theme > Light). Lime is never used as text here: links and active text use teal. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FAF8F5;
+  --surface-1: #FFFEFB;
+  --surface-2: #F3F0EA;
+  --border: #E5E1DA;
+  --text: #0F1B2D;
+  --text-2: #475569;
+  --muted: #5B6B72;
+  --accent: #0F766E;
+  --on-accent: #FFFEFB;
+  --danger: #B91C1C;
+  --warning: #B45309;
+  --success: #15803D;
+  --surface: var(--surface-1);
+  --ink: var(--text);
+  --ink-2: #263548;
+  --fill-strong: #0F1B2D;
+  --fill-strong-hover: #263548;
+  --primary: #0F766E;
+  --primary-hover: #115E59;
+  --primary-soft: #E6F4F1;
+  --accent-hover: #115E59;
+  --accent-soft: #E6F4F1;
+  --shimmer: rgba(255, 255, 255, 0.65);
+  --overlay: rgba(15, 27, 45, 0.45);
+  --focus: var(--accent);
+  --field-border: #8A96A3;
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-bg-fallback: rgba(255, 255, 255, 0.98);
+  --glass-border: rgba(15, 27, 45, 0.10);
+  --accent-2: #4D7C0F;
+  --accent-2-soft: #EEF6E0;
+  --accent-3: #B45309;
+  --accent-3-soft: #FDF1E3;
+  --info: #1D4ED8;
+  --surface-3: #ECE8E0;
+  --brand-gradient: linear-gradient(120deg, #0F766E 0%, #4D7C0F 100%);
+}
+
+@theme inline {
+  --color-ink-900: var(--text);
+  --color-ink-800: var(--ink-2);
+  --color-ink-700: var(--ink-2);
+  --color-slate-500: var(--text-2);
+  --color-muted: var(--muted);
+  --color-paper: var(--surface-2);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-canvas: var(--bg);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-sheet: var(--paper);
+  --color-on-sheet: var(--on-paper);
+  --color-brick: #B4532A;
+  --color-brick-soft: #F6E7DD;
+  --color-sand: #D9C3A5;
+  --color-accent-2: var(--accent-2);
+  --color-accent-2-soft: var(--accent-2-soft);
+  --color-accent-3: var(--accent-3);
+  --color-accent-3-soft: var(--accent-3-soft);
+  --color-info: var(--info);
+  --color-surface-3: var(--surface-3);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
+}
+
+/* Headline serif */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Drawings and plans: a light paper card so black linework stays readable on the dark site */
+.paper-card {
+  background-color: var(--paper);
+  color: var(--on-paper);
+}
+
+@keyframes blob-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes blob-drift-alt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, 20px, 0) scale(1.05);
+  }
+}
+
+@keyframes ken-burns-slow {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-line-draw {
+  from {
+    stroke-dashoffset: 1400;
+    opacity: 0.15;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.24;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes provider-border {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-blob-drift {
+  animation: blob-drift 24s ease-in-out infinite;
+}
+
+.animate-blob-drift-alt {
+  animation: blob-drift-alt 28s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 6s ease-out forwards;
+}
+
+/* Unified motion tokens (ordered by frequency of use) */
+:root {
+  --motion-fast: 120ms;
+  --motion-medium-in: 180ms;
+  --motion-medium-out: 120ms;
+  --motion-rare: 500ms;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-fade-rise {
+  animation: fade-rise var(--motion-rare) var(--ease-out-expo) both;
+}
+
+.animate-page-fade {
+  animation: none;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right var(--motion-medium-in) var(--ease-out-expo) both;
+}
+
+.animate-hero-draw {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 0;
+  animation: hero-line-draw 2s ease-out 0.1s both;
+}
+
+@keyframes preview-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes preview-fade-zoom {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes plan-wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.45;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes label-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-preview-progress {
+  transform-origin: left;
+  animation: preview-progress 5s linear forwards;
+}
+
+.animate-preview-enter {
+  animation: preview-fade-zoom 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-plan-wipe {
+  animation: plan-wipe-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-label-slide-up {
+  animation: label-slide-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--shimmer), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+.provider-gradient-border {
+  background: linear-gradient(120deg, var(--accent), var(--muted), var(--accent));
+  background-size: 240% 240%;
+  animation: provider-border 8s ease infinite;
+}
+
+/* Link underline animation */
+.link-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+
+.link-underline:hover::after,
+.link-underline:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Smooth FAQ accordion height */
+.faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faq-body[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.faq-body > div {
+  overflow: hidden;
+}
+
+/* Liquid Glass surface with solid fallback when backdrop-filter is unsupported */
+.glass-panel {
+  background-color: var(--glass-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel {
+    background-color: var(--glass-bg-fallback);
+  }
+}
+
+/* Blueprint EmptyState SVG stroke animation (900ms, once) */
+@keyframes blueprint-draw {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.blueprint-stroke {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: blueprint-draw 900ms var(--ease-out-expo) forwards;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Night Studio compatibility layer for pages written for the old light theme (role apps are restyled
+   in Phase 4). Unlayered, so it wins over Tailwind utilities. Paper cards keep their light colours.
+   ------------------------------------------------------------------------------------------------ */
+:root:not([data-theme="light"]) .bg-white:not(.paper-sheet-preserve):not(.paper-sheet-preserve *):not(.paper-card):not(.paper-card *) {
+  background-color: var(--surface-1);
+}
+:root:not([data-theme="light"]) [class*="bg-white/"]:not(.paper-sheet-preserve):not(.paper-card *) {
+  background-color: var(--glass-bg);
+}
+:root:not([data-theme="light"]) .bg-\[\#FAF8F5\]:not(.paper-sheet-preserve):not(.paper-sheet-preserve *) {
+  background-color: var(--bg);
+}
+/* strong dark fills (old navy buttons, chips, footers) */
+:root:not([data-theme="light"]) .bg-ink-900,
+:root:not([data-theme="light"]) .bg-ink-700,
+:root:not([data-theme="light"]) .hover\:bg-ink-900:hover {
+  background-color: var(--fill-strong);
+}
+:root:not([data-theme="light"]) .hover\:bg-ink-700:hover {
+  background-color: var(--fill-strong-hover);
+}
+:root:not([data-theme="light"]) [class*="bg-ink-900/"],
+:root:not([data-theme="light"]) [class*="bg-ink-700/"] {
+  background-color: var(--overlay);
+}
+/* lime fills always carry dark text */
+:root:not([data-theme="light"]) .bg-accent,
+:root:not([data-theme="light"]) .group:hover .group-hover\:bg-accent {
+  color: var(--on-accent);
+}
+/* tinted status panels */
+:root:not([data-theme="light"]) :is(.bg-red-50, .bg-rose-50) { background-color: var(--tint-danger); }
+:root:not([data-theme="light"]) :is(.bg-amber-50, .bg-amber-100, .bg-orange-50, .bg-amber-200) { background-color: var(--tint-warning); }
+:root:not([data-theme="light"]) :is(.bg-emerald-50, .bg-green-50, .bg-teal-50, .bg-teal-100) { background-color: var(--tint-success); }
+:root:not([data-theme="light"]) :is(.bg-blue-50, .bg-sky-50, .bg-slate-100) { background-color: var(--surface-2); }
+:root:not([data-theme="light"]) :is(.border-red-200, .border-red-300, .border-rose-200, .border-rose-300) { border-color: var(--edge-danger); }
+:root:not([data-theme="light"]) :is(.border-amber-200, .border-amber-300, .border-orange-200, .border-orange-300) { border-color: var(--edge-warning); }
+:root:not([data-theme="light"]) :is(.border-emerald-200, .border-emerald-300, .border-green-200, .border-teal-200) { border-color: var(--edge-success); }
+:root:not([data-theme="light"]) :is(.border-blue-200, .border-sky-300, .border-slate-200) { border-color: var(--border); }
+:root:not([data-theme="light"]) :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900):not(.paper-card *) { color: var(--danger); }
+:root:not([data-theme="light"]) :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-800, .text-orange-900):not(.paper-card *) { color: var(--warning); }
+:root:not([data-theme="light"]) :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-green-800, .text-teal-900):not(.paper-card *) { color: var(--success); }
+:root:not([data-theme="light"]) :is(.text-blue-700, .text-sky-900):not(.paper-card *) { color: var(--info-text); }
+:root:not([data-theme="light"]) :is(.text-slate-600, .text-slate-700):not(.paper-card *) { color: var(--text-2); }
+:root:not([data-theme="light"]) .text-slate-400:not(.paper-card *) { color: var(--muted); }
+/* technical sheets keep dark ink on paper */
+:root:not([data-theme="light"]) .paper-sheet-preserve,
+:root:not([data-theme="light"]) .paper-card {
+  --text: var(--paper-ink);
+  --ink-2: var(--paper-ink-2);
+  --text-2: var(--paper-text-2);
+  --border: var(--paper-border);
+  --surface-1: var(--paper);
+  --surface-2: var(--paper-surface-2);
+  --accent: var(--paper-accent);
+  --focus: var(--paper-accent);
+  color: var(--text);
+}
+
+/* One focus ring for every control, drawn instantly, 3:1 or better on every surface (Hallmark 26a). */
+:where(a, button, [role="button"], [role="radio"], [role="tab"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+html {
+  scrollbar-color: var(--border) var(--bg);
+}
+html,
+body {
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-play-state: paused !important;
+    transition-duration: 0.01ms !important;
+  }
+  .blueprint-stroke {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Responsive 1: Touch-friendly inputs (prevent iOS zoom), 44px tap targets, sticky first table col on mobile */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .overflow-x-auto table th:first-child,
+  .overflow-x-auto table td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--surface-1);
+    z-index: 1;
+  }
+}
+
+/* ---- Landing hero (13 Dec 2026): gradient stage, grain, blueprint grid, orbit, float -------------------- */
+.hero-gradient {
+  background:
+    radial-gradient(55% 65% at 6% 12%, rgba(198, 243, 94, 0.20) 0%, rgba(198, 243, 94, 0) 60%),
+    radial-gradient(50% 60% at 92% 38%, rgba(94, 234, 212, 0.18) 0%, rgba(94, 234, 212, 0) 62%),
+    radial-gradient(40% 45% at 30% 100%, rgba(244, 185, 122, 0.10) 0%, rgba(244, 185, 122, 0) 65%),
+    linear-gradient(160deg, #0B0F11 0%, #0E1113 55%, #0A1213 100%);
+}
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 65% 45%, black 20%, transparent 75%);
+}
+.hero-grain {
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.hero-orb {
+  background: radial-gradient(circle at 50% 55%, rgba(198, 243, 94, 0.14) 0%, rgba(94, 234, 212, 0.10) 38%, rgba(9, 12, 16, 0) 70%);
+  filter: blur(8px);
+}
+.hero-headline-accent {
+  background: linear-gradient(92deg, #FFFFFF 0%, #C6F35E 55%, #5EEAD4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-orbit { animation: hero-orbit-tilt 18s ease-in-out infinite alternate; transform-origin: 50% 55%; }
+.hero-rise > * { animation: hero-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hero-rise > *:nth-child(2) { animation-delay: 0.08s; }
+.hero-rise > *:nth-child(3) { animation-delay: 0.16s; }
+.hero-rise > *:nth-child(4) { animation-delay: 0.24s; }
+.hero-rise > *:nth-child(5) { animation-delay: 0.32s; }
+@keyframes hero-orbit-tilt { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit, .hero-rise > * { animation: none; }
+}
+
+/* brand helpers built on the extended palette */
+.text-gradient-brand { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bg-brand-gradient { background: var(--brand-gradient); }
+.ring-brand { box-shadow: 0 0 0 1px var(--accent-2-soft), 0 8px 30px -12px var(--accent-2-soft); }

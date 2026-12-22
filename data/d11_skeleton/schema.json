@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d11_skeleton",
+  "title": "D11 Skeleton Plan Record",
+  "description": "A simplified textual / structured skeleton description of one floor plan, suitable for use as RAG context or LLM input without transmitting the full pixel data.",
+  "type": "object",
+  "required": ["skeleton_id", "plan_id", "floor", "plot_size_marla", "plot_width_ft", "plot_depth_ft", "total_rooms", "room_summary", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "skeleton_id":     {"type": "string"},
+    "plan_id":         {"type": "string", "description": "Matches plan_id in plans_px/*.json"},
+    "floor":           {"type": "string", "enum": ["ground", "first", "both"]},
+    "plot_size_marla": {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "plot_width_ft":   {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "plot_depth_ft":   {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "total_built_up_sqft": {"oneOf": [{"type": "number"}, {"type": "null"}]},
+    "total_rooms":     {"type": "integer"},
+    "room_summary": {
+      "type": "array",
+      "description": "One entry per room with area in sq ft",
+      "items": {
+        "type": "object",
+        "required": ["room_id", "room_type", "area_sqft"],
+        "additionalProperties": false,
+        "properties": {
+          "room_id":    {"type": "string"},
+          "room_type":  {"type": "string"},
+          "area_sqft":  {"oneOf": [{"type": "number"}, {"type": "null"}]},
+          "notes":      {"oneOf": [{"type": "string"}, {"type": "null"}]}
+        }
+      }
+    },
+    "has_garage":     {"oneOf": [{"type": "boolean"}, {"type": "null"}]},
+    "has_servant_room": {"oneOf": [{"type": "boolean"}, {"type": "null"}]},
+    "has_attached_bath": {"oneOf": [{"type": "boolean"}, {"type": "null"}]},
+    "design_style":   {
+      "oneOf": [
+        {"type": "string", "enum": ["budget", "standard", "executive", "luxury", "unknown"]},
+        {"type": "null"}
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "derived_from_plans", "needs_confirmation"]
+    },
+    "notes": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+  }
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Overhead Water Tank (Plan) | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60mm" height="60mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="4" y="4" width="52" height="52" rx="4"/><rect x="8" y="8" width="44" height="44" rx="2" fill="#d0e8ff"/><line x1="4" y1="4" x2="56" y2="56" stroke-width="0.3"/><line x1="56" y1="4" x2="4" y2="56" stroke-width="0.3"/><text x="30" y="34" font-size="5" stroke="none" fill="#000" text-anchor="middle">TANK</text>
+</svg>

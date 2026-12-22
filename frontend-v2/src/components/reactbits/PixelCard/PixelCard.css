@@ -1,0 +1,61 @@
+.pixel-card {
+  --pixel-card-surface: var(--surface-1, #14171b);
+  --pixel-card-edge: var(--border, rgba(255, 255, 255, 0.08));
+  --pixel-card-edge-active: rgba(198, 243, 94, 0.55);
+  --pixel-card-highlight: rgba(255, 255, 255, 0.05);
+  --pixel-card-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.65);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: var(--pixel-card-radius, 12px);
+  background: var(--pixel-card-surface);
+  box-shadow: var(--pixel-card-shadow);
+  isolation: isolate;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pixel-card[data-theme='light'] {
+  --pixel-card-surface: var(--surface-1, #ffffff);
+  --pixel-card-edge: var(--border, rgba(24, 24, 27, 0.1));
+  --pixel-card-edge-active: rgba(101, 163, 13, 0.55);
+  --pixel-card-highlight: rgba(255, 255, 255, 0.9);
+  --pixel-card-shadow: 0 12px 28px -18px rgba(24, 24, 27, 0.22);
+}
+
+.pixel-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--pixel-card-edge),
+    inset 0 1px 0 var(--pixel-card-highlight);
+  pointer-events: none;
+  transition: box-shadow 260ms ease;
+}
+
+.pixel-card[data-active]::after {
+  box-shadow:
+    inset 0 0 0 1px var(--pixel-card-edge-active),
+    inset 0 1px 0 var(--pixel-card-highlight);
+}
+
+.pixel-card-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pixel-card > :not(.pixel-card-canvas) {
+  position: relative;
+  z-index: 1;
+}

@@ -1,0 +1,54 @@
+PLOT 35 x 65
+SETBACKS front 10.75 rear 5.375 side 5.375
+
+LEVEL 0 "GROUND FLOOR"
+ROWS
+  10.75 | FRONT LAWN | lawn
+  32.5 COLS
+    5.5 | SIDE PASSAGE | open
+    29.5 ROWS
+      15 | CAR PORCH | car_porch | furniture: car, car
+      17.5 COLS
+        12 | DRAWING ROOM | drawing | door: FRONT LAWN | furniture: sofa_3, coffee_table
+        17.5 | STAIRWELL | stair | door: DRAWING ROOM
+  16.25 COLS
+    6.75 | SIDE PASSAGE | open
+    20.25 ROWS
+      10 | TV LOUNGE | lounge | door: STAIRWELL | furniture: sofa_3, tv_console
+      6.25 COLS
+        12.25 | KITCHEN | kitchen | door: TV LOUNGE | furniture: counter, sink, hob, fridge
+        8 | DIRTY KITCHEN | dirty_kitchen | door: KITCHEN | furniture: counter, sink, hob
+    8 | OTS | ots
+  5.5 | REAR LAWN | lawn
+
+LEVEL 1 "FIRST FLOOR"
+ROWS
+  10.75 | FRONT BALCONY | balcony
+  32.5 COLS
+    5.5 | SIDE PASSAGE | open
+    29.5 COLS
+      14.75 | BEDROOM 1 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+      14.75 | BEDROOM 2 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+  16.25 COLS
+    6.75 | SIDE PASSAGE | open
+    20.25 COLS
+      12.25 | UPPER LOUNGE | lounge | door: STAIRWELL | furniture: sofa_3, tv_console
+      8 ROWS
+        8 | BEDROOM 3 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+        8.25 | BEDROOM 4 | bedroom | door: UPPER LOUNGE | furniture: queen_bed, wardrobe
+    8 | OTS | ots
+  5.5 | REAR TERRACE | terrace
+
+LEVEL 2 "ROOF"
+ROWS
+  10.75 | ROOF OPEN | open
+  32.5 COLS
+    5.5 | SIDE PASSAGE | open
+    29.5 COLS
+      14.75 | SERVANT QUARTER | servant | door: STAIR MUMTY | furniture: single_bed
+      14.75 | SERVANT BATH | bath | door: SERVANT QUARTER
+  16.25 COLS
+    6.75 | SIDE PASSAGE | open
+    20.25 | STAIR MUMTY | stair | door: STAIR MUMTY
+    8 | ROOF OPEN | open
+  5.5 | REAR OPEN | open

@@ -1,0 +1,9 @@
+source: 3 marla house/5 marla/5-Marla-Luxury-P.webp
+--- text box 0 (percent [12, 80, 60, 100]) raw OCR ---
+G.F Area = 901 sft.
+F.F Area = 6/6 sft.
+Total Covered Area= 15/77 sft.
+
+--- text box 1 (percent [15, 0, 40, 12]) raw OCR ---
+» Marla
+Luxury

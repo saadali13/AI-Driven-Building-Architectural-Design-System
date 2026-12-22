@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d5_climate",
+  "title": "D5 Climate Data Point",
+  "description": "One climate parameter for a Pakistani city relevant to residential building design.",
+  "type": "object",
+  "required": ["climate_id", "city", "parameter", "value", "unit", "period", "status", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "climate_id": {"type": "string"},
+    "city":       {"type": "string", "description": "City name in English"},
+    "parameter": {
+      "type": "string",
+      "enum": [
+        "mean_max_temp_summer", "mean_min_temp_winter",
+        "annual_rainfall_mm", "peak_rainfall_month",
+        "humidity_summer_pct", "humidity_winter_pct",
+        "solar_radiation_kwh_m2_day",
+        "prevailing_wind_direction",
+        "design_dry_bulb_temp", "design_wet_bulb_temp",
+        "heating_degree_days", "cooling_degree_days",
+        "other"
+      ]
+    },
+    "value":      {"oneOf": [{"type": "number"}, {"type": "string"}, {"type": "null"}]},
+    "unit":       {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "period":     {"type": "string", "description": "Data averaging period, e.g. '1991-2020 climatological normal'"},
+    "notes":      {"oneOf": [{"type": "string"}, {"type": "null"}]},
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "needs_source", "approximate"]
+    },
+    "source": {
+      "type": "object",
+      "required": ["document"],
+      "additionalProperties": false,
+      "properties": {
+        "document": {"type": "string"},
+        "year":     {"oneOf": [{"type": "integer"}, {"type": "null"}]},
+        "url":      {"oneOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    }
+  }
+}

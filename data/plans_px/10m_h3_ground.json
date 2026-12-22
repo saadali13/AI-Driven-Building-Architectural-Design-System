@@ -1,0 +1,328 @@
+{
+  "plan_id": "10m_h3_ground",
+  "house_id": "h_10m_h3",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    92,
+    22,
+    580,
+    935
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    13.94,
+    14.05
+  ],
+  "scale_source": "assumed_standard_plot",
+  "scale_note": "PROVISIONAL, NOT MEASURED. No dimension is printed on the sheet. The plot outline measures 488 x 913 px, aspect 0.535; 35:65 = 0.538 (within 0.7 percent). A 35 x 65 ft plot is ASSUMED, giving 13.94 / 14.05 px/ft. Needs confirmation before any use in statistics or templates.",
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          96,
+          25,
+          200,
+          125
+        ]
+      ]
+    },
+    {
+      "id": "rear_passage",
+      "type": "other_open",
+      "label_raw": "PASSAGE WIDE",
+      "rects_px": [
+        [
+          200,
+          25,
+          576,
+          125
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED",
+      "rects_px": [
+        [
+          96,
+          125,
+          305,
+          320
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BED",
+      "rects_px": [
+        [
+          305,
+          125,
+          500,
+          355
+        ]
+      ]
+    },
+    {
+      "id": "side_open",
+      "type": "other_open",
+      "label_raw": null,
+      "rects_px": [
+        [
+          500,
+          125,
+          576,
+          600
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          345,
+          355,
+          500,
+          455
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KIT.",
+      "rects_px": [
+        [
+          345,
+          455,
+          500,
+          600
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE",
+      "rects_px": [
+        [
+          96,
+          320,
+          305,
+          585
+        ],
+        [
+          305,
+          355,
+          345,
+          585
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": null,
+      "rects_px": [
+        [
+          270,
+          585,
+          345,
+          680
+        ],
+        [
+          345,
+          600,
+          375,
+          680
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          96,
+          585,
+          270,
+          772
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          270,
+          680,
+          390,
+          772
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "PORCH",
+      "rects_px": [
+        [
+          390,
+          600,
+          576,
+          780
+        ],
+        [
+          375,
+          600,
+          390,
+          680
+        ]
+      ],
+      "covered_basis": "first_floor_over",
+      "covered_evidence": "10m_h3_first: an outlined TERRACE sits beside the stair, in the position of the ground-floor PORCH.",
+      "covered_fraction": 1.0
+    },
+    {
+      "id": "lawn",
+      "type": "lawn",
+      "label_raw": "LAWN",
+      "rects_px": [
+        [
+          96,
+          772,
+          375,
+          932
+        ]
+      ]
+    },
+    {
+      "id": "driveway",
+      "type": "other_open",
+      "label_raw": "DRIVE WAY",
+      "rects_px": [
+        [
+          375,
+          780,
+          576,
+          932
+        ]
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "a": "driveway",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "driveway",
+      "b": "porch",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lobby",
+      "b": "drawing",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "side_open",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "driveway",
+      "b": "lawn",
+      "kind": "open"
+    },
+    {
+      "a": "side_open",
+      "b": "rear_passage",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "bath_1 access taken from bed_1 (gap in the wall below the bath)",
+    "bath_2 opens to the lounge, not to a bedroom",
+    "no printed dimensions; plot size 35 x 65 is assumed from the outline aspect ratio"
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "features": [],
+  "covered_area_sqft_printed": null,
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla/h3/10-Model.webp",
+    "crop": "10m_h3_ground.png"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "calibration": {
+    "dims": [
+      "none: 35 x 65 assumed"
+    ],
+    "rooms": []
+  },
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

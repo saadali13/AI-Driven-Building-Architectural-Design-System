@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d3_standard",
+  "title": "D3 Structural/Safety Standard",
+  "description": "One structural, seismic, or fire safety standard applicable to Pakistani residential construction.",
+  "type": "object",
+  "required": [
+    "std_id",
+    "domain",
+    "code",
+    "parameter",
+    "value",
+    "unit",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "std_id": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "seismic",
+        "fire",
+        "structural",
+        "wind",
+        "other"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "description": "Standard code name, e.g. 'BCP-2007' or 'NBC-Pakistan'"
+    },
+    "parameter": {
+      "type": "string"
+    },
+    "applies_to": {
+      "type": "string",
+      "description": "Scope, e.g. 'residential <= 3 storeys'"
+    },
+    "region": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Geographic scope if not nationwide"
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "needs_source",
+        "needs_engineer_review",
+        "unverified_from_memory"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "document",
+        "year"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "year": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "needs_source_fields": {
+      "type": "array"
+    }
+  }
+}

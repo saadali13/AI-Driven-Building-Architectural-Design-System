@@ -1,0 +1,20 @@
+source: 3 marla house/5 marla/5-marla-Design-B-Final.webp
+--- text box 0 (percent [0, 76, 50, 100]) raw OCR ---
+VIPUUTIU FIV Fiat
+Drawing Room size 11-0x15-6
+TV Lounge/Dinning size _ 10-0x15-6
+Kitchen size 10-0x5-6
+Bathroom size 5-6x5-6
+Laundry size 5-2x5-6
+Front Lawn size 14-9x24-0
+
+--- text box 1 (percent [49, 75, 100, 100]) raw OCR ---
+iV LOUTIQGS SIZE 8 tU-UAI-O0
+Bedroom size  10-0x11-0
+Bedroom size 11-0x15-0
+Bathroom size 5-2x5-6
+Bathroom size 5-6x5-6
+
+Ground Floor Covered Area = 530 SQ.FT.
+First Floor Covered Area = 530 SQ.FT.
+Total Covered Area = 1060 SQ.FT.

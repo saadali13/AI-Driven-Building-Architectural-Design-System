@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "D7 2D Symbol Library Record",
+  "description": "One 2D architectural plan symbol: metadata + reference to SVG file.",
+  "type": "object",
+  "required": ["symbol_id","name","category","subcategory","svg_file","viewbox_mm","status","source"],
+  "additionalProperties": false,
+  "properties": {
+    "symbol_id": {
+      "type": "string",
+      "pattern": "^sym_[0-9]{3,}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable symbol name, e.g. 'Single Swing Door 900mm'"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["door","window","sanitary","kitchen","furniture","stair","electrical","structural","annotation","miscellaneous"]
+    },
+    "subcategory": {
+      "type": "string"
+    },
+    "svg_file": {
+      "type": "string",
+      "description": "Relative path from d7_symbols/ to SVG file, e.g. 'svg/door_single_swing_900.svg'"
+    },
+    "viewbox_mm": {
+      "type": "object",
+      "required": ["w","h"],
+      "properties": {
+        "w": {"type": "number", "description": "viewBox width in mm"},
+        "h": {"type": "number", "description": "viewBox height in mm"}
+      }
+    },
+    "default_scale": {
+      "type": ["string","null"],
+      "description": "Drawing scale this symbol is sized for, e.g. '1:50', '1:100'"
+    },
+    "tags": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "notes": {
+      "type": ["string","null"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ready","draft","needs_review"]
+    },
+    "source": {
+      "type": "object",
+      "required": ["author"],
+      "properties": {
+        "author": {"type": "string"},
+        "license": {"type": "string"},
+        "based_on": {"type": ["string","null"]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

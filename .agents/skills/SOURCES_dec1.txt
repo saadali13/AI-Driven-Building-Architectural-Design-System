@@ -1,0 +1,8 @@
+obra/superpowers@22f0b46
+vercel-labs/skills@204afa8
+mattpocock/skills@fe3b143
+oil-oil/oil-ui@f0febce
+benjitaylor/skills@299140f
+rebelytics/one-skill-to-rule-them-all@48a5ee9
+vercel-labs/agent-browser@f70fe8d
+firzus/agent-skills (astryx)

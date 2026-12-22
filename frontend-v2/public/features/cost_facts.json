@@ -1,0 +1,122 @@
+{
+ "5m": {
+  "design_id": "archi_25x45_modern_con_2feff3",
+  "grand_total_pkr": 8126567,
+  "front_works_allowance_pkr": 525252,
+  "grand_total_with_front_works_pkr": 8651819,
+  "groups_pkr": {
+   "Finishing": 4018880,
+   "Grey structure materials": 3010271,
+   "Labour": 710437,
+   "Front works (allowance - replace with a contractor quote)": 525252,
+   "Finishing (included in the package above)": 0,
+   "External works": 0
+  },
+  "summary_keys": [
+   "contingency_basis",
+   "contingency_pct",
+   "contingency_pkr",
+   "covered_sqft",
+   "finishing_pkr",
+   "front_works_allowance_pkr",
+   "front_works_basis",
+   "grand_total_pkr",
+   "grand_total_with_front_works_pkr",
+   "grey_structure_materials_pkr",
+   "labour_pkr",
+   "per_sqft_pkr"
+  ],
+  "est_keys": [
+   "boq",
+   "city",
+   "cross_check",
+   "currency",
+   "method",
+   "notes",
+   "quantities",
+   "summary",
+   "tier",
+   "unpriced_items"
+  ]
+ },
+ "10m": {
+  "design_id": "archi_35x65_modern_con_184dcc",
+  "grand_total_pkr": 14137821,
+  "front_works_allowance_pkr": 599427,
+  "grand_total_with_front_works_pkr": 14737248,
+  "groups_pkr": {
+   "Finishing": 7380480,
+   "Grey structure materials": 4821053,
+   "Labour": 1263058,
+   "Front works (allowance - replace with a contractor quote)": 599427,
+   "Finishing (included in the package above)": 0,
+   "External works": 0
+  },
+  "summary_keys": [
+   "contingency_basis",
+   "contingency_pct",
+   "contingency_pkr",
+   "covered_sqft",
+   "finishing_pkr",
+   "front_works_allowance_pkr",
+   "front_works_basis",
+   "grand_total_pkr",
+   "grand_total_with_front_works_pkr",
+   "grey_structure_materials_pkr",
+   "labour_pkr",
+   "per_sqft_pkr"
+  ],
+  "est_keys": [
+   "boq",
+   "city",
+   "cross_check",
+   "currency",
+   "method",
+   "notes",
+   "quantities",
+   "summary",
+   "tier",
+   "unpriced_items"
+  ]
+ },
+ "1k": {
+  "design_id": "archi_50x90_modern_con_8b171d",
+  "grand_total_pkr": 20722295,
+  "front_works_allowance_pkr": 1168845,
+  "grand_total_with_front_works_pkr": 21891140,
+  "groups_pkr": {
+   "Finishing": 10899840,
+   "Grey structure materials": 6933949,
+   "Labour": 1901730,
+   "Front works (allowance - replace with a contractor quote)": 1168845,
+   "Finishing (included in the package above)": 0,
+   "External works": 0
+  },
+  "summary_keys": [
+   "contingency_basis",
+   "contingency_pct",
+   "contingency_pkr",
+   "covered_sqft",
+   "finishing_pkr",
+   "front_works_allowance_pkr",
+   "front_works_basis",
+   "grand_total_pkr",
+   "grand_total_with_front_works_pkr",
+   "grey_structure_materials_pkr",
+   "labour_pkr",
+   "per_sqft_pkr"
+  ],
+  "est_keys": [
+   "boq",
+   "city",
+   "cross_check",
+   "currency",
+   "method",
+   "notes",
+   "quantities",
+   "summary",
+   "tier",
+   "unpriced_items"
+  ]
+ }
+}

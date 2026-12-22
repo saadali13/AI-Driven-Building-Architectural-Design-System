@@ -1,0 +1,243 @@
+{
+  "plan_id": "5m_design_b_first",
+  "house_id": "h_5m_design_b",
+  "floor": "first",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/5-marla-Design-B-Final.webp",
+    "crop": "5m_design_b_first.png"
+  },
+  "plot_px": [
+    15,
+    6,
+    630,
+    623
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": [
+    27.937,
+    26.653
+  ],
+  "scale_source": "printed_dimensions",
+  "scale_note": "Calibrated independently from 5 horizontal and 4 vertical printed dimensions in the first-floor crop (632x651 px). Outer walls: left=16-26, right=620-630, top=7-17, bottom=571-582. Horizontal dividers: bath-bottom at y=168-179, BED-RIGHT/LOUNGE divider at y=305-316. Vertical dividers: bath-1/bath-2 at x=170-175, left/right column at x=330-340. plot_px[2] extended to 882 (=16+31.01*27.937) to match ground-floor plot width for cross-floor normalisation; first-floor covered zone is x=16..630 within the full 31 ft plot extent. plot_px[3] extended to 966 (=582+14.42*26.653) to place road at y=0: the covered zone front wall (image py=571..582) is at y=14.42 ft from road, matching ground-floor covered zone start.",
+  "scale_confidence": "measured",
+  "metric_residuals": [
+    {
+      "dim": "BATH1 width 5'-2\"",
+      "measured_ft": 5.154,
+      "printed_ft": 5.167,
+      "residual_ft": -0.013
+    },
+    {
+      "dim": "BATH2 width 5'-6\"",
+      "measured_ft": 5.548,
+      "printed_ft": 5.5,
+      "residual_ft": 0.048
+    },
+    {
+      "dim": "BED-LEFT width 11'-0\"",
+      "measured_ft": 10.882,
+      "printed_ft": 11.0,
+      "residual_ft": -0.118
+    },
+    {
+      "dim": "BED-RIGHT width 10'-0\"",
+      "measured_ft": 10.023,
+      "printed_ft": 10.0,
+      "residual_ft": 0.023
+    },
+    {
+      "dim": "LOUNGE width 10'-0\"",
+      "measured_ft": 10.023,
+      "printed_ft": 10.0,
+      "residual_ft": 0.023
+    },
+    {
+      "dim": "BATH zone height 5'-6\"",
+      "measured_ft": 5.665,
+      "printed_ft": 5.5,
+      "residual_ft": 0.165
+    },
+    {
+      "dim": "BED-LEFT height 15'-0\"",
+      "measured_ft": 14.708,
+      "printed_ft": 15.0,
+      "residual_ft": -0.292
+    },
+    {
+      "dim": "BED-RIGHT height 11'-0\"",
+      "measured_ft": 10.806,
+      "printed_ft": 11.0,
+      "residual_ft": -0.194
+    },
+    {
+      "dim": "LOUNGE height 9'-6\"",
+      "measured_ft": 9.567,
+      "printed_ft": 9.5,
+      "residual_ft": 0.067
+    }
+  ],
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": null,
+  "openings": [
+    {
+      "a": "staircase",
+      "b": "outside",
+      "kind": "stairs"
+    },
+    {
+      "a": "staircase",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "staircase",
+      "kind": "open"
+    }
+  ],
+  "overlay_check": {
+    "result": "not_checked"
+  },
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH 5'-2\"x5'-6\"",
+      "size_printed": [
+        5.167,
+        5.5
+      ],
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          26,
+          17,
+          170,
+          168
+        ]
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "BATH 5'-6\"x5'-6\"",
+      "size_printed": [
+        5.5,
+        5.5
+      ],
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          175,
+          17,
+          330,
+          168
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED 11'-0\"x15'-0\"",
+      "size_printed": [
+        11.0,
+        15.0
+      ],
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          26,
+          179,
+          330,
+          571
+        ]
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BED 10'-0\"x11'-0\"",
+      "size_printed": [
+        10.0,
+        11.0
+      ],
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          340,
+          17,
+          620,
+          305
+        ]
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge",
+      "label_raw": "LOUNGE 10'-0\"x9'-6\"",
+      "size_printed": [
+        10.0,
+        9.5
+      ],
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          340,
+          316,
+          620,
+          488
+        ]
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "DN",
+      "covered_fraction": 1.0,
+      "rects_px": [
+        [
+          349,
+          488,
+          630,
+          582
+        ]
+      ]
+    }
+  ],
+  "uncertain": [
+    "staircase pixel bounds set to match ground-floor staircase y-position (py=488..582 → y=14.41..17.93 ft from road); staircase hatch visible in image at py=54..149 is indicative but its exact structural position is derived from ground-floor alignment",
+    "lounge rect trimmed to py=316..488 to avoid overlap with staircase well; lounge measured h=6.45 ft vs printed 9'-6\" (3.05 ft conflict); staircase opens from front of lounge space",
+    "first-floor plan is narrower than ground: outer wall span ~22 ft at sx=27.937, whereas ground-floor plot is 25 ft; first floor does not span full ground footprint",
+    "registration_basis is stair_anchor (not independent): first-floor staircase pixel position aligned to match ground-floor staircase y_road; plot_px[1]=6 is image top margin only"
+  ],
+  "registration_basis": "stair_anchor",
+  "status": "needs_confirmation",
+  "exclude_from_stats": true
+}

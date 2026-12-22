@@ -1,0 +1,610 @@
+[
+  {
+    "page": "home",
+    "route": "/",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 10092,
+    "title": "ArchiCraft AI: house plans, 3D and cost for Pakistani plots",
+    "h1": [
+      "Your house, drawn to the bylaws."
+    ],
+    "canvas": 1,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "home",
+    "route": "/",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 11550,
+    "title": "ArchiCraft AI: house plans, 3D and cost for Pakistani plots",
+    "h1": [
+      "Your house, drawn to the bylaws."
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "features",
+    "route": "/features",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1598,
+    "title": "Features — ArchiCraft AI Studio",
+    "h1": [
+      "From brief to building cost"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "features",
+    "route": "/features",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 4682,
+    "title": "Features — ArchiCraft AI Studio",
+    "h1": [
+      "From brief to building cost"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "how-it-works",
+    "route": "/how-it-works",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 5851,
+    "title": "How It Works — ArchiCraft AI Studio",
+    "h1": [
+      "From a plot size to plans, 3D and a cost"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "how-it-works",
+    "route": "/how-it-works",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 5428,
+    "title": "How It Works — ArchiCraft AI Studio",
+    "h1": [
+      "From a plot size to plans, 3D and a cost"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "gallery",
+    "route": "/gallery",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1783,
+    "title": "Design Gallery — ArchiCraft AI Studio",
+    "h1": [
+      "Houses made with ArchiCraft"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "gallery",
+    "route": "/gallery",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 2637,
+    "title": "Design Gallery — ArchiCraft AI Studio",
+    "h1": [
+      "Houses made with ArchiCraft"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "templates",
+    "route": "/templates",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1559,
+    "title": "Plan Templates — ArchiCraft AI Studio",
+    "h1": [
+      "Start from a standard plot"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "templates",
+    "route": "/templates",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 3016,
+    "title": "Plan Templates — ArchiCraft AI Studio",
+    "h1": [
+      "Start from a standard plot"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "professionals",
+    "route": "/professionals",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1167,
+    "title": "For architects and contractors — ArchiCraft AI Studio",
+    "h1": [
+      "For architects and contractors"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "professionals",
+    "route": "/professionals",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1915,
+    "title": "For architects and contractors — ArchiCraft AI Studio",
+    "h1": [
+      "For architects and contractors"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "marketplace",
+    "route": "/marketplace",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1066,
+    "title": "Marketplace — ArchiCraft AI Studio",
+    "h1": [
+      "Professional Marketplace"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "marketplace",
+    "route": "/marketplace",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1934,
+    "title": "Marketplace — ArchiCraft AI Studio",
+    "h1": [
+      "Professional Marketplace"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "pricing",
+    "route": "/pricing",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1105,
+    "title": "Pricing — ArchiCraft AI Studio",
+    "h1": [
+      "Pricing"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "pricing",
+    "route": "/pricing",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 2000,
+    "title": "Pricing — ArchiCraft AI Studio",
+    "h1": [
+      "Pricing"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "about",
+    "route": "/about",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 1145,
+    "title": "About Us — ArchiCraft AI Studio",
+    "h1": [
+      "Home planning that starts from the rules"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "about",
+    "route": "/about",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1814,
+    "title": "About Us — ArchiCraft AI Studio",
+    "h1": [
+      "Home planning that starts from the rules"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "contact",
+    "route": "/contact",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 974,
+    "title": "Contact — ArchiCraft AI Studio",
+    "h1": [
+      "Contact"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "contact",
+    "route": "/contact",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1474,
+    "title": "Contact — ArchiCraft AI Studio",
+    "h1": [
+      "Contact"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "privacy",
+    "route": "/privacy",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 991,
+    "title": "Privacy Policy — ArchiCraft AI Studio",
+    "h1": [
+      "Privacy Policy"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "privacy",
+    "route": "/privacy",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1344,
+    "title": "Privacy Policy — ArchiCraft AI Studio",
+    "h1": [
+      "Privacy Policy"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "terms",
+    "route": "/terms",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 991,
+    "title": "Terms of Use — ArchiCraft AI Studio",
+    "h1": [
+      "Terms of Use"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "terms",
+    "route": "/terms",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1340,
+    "title": "Terms of Use — ArchiCraft AI Studio",
+    "h1": [
+      "Terms of Use"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "support",
+    "route": "/support",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 939,
+    "title": "Help & Support — ArchiCraft AI Studio",
+    "h1": [
+      "Help & Support"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "support",
+    "route": "/support",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 1266,
+    "title": "Help & Support — ArchiCraft AI Studio",
+    "h1": [
+      "Help & Support"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "login",
+    "route": "/login",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "Sign In — ArchiCraft AI Studio",
+    "h1": [
+      "Log in"
+    ],
+    "canvas": 0,
+    "smallTargets": 3,
+    "errors": []
+  },
+  {
+    "page": "login",
+    "route": "/login",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "Sign In — ArchiCraft AI Studio",
+    "h1": [
+      "Log in"
+    ],
+    "canvas": 0,
+    "smallTargets": 3,
+    "errors": []
+  },
+  {
+    "page": "signup",
+    "route": "/signup",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "Create Account — ArchiCraft AI Studio",
+    "h1": [
+      "Create an account"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "signup",
+    "route": "/signup",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "Create Account — ArchiCraft AI Studio",
+    "h1": [
+      "Create an account"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "forgot-password",
+    "route": "/forgot-password",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Reset your password"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "forgot-password",
+    "route": "/forgot-password",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Reset your password"
+    ],
+    "canvas": 0,
+    "smallTargets": 2,
+    "errors": []
+  },
+  {
+    "page": "reset-password",
+    "route": "/reset-password?token=example",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Set a new password"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "reset-password",
+    "route": "/reset-password?token=example",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Set a new password"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "verify-email",
+    "route": "/verify-email",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Verify your email"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "verify-email",
+    "route": "/verify-email",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Verify your email"
+    ],
+    "canvas": 0,
+    "smallTargets": 1,
+    "errors": []
+  },
+  {
+    "page": "not-found",
+    "route": "/no-such-page",
+    "view": "desktop",
+    "overflowX": false,
+    "sw": 1440,
+    "iw": 1440,
+    "h": 900,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Page not found"
+    ],
+    "canvas": 0,
+    "smallTargets": 0,
+    "errors": []
+  },
+  {
+    "page": "not-found",
+    "route": "/no-such-page",
+    "view": "mobile",
+    "overflowX": false,
+    "sw": 390,
+    "iw": 390,
+    "h": 844,
+    "title": "ArchiCraft AI Studio",
+    "h1": [
+      "Page not found"
+    ],
+    "canvas": 0,
+    "smallTargets": 0,
+    "errors": []
+  }
+]

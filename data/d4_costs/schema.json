@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d4_cost",
+  "title": "D4 Construction Cost Rate",
+  "description": "One unit-rate cost item for Pakistani residential construction. All monetary values in PKR. Rates are highly time-sensitive and must come from dated market surveys or official schedule-of-rates documents — never invented.",
+  "type": "object",
+  "required": [
+    "cost_id",
+    "category",
+    "item_en",
+    "unit",
+    "rate_pkr",
+    "rate_date",
+    "city",
+    "quality_tier",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cost_id": {
+      "type": "string",
+      "description": "Unique identifier, e.g. cost_001"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "earthwork",
+        "masonry",
+        "concrete",
+        "steel_reinforcement",
+        "formwork",
+        "roofing",
+        "plastering",
+        "flooring",
+        "carpentry",
+        "glazing",
+        "plumbing",
+        "electrical",
+        "painting",
+        "labour_only",
+        "material_only",
+        "composite_rate",
+        "other"
+      ]
+    },
+    "item_en": {
+      "type": "string",
+      "description": "Work item description in English"
+    },
+    "item_urdu": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit of measurement, e.g. 'per sq ft', 'per bag', 'per rft'"
+    },
+    "rate_pkr": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Rate in Pakistani Rupees. NULL when rate is not known or not confirmed."
+    },
+    "rate_min_pkr": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rate_max_pkr": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rate_date": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Date the rate was collected (YYYY-MM-DD). NULL if unknown."
+    },
+    "city": {
+      "type": "string",
+      "description": "City this rate applies to"
+    },
+    "quality_tier": {
+      "type": "string",
+      "enum": [
+        "economy",
+        "standard",
+        "premium",
+        "varies",
+        "unknown"
+      ]
+    },
+    "notes": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "needs_documents_from_user",
+        "needs_source",
+        "outdated",
+        "published_secondary"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "year": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+source: 3 marla house/5 marla/5-marla-02 (1).webp
+--- text box 0 (percent [0, 0, 100, 13]) raw OCR ---
+7 G 5 Marl
+Design and Lloox Co f Size: 27’-0” x 50-0”
+(5 Marla) House Al-Harmain-I Total Covered Area: 2359.00 Sft
+
+--- text box 1 (percent [63, 54, 100, 97]) raw OCR ---
+Accommodation
+Ground Floor Plan
+1. One Bed Rooms with attached Bath
+2. TV. Lounge
+3. Drawing Room with attached Bath
+4. Kitchen
+5. Laundry
+6. Car porch
+7. Front Lawn
+8. Back open Area
+First Floor Plan
+1. Two Master Bed Rooms with attached Bath
+2. Study Room with attached Bath
+3. Big TV. Lounge
+4. Terrace

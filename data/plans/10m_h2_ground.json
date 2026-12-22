@@ -1,0 +1,459 @@
+{
+ "plan_id": "10m_h2_ground",
+ "house_id": "h_10m_h2",
+ "floor": "ground",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "verified",
+ "scale_confidence": "measured",
+ "exclude_from_stats": false,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/10 marla/h2/Nabeel-1.webp",
+  "crop": "10m_h2_ground.png"
+ },
+ "plot": {
+  "marla_label": "10 marla",
+  "width_ft": 35.5,
+  "depth_ft": 57.2,
+  "extent": [
+   35.47,
+   57.22
+  ],
+  "area_sqft": 2030,
+  "implied_sqft_per_marla": 203.0,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.539,
+  "road_side": "front",
+  "scale_source": "printed_dimensions",
+  "scale_note": "WEAK MEASURED SCALE. The only printed size is the powder room, PWD 3'-6\" x 7'. Clear width 149 px = 3.5 ft -> 42.6 px/ft across; clear depth 343 px = 7 ft -> 49.0 px/ft front to rear. The two differ by 14 percent, consistent with a vertically stretched image (the Crystal and Luxury Plus sheets from the same site are stretched 12-18 percent), so separate scales are used. Plot = 35.5 x 57.2 ft, about 2,030 sq ft: about 203 sq ft per marla against the 10 marla label, or close to 9 marla at 225 sq ft. The outline aspect (0.539) resembles 35:65 only because of the stretch; that is not used. A 3.5 ft base gives about 3 ft of error on the plot. Not for statistics until confirmed.",
+  "scale_error_ft": 3.0
+ },
+ "calibration": {
+  "dims": [
+   "PWD 3'-6\" x 7'"
+  ],
+  "rooms": [
+   "staircase"
+  ]
+ },
+ "metric_residuals": {
+  "n": 0,
+  "mean_ft": null,
+  "max_ft": null,
+  "rooms": {}
+ },
+ "registration_basis": "own_sheet",
+ "overlay_check": {
+  "checked": true,
+  "result": "fixed",
+  "note": "checked at full size; powder box tightened; diagonal walls squared off"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "rear_passage",
+   "type": "other_open",
+   "label_raw": null,
+   "rects": [
+    [
+     0.0,
+     52.41,
+     28.26,
+     4.82
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 27.51,
+   "clear_h": 4.07,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_2",
+   "type": "bathroom",
+   "label_raw": "BATH",
+   "rects": [
+    [
+     28.26,
+     50.57,
+     6.81,
+     6.65
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 6.06,
+   "clear_h": 5.9,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "side_passage",
+   "type": "side_passage",
+   "label_raw": null,
+   "rects": [
+    [
+     0.0,
+     15.06,
+     4.55,
+     37.35
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 3.8,
+   "clear_h": 36.6,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "dress_bath",
+   "type": "bathroom",
+   "label_raw": "DRESS\\BAT",
+   "rects": [
+    [
+     4.55,
+     46.29,
+     16.2,
+     6.12
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 15.45,
+   "clear_h": 5.37,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects": [
+    [
+     4.55,
+     34.45,
+     15.49,
+     11.84
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 14.74,
+   "clear_h": 11.09,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BEDROOM",
+   "rects": [
+    [
+     20.75,
+     37.71,
+     7.51,
+     14.29
+    ],
+    [
+     28.26,
+     37.71,
+     6.81,
+     12.86
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 13.57,
+   "clear_h": 13.54,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "kitchen",
+   "type": "kitchen",
+   "label_raw": "KITCHEN",
+   "rects": [
+    [
+     4.55,
+     25.67,
+     11.03,
+     8.78
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 10.28,
+   "clear_h": 8.03,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "lounge",
+   "type": "lounge",
+   "label_raw": "LOUNGE",
+   "rects": [
+    [
+     20.05,
+     22.0,
+     15.02,
+     15.71
+    ],
+    [
+     15.59,
+     24.24,
+     4.46,
+     10.2
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 18.73,
+   "clear_h": 14.96,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "stair block (stair + powder under the upper flight)",
+   "rects": [
+    [
+     4.55,
+     15.08,
+     4.46,
+     7.71
+    ],
+    [
+     9.01,
+     15.06,
+     5.4,
+     7.14
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 9.11,
+   "clear_h": 6.98,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": true
+  },
+  {
+   "id": "lobby",
+   "type": "lobby",
+   "label_raw": null,
+   "rects": [
+    [
+     14.41,
+     15.06,
+     4.93,
+     9.18
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 4.18,
+   "clear_h": 8.43,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "drawing",
+   "type": "drawing",
+   "label_raw": "DRAWING",
+   "rects": [
+    [
+     19.34,
+     9.47,
+     15.73,
+     12.53
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "type_default",
+   "clear_w": 14.98,
+   "clear_h": 11.78,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "porch",
+   "type": "car_porch",
+   "label_raw": "PORCH",
+   "rects": [
+    [
+     0.0,
+     0.57,
+     19.34,
+     14.49
+    ],
+    [
+     19.34,
+     0.57,
+     0.47,
+     8.9
+    ]
+   ],
+   "covered_fraction": 0.6,
+   "covered": true,
+   "covered_basis": "first_floor_over",
+   "clear_w": 19.06,
+   "clear_h": 13.74,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false,
+   "covered_evidence": "10m_h2_first: a TERRACE with a parapet outline and a door from the stair lobby lies over the porch for about 60 percent of its depth (also over part of the lawn); the front 40 percent is open."
+  },
+  {
+   "id": "lawn",
+   "type": "lawn",
+   "label_raw": "LAWN",
+   "rects": [
+    [
+     19.81,
+     0.57,
+     15.26,
+     8.9
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "type_default",
+   "clear_w": 14.51,
+   "clear_h": 8.15,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [
+  {
+   "kind": "powder_under_stairs",
+   "label_raw": "PWD.",
+   "in_room": "staircase",
+   "uncertain": false,
+   "note": "PWD sits beside the lower flight, under the upper flight (the first-floor stair covers it). Printed size 3'-6\" x 7'. Pixel box [230, 1731, 420, 2109]."
+  }
+ ],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "lobby"
+  }
+ ],
+ "openings": [
+  {
+   "a": "porch",
+   "b": "outside",
+   "kind": "gate"
+  },
+  {
+   "a": "lobby",
+   "b": "outside",
+   "kind": "main_door"
+  },
+  {
+   "a": "lobby",
+   "b": "staircase",
+   "kind": "stairs"
+  },
+  {
+   "a": "lobby",
+   "b": "lounge",
+   "kind": "door"
+  },
+  {
+   "a": "drawing",
+   "b": "porch",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "drawing",
+   "kind": "open"
+  },
+  {
+   "a": "lounge",
+   "b": "kitchen",
+   "kind": "door"
+  },
+  {
+   "a": "kitchen",
+   "b": "side_passage",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "lounge",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "dress_bath",
+   "kind": "door"
+  },
+  {
+   "a": "bed_2",
+   "b": "bath_2",
+   "kind": "door"
+  },
+  {
+   "a": "porch",
+   "b": "lawn",
+   "kind": "open"
+  },
+  {
+   "a": "side_passage",
+   "b": "rear_passage",
+   "kind": "open"
+  }
+ ],
+ "uncertain": [
+  "diagonal walls around the lobby and kitchen are squared off",
+  "powder door (D3) opens onto the stair landing",
+  "no covered area printed",
+  "scale rests on one small room (weak)",
+  "10 marla label unreliable: plot works out near 9 marla at 225 sq ft"
+ ]
+}

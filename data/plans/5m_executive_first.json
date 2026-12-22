@@ -1,0 +1,293 @@
+{
+ "plan_id": "5m_executive_first",
+ "house_id": "h_5m_executive",
+ "floor": "first",
+ "floors_present": [
+  "ground",
+  "first"
+ ],
+ "status": "needs_confirmation",
+ "scale_confidence": "measured",
+ "exclude_from_stats": true,
+ "flags": [
+  "label_unreliable"
+ ],
+ "geometry_basis": "centerline",
+ "wall_thickness_ft": 0.75,
+ "printed_size_basis": "clear",
+ "source": {
+  "site": "civilengineerspk.com",
+  "file": "3 marla house/5 marla/5-marla-executive.webp",
+  "crop": "5m_executive_first.png"
+ },
+ "plot": {
+  "marla_label": "5 marla",
+  "width_ft": 20.7,
+  "depth_ft": 47.2,
+  "extent": [
+   20.68,
+   47.15
+  ],
+  "area_sqft": 975,
+  "implied_sqft_per_marla": 195.0,
+  "marla_basis_inferred": "unknown",
+  "plot_basis": "fitted",
+  "marla_label_filed": null,
+  "aspect_ratio": 0.446,
+  "road_side": "front",
+  "scale_source": "printed_dimensions",
+  "scale_note": "Calibrated independently from 589x1184 px first-floor crop. sx=25.527 from 3 horizontal printed dimensions (BED_1 width 11'-0=25.545, BATH width 7'-1 1/4=25.479, full plot width 20.66 ft=25.557). sy=25.109 from 3 vertical printed dimensions (BED_1 h 12'-4 3/4=25.089, BED_2 h 12'-7 1/2=25.109, BATH h 7'-6=25.2). image bottom py=1148 (inside of bottom outer wall) placed at covered_zone_front y=13.56 ft from road (matching ground floor drawing-room front wall); plot_px[3]=1488 = 1148 + 13.56*25.109. Staircase at py=596..688 matches ground-floor staircase y_road=31.87 ft (residual 0.01 ft).",
+  "scale_error_ft": null
+ },
+ "calibration": {
+  "dims": [],
+  "rooms": []
+ },
+ "metric_residuals": {
+  "n": 3,
+  "mean_ft": 1.37,
+  "max_ft": 2.52,
+  "rooms": {
+   "bed_1": 0.9,
+   "bath_1": 2.52,
+   "bed_2": 0.69
+  }
+ },
+ "registration_basis": "stair_anchor",
+ "overlay_check": {
+  "result": "not_checked"
+ },
+ "covered_area_sqft_printed": null,
+ "area_check": "skipped",
+ "rooms": [
+  {
+   "id": "terrace_top",
+   "type": "other_open",
+   "label_raw": "LOW ROOF",
+   "rects": [
+    [
+     0.0,
+     40.07,
+     20.68,
+     7.09
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 19.93,
+   "clear_h": 6.34,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_left",
+   "type": "other_open",
+   "label_raw": "TERRACE",
+   "rects": [
+    [
+     0.0,
+     28.91,
+     9.83,
+     11.15
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.08,
+   "clear_h": 10.4,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_1",
+   "type": "bedroom",
+   "label_raw": "BED 10'-0\"X12'-4\u00be\"",
+   "rects": [
+    [
+     9.83,
+     33.53,
+     10.85,
+     13.62
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.1,
+   "clear_h": 12.87,
+   "size_printed": [
+    11.0,
+    12.396
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "staircase",
+   "type": "staircase",
+   "label_raw": "DN",
+   "rects": [
+    [
+     0.0,
+     19.48,
+     9.83,
+     9.08
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 9.08,
+   "clear_h": 8.33,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bath_1",
+   "type": "bathroom",
+   "label_raw": "BATH 7'-1 1/4\"X7'-6\"",
+   "rects": [
+    [
+     11.36,
+     11.55,
+     5.33,
+     7.93
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 4.58,
+   "clear_h": 7.18,
+   "size_printed": [
+    7.104,
+    7.5
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "store",
+   "type": "store",
+   "label_raw": "STORE",
+   "rects": [
+    [
+     16.69,
+     11.55,
+     4.0,
+     7.93
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 3.25,
+   "clear_h": 7.18,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  },
+  {
+   "id": "bed_2",
+   "type": "bedroom",
+   "label_raw": "BED 10'-6\"X12'-7 1/2\"",
+   "rects": [
+    [
+     9.83,
+     19.48,
+     10.85,
+     14.06
+    ]
+   ],
+   "covered_fraction": 1.0,
+   "covered": true,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.1,
+   "clear_h": 13.31,
+   "size_printed": [
+    10.5,
+    12.625
+   ],
+   "size_source": "printed",
+   "used_for_calibration": false
+  },
+  {
+   "id": "terrace_right_lower",
+   "type": "other_open",
+   "label_raw": "TERRACE",
+   "rects": [
+    [
+     9.83,
+     0.0,
+     10.85,
+     11.55
+    ]
+   ],
+   "covered_fraction": 0.0,
+   "covered": false,
+   "covered_basis": "stated_on_sheet",
+   "clear_w": 10.1,
+   "clear_h": 10.8,
+   "size_printed": null,
+   "size_source": "measured",
+   "used_for_calibration": false
+  }
+ ],
+ "features": [],
+ "site_features": [],
+ "entrances": [
+  {
+   "kind": "main",
+   "room": "staircase"
+  },
+  {
+   "kind": "external_stair",
+   "room": "staircase"
+  }
+ ],
+ "openings": [
+  {
+   "a": "staircase",
+   "b": "outside",
+   "kind": "stairs"
+  },
+  {
+   "a": "staircase",
+   "b": "terrace_left",
+   "kind": "open"
+  },
+  {
+   "a": "staircase",
+   "b": "bed_2",
+   "kind": "door"
+  },
+  {
+   "a": "staircase",
+   "b": "bed_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "bath_1",
+   "kind": "door"
+  },
+  {
+   "a": "bed_1",
+   "b": "store",
+   "kind": "door"
+  }
+ ],
+ "uncertain": [
+  "BED_1 label OCR shows 10'-0 wide but measured width is 11.0 ft at calibrated scale; likely OCR misread of 11'-0; size_printed set to [11.0, 12.396] to match measurements",
+  "BED_2 measured width 9.676 ft vs printed 10'-6 (10.5 ft); label_warn -0.824 ft; vertical interior wall at x=263 may exclude some wall thickness",
+  "staircase pixel bounds py=596..688 derived from ground-floor staircase y_road=31.87 ft alignment; hatch visible elsewhere in image but structural opening placed here",
+  "terrace_left is void/open space above staircase on left column; staircase occupies py=596..688 within left column zone py=127..1148",
+  "plot_px[3]=1184 (image bottom); ground-floor road is BELOW image: first-floor plan does not show the road zone; y_road coordinates are derived from stair_anchor registration, not from the image bottom",
+  "validator reports median shared-wall edge-gap 1.720 ft (p90=1.720 ft) over 2 pairs; likely caused by interior-wall thickness and room-box assignment covering clear dimension only; room rects_px mark clear interior space, shared walls are ~0.75 ft each side"
+ ]
+}

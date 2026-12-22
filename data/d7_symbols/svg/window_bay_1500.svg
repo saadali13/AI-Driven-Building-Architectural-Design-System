@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bay Window 1500mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 40" width="155mm" height="40mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<polyline points="0,8 50,8 77,30 104,8 155,8"/><polyline points="0,12 50,12 77,34 104,12 155,12"/>
+</svg>

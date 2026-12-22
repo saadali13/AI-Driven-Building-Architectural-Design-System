@@ -1,0 +1,445 @@
+{
+  "plan_id": "10m_58x44_ground",
+  "house_id": "h_10m_58x44",
+  "floor": "ground",
+  "marla_label": "10 marla",
+  "plot_px": [
+    104,
+    32,
+    899,
+    641
+  ],
+  "road_side_in_image": "left",
+  "printed_size_basis": "centerline",
+  "scale_px_per_ft": 13.77,
+  "scale_source": "printed_dimensions",
+  "scale_note": "Printed overall dimensions 58' (795 px between outer wall faces -> 13.71 px/ft) and 44' (609 px -> 13.84 px/ft); mean 13.77. The sheet prints ROAD / FRONT on its left edge and NORTH on its right, so the plan is rotated: plot width (frontage) = the 44' side, depth = the 58' side. Printed room dimensions on this sheet run wall centre to wall centre (bedroom 13' = 180 px between centre lines; drawing 22'-7\" = 310 px), so printed_size_basis is centerline. Printed 58' = plot depth (road edge to rear boundary, outer faces); printed 54'-6\" = building depth, from the house front wall to the rear boundary (58' minus the 3'-6\" front strip); printed 44' = plot width. Plot area about 2,550 sq ft.",
+  "scale_error_ft": 0.3,
+  "rooms": [
+    {
+      "id": "side_open_left",
+      "type": "side_passage",
+      "label_raw": null,
+      "rects_px": [
+        [
+          104,
+          32,
+          899,
+          95
+        ]
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "Terrace / Porch",
+      "rects_px": [
+        [
+          110,
+          95,
+          175,
+          150
+        ],
+        [
+          110,
+          150,
+          330,
+          228
+        ]
+      ],
+      "covered_basis": "unknown",
+      "covered_evidence": "label reads Terrace / Porch; no first-floor image and no area table.",
+      "covered_fraction": "unknown"
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": null,
+      "rects_px": [
+        [
+          175,
+          95,
+          410,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": null,
+      "rects_px": [
+        [
+          330,
+          150,
+          447,
+          228
+        ],
+        [
+          410,
+          95,
+          447,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "front_open",
+      "type": "side_passage",
+      "label_raw": null,
+      "rects_px": [
+        [
+          110,
+          228,
+          150,
+          635
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          150,
+          228,
+          330,
+          380
+        ],
+        [
+          265,
+          380,
+          330,
+          460
+        ]
+      ]
+    },
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          150,
+          380,
+          265,
+          460
+        ]
+      ],
+      "size_printed": [
+        8,
+        6
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "Kitchen",
+      "rects_px": [
+        [
+          447,
+          95,
+          605,
+          285
+        ]
+      ],
+      "size_printed": [
+        11,
+        13
+      ]
+    },
+    {
+      "id": "bath_2",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          605,
+          95,
+          715,
+          180
+        ]
+      ],
+      "size_printed": [
+        8,
+        6
+      ]
+    },
+    {
+      "id": "bed_2",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          605,
+          180,
+          785,
+          350
+        ],
+        [
+          715,
+          95,
+          785,
+          180
+        ]
+      ],
+      "size_printed": [
+        13,
+        12.25
+      ]
+    },
+    {
+      "id": "living",
+      "type": "lounge",
+      "label_raw": "Living",
+      "rects_px": [
+        [
+          330,
+          228,
+          447,
+          460
+        ],
+        [
+          447,
+          285,
+          605,
+          460
+        ],
+        [
+          605,
+          350,
+          785,
+          415
+        ]
+      ]
+    },
+    {
+      "id": "drawing_dining",
+      "type": "drawing_dining",
+      "label_raw": "DRAWING / DINING",
+      "rects_px": [
+        [
+          150,
+          460,
+          462,
+          635
+        ]
+      ],
+      "size_printed": [
+        22.58,
+        13
+      ]
+    },
+    {
+      "id": "store",
+      "type": "store",
+      "label_raw": "STORAGE",
+      "rects_px": [
+        [
+          462,
+          487,
+          596,
+          635
+        ]
+      ]
+    },
+    {
+      "id": "bed_3",
+      "type": "bedroom",
+      "label_raw": "BEDROOM",
+      "rects_px": [
+        [
+          605,
+          415,
+          785,
+          635
+        ],
+        [
+          785,
+          578,
+          893,
+          635
+        ]
+      ],
+      "size_printed": [
+        13,
+        15.92
+      ]
+    },
+    {
+      "id": "bath_3",
+      "type": "bathroom",
+      "label_raw": "Bath",
+      "rects_px": [
+        [
+          785,
+          468,
+          893,
+          578
+        ]
+      ]
+    },
+    {
+      "id": "washing",
+      "type": "laundry",
+      "label_raw": "Washing",
+      "rects_px": [
+        [
+          785,
+          415,
+          893,
+          468
+        ]
+      ],
+      "covered_uncertain": true,
+      "covered_fraction": 0.0
+    },
+    {
+      "id": "open_to_sky",
+      "type": "courtyard",
+      "label_raw": "Open to Sky",
+      "rects_px": [
+        [
+          785,
+          95,
+          893,
+          415
+        ]
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lobby",
+      "b": "living",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "porch",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "drawing_dining",
+      "kind": "door"
+    },
+    {
+      "a": "front_open",
+      "b": "drawing_dining",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "store",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "bed_2",
+      "kind": "door"
+    },
+    {
+      "a": "bed_2",
+      "b": "bath_2",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "bed_3",
+      "kind": "door"
+    },
+    {
+      "a": "bed_3",
+      "b": "bath_3",
+      "kind": "door"
+    },
+    {
+      "a": "living",
+      "b": "washing",
+      "kind": "door"
+    },
+    {
+      "a": "washing",
+      "b": "open_to_sky",
+      "kind": "open"
+    },
+    {
+      "a": "front_open",
+      "b": "porch",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "bed_1 has two door swings on its porch-side wall; one is taken as opening from the porch",
+    "stair runs along the side of the porch (single flight, external); no first floor image for this house",
+    "store printed size reads 8'6\"1 x 10'11\"6, not stored",
+    "Washing: covered or open not stated, treated as open",
+    "north arrow text on the right edge; orientation not stored",
+    "no covered area printed",
+    "car porch covered: unknown (label reads Terrace / Porch, no first floor image, no area table); excluded from covered area"
+  ],
+  "wall_thickness_ft": 0.75,
+  "features": [],
+  "covered_area_sqft_printed": null,
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/10 marla/1-cb953ecd48.webp",
+    "crop": "10m_58x44_ground.png"
+  },
+  "floors_present": [
+    "ground"
+  ],
+  "calibration": {
+    "dims": [
+      "overall 58' (plot depth)",
+      "overall 44' (plot width)"
+    ],
+    "rooms": []
+  },
+  "plot_basis": "printed",
+  "overlay_check": {
+    "checked": true,
+    "result": "pass",
+    "note": "overlay opened at full size; every box on its room, no covered box in lawn or passage"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

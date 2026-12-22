@@ -1,0 +1,285 @@
+{
+  "plan_id": "5m_untitled11_ground",
+  "house_id": "h_5m_untitled11",
+  "floor": "ground",
+  "marla_label": "5 marla",
+  "floors_present": [
+    "ground",
+    "first"
+  ],
+  "source": {
+    "site": "civilengineerspk.com",
+    "file": "3 marla house/5 marla/Untitled-11.webp",
+    "crop": "5m_untitled11_ground.png"
+  },
+  "plot_px": [
+    40,
+    0,
+    745,
+    1270
+  ],
+  "road_side_in_image": "bottom",
+  "scale_px_per_ft": 28.4,
+  "scale_source": "printed_dimensions",
+  "scale_note": "No plot size printed. Scale fitted from BED 12'-6\" (352 px clear width) and LOUNGE/DINING 11'-0\" x 19'-9\" (315 x 570 px): 28.4 px/ft, same both ways. Plot works out to 24.8 x 44.7 ft. Bath, kitchen, porch and drawing labels are used as residuals.",
+  "scale_error_ft": 1.0,
+  "calibration": {
+    "dims": [
+      "BED 12'-6\" (width)",
+      "LOUNGE/DINING 11'-0\" x 19'-9\""
+    ],
+    "rooms": [
+      "bed_1",
+      "lounge"
+    ]
+  },
+  "wall_thickness_ft": 0.75,
+  "printed_size_basis": "clear",
+  "covered_area_sqft_printed": 951,
+  "rooms": [
+    {
+      "id": "bath_1",
+      "type": "bathroom",
+      "label_raw": "BATH",
+      "rects_px": [
+        [
+          45,
+          0,
+          275,
+          150
+        ]
+      ],
+      "size_printed": [
+        7.5,
+        5
+      ]
+    },
+    {
+      "id": "lawn_rear",
+      "type": "lawn",
+      "label_raw": "LAWN 5'-0\"",
+      "rects_px": [
+        [
+          275,
+          0,
+          745,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "bed_1",
+      "type": "bedroom",
+      "label_raw": "BED",
+      "rects_px": [
+        [
+          45,
+          150,
+          410,
+          460
+        ],
+        [
+          45,
+          460,
+          205,
+          510
+        ]
+      ],
+      "size_printed": [
+        12.5,
+        10.5
+      ]
+    },
+    {
+      "id": "lounge",
+      "type": "lounge_dining",
+      "label_raw": "LOUNGE/DINING",
+      "rects_px": [
+        [
+          410,
+          150,
+          740,
+          735
+        ]
+      ],
+      "size_printed": [
+        11,
+        19.75
+      ]
+    },
+    {
+      "id": "staircase",
+      "type": "staircase",
+      "label_raw": "UP",
+      "rects_px": [
+        [
+          205,
+          460,
+          410,
+          650
+        ]
+      ]
+    },
+    {
+      "id": "kitchen",
+      "type": "kitchen",
+      "label_raw": "KITCHEN",
+      "rects_px": [
+        [
+          45,
+          510,
+          205,
+          815
+        ],
+        [
+          205,
+          650,
+          285,
+          815
+        ]
+      ],
+      "size_printed": [
+        8,
+        10.13
+      ]
+    },
+    {
+      "id": "lobby",
+      "type": "lobby",
+      "label_raw": null,
+      "rects_px": [
+        [
+          285,
+          650,
+          410,
+          815
+        ]
+      ]
+    },
+    {
+      "id": "drawing",
+      "type": "drawing",
+      "label_raw": "DRAWING",
+      "rects_px": [
+        [
+          410,
+          735,
+          740,
+          1110
+        ]
+      ],
+      "size_printed": [
+        11,
+        13
+      ]
+    },
+    {
+      "id": "porch",
+      "type": "car_porch",
+      "label_raw": "PORCH",
+      "rects_px": [
+        [
+          45,
+          815,
+          410,
+          1270
+        ]
+      ],
+      "size_printed": [
+        12.5,
+        15.5
+      ],
+      "covered_fraction": "auto",
+      "covered_evidence": "decided by area-table fit (tested with and without the porch); 'unknown' if neither option is within 5 percent"
+    },
+    {
+      "id": "lawn_front",
+      "type": "lawn",
+      "label_raw": "LAWN 5'-0\"",
+      "rects_px": [
+        [
+          410,
+          1110,
+          745,
+          1270
+        ]
+      ]
+    }
+  ],
+  "features": [],
+  "openings": [
+    {
+      "a": "porch",
+      "b": "outside",
+      "kind": "gate"
+    },
+    {
+      "a": "lobby",
+      "b": "outside",
+      "kind": "main_door"
+    },
+    {
+      "a": "lobby",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "lobby",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lobby",
+      "b": "kitchen",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "porch",
+      "kind": "door"
+    },
+    {
+      "a": "drawing",
+      "b": "lounge",
+      "kind": "open"
+    },
+    {
+      "a": "lounge",
+      "b": "bed_1",
+      "kind": "door"
+    },
+    {
+      "a": "bed_1",
+      "b": "bath_1",
+      "kind": "door"
+    },
+    {
+      "a": "lounge",
+      "b": "staircase",
+      "kind": "stairs"
+    },
+    {
+      "a": "lounge",
+      "b": "lawn_rear",
+      "kind": "door"
+    },
+    {
+      "a": "porch",
+      "b": "lawn_front",
+      "kind": "open"
+    }
+  ],
+  "uncertain": [
+    "no printed plot size",
+    "diagonal walls around the stair, lobby and drawing room squared off",
+    "room boxes placed by eye from a 50-100 px grid; curved and diagonal walls squared off"
+  ],
+  "overlay_check": {
+    "checked": false,
+    "result": "not_checked",
+    "note": "seen only on the reduced overlay sheet"
+  },
+  "status": "verified",
+  "exclude_from_stats": false,
+  "status_note": "verified by owner from ground sheet review 2026-11-17"
+}

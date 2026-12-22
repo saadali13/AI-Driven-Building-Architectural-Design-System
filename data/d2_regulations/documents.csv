@@ -1,0 +1,35 @@
+doc_id,authority,document,year,in_force,source_file,pages,extraction,used_for,notes
+lda_bzr2019,LDA,LDA Building and Zoning Regulations 2019 (amended till 28-01-2020),2019,yes_latest_available,1685711737LDAAmendedBuildingRegulations2019.pdf,108,pdftotext,D2 clauses + rules table,"2021 draft not provided; check whether a newer notified version exists"
+dha_lhr_2026,DHA_LAHORE,DHA Lahore Construction & Development Regulations 2026,2026,yes_latest_available,20-Apr-2026-Byelaws-final.pdf,50,pdftotext,D2 clauses + rules table,
+dha_lhr_2014,DHA_LAHORE,DHA Lahore Construction & Development Regulations 2014 (updated),2014,superseded_by_2026,DHA-Construction-Regulaiton-2014-Updated-1.pdf,49,pdftotext,D2 clauses only (history),
+cda_bcr2020,CDA,ICT (Residential Sectors Zoning) Building Control Regulations 2020,2020,yes_as_amended_2023,1699885269_6eebb83a_3fa4_4e57_8f89_a1b13311c06f_.pdf,122,ocr_tesseract,D2 clauses,"Schedule-1 (setback/FAR table) is 'attached separately' and is NOT in this PDF"
+cda_bcr2020_amend2023,CDA,ICT Building Control Regulations 2020 - Amendments 2023 (S.R.O. 1074(I)/2023),2023,yes_latest_available,1700736985_7eabd8af_eb07_4aac_be0a_b6c25bb31421_.pdf,118,ocr_tesseract,D2 clauses + rules table,Schedule-1 not included
+cda_rszr1993,CDA,Islamabad Residential Sectors Zoning (Building Control) Regulation 1993,1993,superseded_by_2020,1699885249_b05cb0e0_abed_43cf_8916_685822960e8d_.pdf,26,ocr_tesseract,D2 clauses + reference rules (Schedule-A),reference only
+cda_ict_zoning1992,CDA,ICT (Zoning) Regulation 1992,1992,yes_as_amended,1699885130_b231f36d_c63f_49e7_a499_4e704ac86c36_.pdf,9,pdftotext,D2 clauses,zoning of ICT (land use)
+cda_ict_zoning2005,CDA,ICT (Zoning) Regulation 2005,2005,unknown,1699885128_c298b227_7e66_436b_9353_124dddac4adb_.pdf,10,pdftotext,D2 clauses,
+cda_modalities2020,CDA,Revised Modalities & Procedures 2020 - private housing schemes Zones 2/4/5,2020,superseded_by_2023,1699885141_fc11a501_f168_427c_b856_4fc42ea11e0e_.pdf,39,pdftotext,D2 clauses,scheme layout rules (not house design)
+cda_private_schemes2023,CDA,Regulation for Private Housing/Farm Housing/Apartment/Commercial Schemes Zones 2/4/5 2023,2023,yes_latest_available,1699885359_5d97b215_9a53_44b9_9d8d_d31e55ff0d4d_.pdf,68,ocr_tesseract,D2 clauses,scheme layout rules (not house design)
+cda_apartments2018,CDA,Uniform planning parameters for medium-rise apartments Zones II/IV/V,2018,unknown,1699885134_4caff12d_f570_4de8_9dfc_867bf29f48b3_.pdf,2,pdftotext,D2 clauses,
+cda_2011,CDA,Islamabad Fire Prevention and Life Safety Regulations 2010 (S.R.O. 70(I)/2011),2010,unknown,1699885173_3d1c5068_c73e_484a_af9d_92841c7ee74e_.pdf,6,ocr_tesseract,D3 fire clauses,
+-,CDA,ICT Municipal Bye Laws 1968 (one page),1968,-,1699885128_1bb39a57_44bf_4467_a7e5_10c93780f7eb_.pdf,1,-,not used,single page only
+-,CDA,Marriage halls/marquees bye-laws,-,-,1699885128_c7e7d946_2906_4bb8_9790_b8ad3cad77b6_.pdf,4,-,not used,not residential
+-,CDA,CDA area notification 1991 (boundaries),1991,-,1699885130_3a7fa4cd_5738_407b_ba02_158e21163770_.pdf,18,-,not used,not building rules
+-,CDA,Sanitation SOP 2008,2008,-,1699885138_19b21769_1549_45c2_99ec_5629f72c55a8_.pdf,26,-,not used,not building rules
+-,CDA,Speed breaker policy,-,-,1699885138_7ed1ec97_fafa_4d7e_8639_486fccfe37a7_.pdf,2,-,not used,
+-,CDA,ICT zoning amendment Dec 2014,2014,-,1699885141_f5c10b51_a7d5_49db_947a_c8bcbc37bcbe_.pdf,8,-,not used yet,scanned; zone boundaries
+-,CDA,CDA Employees Service Regulations Vol I/II,1992,-,1699885162/1699885164,389,-,not used,not building rules
+-,CDA,CDA laws compendium (1510 pages),-,-,1699885321_26bb7cbe_2f92_4e9f_9dbf_9a6e6defde10_.pdf,1510,-,not used,too broad; mostly duplicates
+-,CDA,Rooftop use for commercial buildings,-,-,1715242804_6d0aece1_b0e2_4c32_9d13_d4d0550a50d3_.pdf,1,-,not used,commercial
+-,CDA,Land sale/AGR rate revision notice 2025,2025,-,public-notice-2025-05-22.pdf,5,-,not used,land prices not building rules
+-,-,Solid waste act 2023 (scanned),2023,-,solid_waste_act_2023.pdf,18,-,not used,
+rda_bzr2007,RDA,RDA Building and Zoning Regulations 2007,2007,unknown_check_for_amendments,ilide.info-rda-building-regulations-pr_e3fbc7dd9db48c2212a05114a4a39fa7.pdf,83,pdftotext,D2 clauses + rules table,unofficial download; check RDA for later amendments
+dhair_2022_2023,DHA_ISB_RWP,DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023),2023,yes_latest_available,DHAbyelaws.pdf,112,pdftotext,D2 clauses + rules table,plot bands in sq yd
+bahria_bylaws,BAHRIA_RWP_ISB,Bahria Town Building Byelaws 2008-2009 (Rawalpindi/Islamabad),2008,unknown_unofficial,ilide.info-bahria-building-by-laws-pr_1a9be4a5522f07404de68e31ad87a6e3.pdf,48,pdftotext + page images,D2 clauses + rules table,old unofficial copy; setback table read from page image
+bcp_fire2016,PEC,Building Code of Pakistan - Fire Safety Provisions 2016,2016,yes,Building Code of Pakistan-Fire Safety Provisions-2016.pdf,244,pdftotext,D3 code clauses,
+bcp_seismic2007,PEC,Building Code of Pakistan - Seismic Provisions 2007,2007,yes,Pakistan Building Code 2007.pdf,303,pdftotext,D3 code clauses + seismic_zones.jsonl,
+-,CDA,ilide CDA by-laws download,-,-,ilide.info-cda-by-laws-pr_1f8259f8e635c7ec8a6e50ddbc95c97f.pdf,15,-,not used,ALL 15 PAGES BLANK (broken preview download)
+-,-,duplicate files,-,-,Building Code ... (1).pdf / ilide bharia-town (same as bahria-building),-,-,not used,exact duplicates
+cda_schedule1_primarc,CDA,CDA Schedule-1 residential zoning & building requirements (sectors),-,believed_current_secondary_copy,source_docs/cda_primarc/CDA-Bylaws-Schedule-1-Islamabad-scaled.jpg,1,image read by hand,rules table (secondary),redrawn by Primarc Studio; confirm with CDA
+cda_schedule2_primarc,CDA,CDA Schedule-2 minimum space standards,-,believed_current_secondary_copy,source_docs/cda_primarc/CDA-Bylaws-Schedule-2-Islamabad.jpg,1,image read by hand,rules table (secondary),
+cda_schedule5_primarc,CDA,CDA Schedule-5 private housing schemes/societies,-,believed_current_secondary_copy,source_docs/cda_primarc/CDA-Bylaws-Schedule-5-Islamabad.jpg,1,image read by hand,rules table (secondary),low resolution; one value illegible
+-,-,Bahria Town Lahore,-,-,-,-,-,out of scope,skipped by decision 17 Nov 2026

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Study Desk 1200×600mm | FYP Symbol Library | CC0 1.0 | author: Claude Sonnet 4.6 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="120mm" height="60mm" >
+<style>* { stroke: #000; fill: none; stroke-width: 0.5; }</style>
+<rect x="2" y="2" width="116" height="56" fill="#fafafa"/><rect x="30" y="8" width="60" height="30" fill="#e8e8e8"/><rect x="35" y="42" width="50" height="12" rx="2" fill="#f0f0f0"/>
+</svg>

@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d9_qa_pair",
+  "title": "D9 QA Pair",
+  "description": "One question-answer pair grounded in the FYP dataset, for RAG evaluation and fine-tuning.",
+  "type": "object",
+  "required": ["qa_id", "question", "answer", "language", "grounding_dataset", "grounding_ids", "answer_type", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "qa_id":    {"type": "string"},
+    "question": {"type": "string"},
+    "answer":   {"type": "string"},
+    "language": {"type": "string", "enum": ["en", "ur", "roman_ur"]},
+    "grounding_dataset": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Dataset IDs whose records directly support this answer"
+    },
+    "grounding_ids": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Specific record IDs (e.g. rule_id, std_id) that contain the answer"
+    },
+    "answer_type": {
+      "type": "string",
+      "enum": ["factual", "comparative", "procedural", "numerical", "boolean", "unavailable"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "needs_source", "derived"]
+    },
+    "notes": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+  }
+}

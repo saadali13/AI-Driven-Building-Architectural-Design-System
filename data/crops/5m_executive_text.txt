@@ -1,0 +1,11 @@
+source: 3 marla house/5 marla/5-Marla-Executive-P (1).webp
+--- text box 0 (percent [50, 80, 100, 96]) raw OCR ---
+SCHEDULE OF AREA (5 MARLA HOUSE) P-1
+GROUND FLOOR AREA = 746 SFT
+
+FIRST FLOOR AREA= 493 SFT
+
+TOTAL AREA = 1239 SFT
+
+--- text box 1 (percent [55, 0, 100, 7]) raw OCR ---
+5 Marla Executive

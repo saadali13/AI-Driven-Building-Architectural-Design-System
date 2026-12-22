@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "d2_regulation",
+  "title": "D2 Building Regulation Rule",
+  "description": "One building-regulation rule or limit from a Pakistani planning authority. Unknown values are null + status: needs_source. Only rules sourced from official documents are included; invented values are prohibited.",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "authority",
+    "category",
+    "parameter",
+    "marla_min",
+    "marla_max",
+    "value",
+    "unit",
+    "status",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rule_id": {
+      "type": "string",
+      "description": "Unique slug, e.g. 'lda_min_plot_area_5m'"
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "LDA",
+        "CDA",
+        "RDA",
+        "Punjab_Building_Dept",
+        "DHA",
+        "Bahria_Town",
+        "other"
+      ],
+      "description": "Issuing authority"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "plot_coverage",
+        "setback",
+        "height_limit",
+        "floor_area_ratio",
+        "min_plot_size",
+        "parking",
+        "road_width",
+        "open_space",
+        "other"
+      ]
+    },
+    "parameter": {
+      "type": "string",
+      "description": "Human-readable parameter name, e.g. 'Maximum ground floor coverage (%)'"
+    },
+    "marla_min": {
+      "oneOf": [{"type": "number"}, {"type": "null"}],
+      "description": "Lower bound of plot size range (marla) this rule applies to; null means no lower bound"
+    },
+    "marla_max": {
+      "oneOf": [{"type": "number"}, {"type": "null"}],
+      "description": "Upper bound of plot size range (marla) this rule applies to; null means no upper bound"
+    },
+    "value": {
+      "oneOf": [{"type": "number"}, {"type": "string"}, {"type": "null"}],
+      "description": "The regulation value. null when status is needs_source."
+    },
+    "unit": {
+      "oneOf": [{"type": "string"}, {"type": "null"}],
+      "description": "Unit for value: '%', 'ft', 'marla', 'sqft', 'floors', 'ft_width', 'cars', or null"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Verbatim clause or clarification from the source document"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "needs_source",
+        "needs_documents_from_user",
+        "needs_engineer_review"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": ["document", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "document": {"type": "string", "description": "Document or bylaw name"},
+        "year": {"oneOf": [{"type": "integer"}, {"type": "null"}]},
+        "section": {"oneOf": [{"type": "string"}, {"type": "null"}]},
+        "url": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    }
+  }
+}
