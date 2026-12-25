@@ -234,7 +234,7 @@ class ApiService {
 
   async interviewBrief(payload: {
     prompt: string;
-    history?: Array<{ role: string; text: string }>;
+    history?: Array<{ role: string; text: string; topic?: string }>;
     message?: string;
     skipped?: string[];
     answers?: Record<string, string>;
