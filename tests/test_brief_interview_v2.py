@@ -55,16 +55,41 @@ def test_interview_all_at_once_completes_immediately():
 
 
 def test_interview_skip_run_counts_progress_to_6_of_6():
-    res = conduct_architect_interview(
+    res1 = conduct_architect_interview(
         prompt="",
         history=[],
         message="5 marla 25x45",
         skipped=["location_2", "storeys_3", "rooms_4", "parking_and_outdoor_5", "style_6"],
         llm_call_fn=None,
     )
-    assert res["interview_complete"] is True
-    assert res["progress"] == {"current": 6, "total": 6}
-    assert "thanks, i have everything i need" in res["architect_reply"].lower()
+    # Authority is required: skipping once asks location once more and does not assume LDA
+    assert res1["topic"] == "location"
+    assert res1["interview_complete"] is False
+    assert res1["requirements_fields"]["authority"] is None
+
+    res2 = conduct_architect_interview(
+        prompt="",
+        history=res1["history"],
+        message="Skip - use the usual choice.",
+        skipped=["location_2", "storeys_3", "rooms_4", "parking_and_outdoor_5", "style_6"],
+        llm_call_fn=None,
+    )
+    assert res2["topic"] == "location"
+    assert res2["interview_complete"] is False
+    assert res2["requirements_fields"]["authority"] is None
+
+    res3 = conduct_architect_interview(
+        prompt="",
+        history=res2["history"],
+        message="Skip - use the usual choice.",
+        skipped=["location_2", "storeys_3", "rooms_4", "parking_and_outdoor_5", "style_6"],
+        llm_call_fn=None,
+    )
+    assert res3["interview_complete"] is True
+    assert res3["authority_needs_confirm"] is True
+    assert res3["requirements_fields"]["authority"] is None
+    assert res3["progress"] == {"current": 6, "total": 6}
+    assert "thanks, i have everything i need" in res3["architect_reply"].lower()
 
 
 def test_interview_llm_loop_guard_overrides_after_2_asks():

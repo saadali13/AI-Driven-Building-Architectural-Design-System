@@ -238,6 +238,7 @@ class ApiService {
     message?: string;
     skipped?: string[];
     answers?: Record<string, string>;
+    round_num?: number;
   }): Promise<any> {
     return this.postScript('/api/brief/interview', payload);
   }

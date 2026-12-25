@@ -3621,7 +3621,7 @@ def _call_interview_llm_json(interview_prompt: str, api_key: Optional[str] = Non
 
 def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipped: Optional[List[str]] = None,
                     history: Optional[List[Dict[str, str]]] = None, message: Optional[str] = None,
-                    api_key: Optional[str] = None, **kwargs) -> Dict[str, Any]:
+                    api_key: Optional[str] = None, round_num: int = 1, **kwargs) -> Dict[str, Any]:
     """Text-based AI Civil Architect interview turn: conducts a conversational interview using Gemini LLM."""
     from generation.brief_interview import conduct_architect_interview
     res = conduct_architect_interview(
@@ -3630,6 +3630,7 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
         answers=answers if isinstance(answers, dict) else None,
         skipped=skipped if isinstance(skipped, list) else None,
         message=message,
+        round_num=int(round_num or 1),
         llm_call_fn=lambda p: _call_interview_llm_json(p, api_key=api_key),
     )
     res["success"] = True

@@ -2850,6 +2850,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                     history=payload.get("history") if isinstance(payload.get("history"), list) else None,
                     message=str(payload.get("message", "")) if payload.get("message") is not None else None,
                     api_key=payload.get("api_key") or payload.get("gemini_api_key"),
+                    round_num=int(payload.get("round_num") or 1),
                 ))
             except Exception as e_int:
                 import traceback

@@ -85,6 +85,11 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
   const [understood, setUnderstood] = useState('');
   const [parsedSummary, setParsedSummary] = useState<ParsedSummary | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number }>(DEFAULT_PROGRESS);
+  const [roundNum, setRoundNum] = useState<number>(1);
+  const [maxRounds, setMaxRounds] = useState<number>(3);
+  const [authorityNeedsConfirm, setAuthorityNeedsConfirm] = useState<boolean>(false);
+  const [notesForArchitect, setNotesForArchitect] = useState<Record<string, string>>({});
+  const [editablePrompt, setEditablePrompt] = useState<string>('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<InterviewSnapshot[]>([]);
   const [loading, setLoading] = useState(false);
@@ -96,7 +101,8 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
     skippedIds: string[],
     currentHistory: HistoryEntry[],
     currentAnswers: Record<string, string>,
-    latestMessage?: string
+    latestMessage?: string,
+    nextRound: number = roundNum
   ) => {
     setLoading(true);
     setError(null);
@@ -107,9 +113,21 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
         history: currentHistory,
         answers: currentAnswers,
         message: latestMessage,
+        round_num: nextRound,
       });
       if (typeof res.compiled_brief === 'string' && res.compiled_brief.trim()) {
         setCompiledPrompt(res.compiled_brief);
+      }
+      if (typeof res.final_prompt === 'string' && res.final_prompt.trim()) {
+        setEditablePrompt(res.final_prompt);
+      } else if (typeof res.compiled_brief === 'string' && res.compiled_brief.trim()) {
+        setEditablePrompt(res.compiled_brief);
+      }
+      if (typeof res.max_rounds === 'number' && res.max_rounds > 0) {
+        setMaxRounds(res.max_rounds);
+      }
+      if (res.notes_for_architect && typeof res.notes_for_architect === 'object') {
+        setNotesForArchitect(res.notes_for_architect);
       }
       if (Array.isArray(res.history)) {
         setHistory(res.history);
@@ -117,6 +135,7 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
       setQuestions(Array.isArray(res.questions) ? res.questions : []);
       setOptionalQuestions(Array.isArray(res.optional_questions) ? res.optional_questions : []);
       setAssumedDefaults(Array.isArray(res.assumed_defaults) ? res.assumed_defaults : []);
+      setAuthorityNeedsConfirm(Boolean(res.authority_needs_confirm));
       setReady(Boolean(res.ready));
       setInterviewComplete(Boolean(res.interview_complete));
       setValidationError(res.validation_error || null);
@@ -196,6 +215,11 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
     setUnderstood('');
     setParsedSummary(null);
     setProgress(DEFAULT_PROGRESS);
+    setRoundNum(1);
+    setMaxRounds(3);
+    setAuthorityNeedsConfirm(false);
+    setNotesForArchitect({});
+    setEditablePrompt('');
     setValidationError(null);
     setUndoStack([]);
     setError(null);
@@ -218,6 +242,11 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
     setUnderstood('');
     setParsedSummary(null);
     setProgress(DEFAULT_PROGRESS);
+    setRoundNum(1);
+    setMaxRounds(3);
+    setAuthorityNeedsConfirm(false);
+    setNotesForArchitect({});
+    setEditablePrompt('');
     setValidationError(null);
     setUndoStack([]);
     setError(null);
@@ -426,14 +455,29 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
             </form>
 
             {!currentQ.required && (
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => skipQuestion(currentQ)}
-                className="text-xs text-[#7A8B91] hover:text-[#ECE7DD] underline cursor-pointer"
-              >
-                Skip - use the usual choice
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => skipQuestion(currentQ)}
+                  className="text-xs text-[#7A8B91] hover:text-[#ECE7DD] underline cursor-pointer"
+                >
+                  Skip - use the usual choice
+                </button>
+                {ready && (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      setInterviewComplete(true);
+                      setEditablePrompt((p) => p || compiledPrompt);
+                    }}
+                    className="text-xs text-[#C6F35E] hover:underline cursor-pointer"
+                  >
+                    Finish now
+                  </button>
+                )}
+              </div>
             )}
           </div>
         ) : ready ? (
@@ -468,9 +512,30 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
                 </div>
               )}
 
-              <div className="p-3 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[#ECE7DD] leading-relaxed">
-                {compiledPrompt || 'No prompt details yet.'}
-              </div>
+              <textarea
+                rows={4}
+                value={editablePrompt || compiledPrompt}
+                onChange={(e) => setEditablePrompt(e.target.value)}
+                aria-label="Final design prompt"
+                className="w-full p-3 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[#ECE7DD] leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+              />
+
+              {Object.keys(notesForArchitect).length > 0 && (
+                <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[#7A8B91] space-y-1">
+                  <p className="font-semibold text-[#ECE7DD]">Notes for the architect (not used by the generator):</p>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    {Object.entries(notesForArchitect).map(([k, v]) => (
+                      <li key={k}>{k.replace(/_/g, ' ')}: {v}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {authorityNeedsConfirm && (
+                <div className="p-2.5 rounded-[6px] bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-200">
+                  <strong>Authority not set:</strong> please confirm your city or society (e.g. LDA, CDA, DHA, RDA, Bahria Town) before generating.
+                </div>
+              )}
 
               {assumedDefaults.length > 0 && (
                 <div className="p-2.5 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
@@ -486,7 +551,25 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
 
             {optionalQuestions.length > 0 && (
               <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
-                <p className="text-xs font-bold text-[#ECE7DD]">Optional extra details (skip anything you don&apos;t need)</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-[#ECE7DD]">
+                    Optional details (Round {roundNum} of {maxRounds} — skip anything you don&apos;t need)
+                  </p>
+                  {roundNum < maxRounds && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        const next = roundNum + 1;
+                        setRoundNum(next);
+                        void callInterview(seedText.trim(), answeredIds, history, structuredAnswers, undefined, next);
+                      }}
+                      className="text-[11px] text-[#C6F35E] hover:underline cursor-pointer"
+                    >
+                      More optional details →
+                    </button>
+                  )}
+                </div>
                 <div className="space-y-2">
                   {optionalQuestions.slice(0, 5).map((oq) => (
                     <div key={oq.id} className="p-3 rounded-[8px] bg-[#0E1113] border border-[var(--border)] space-y-2">
@@ -537,7 +620,7 @@ export const InterviewMethod: React.FC<InterviewMethodProps> = ({
                 variant="accent"
                 loading={busy}
                 disabled={!ready}
-                onClick={() => onComplete(compiledPrompt)}
+                onClick={() => onComplete((editablePrompt || compiledPrompt).trim())}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
                 Prepare Design Prompt

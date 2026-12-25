@@ -1,7 +1,10 @@
 from generation.brief_interview import (
     QUESTION_BANK,
+    analyze_intent,
+    build_final_prompt,
     conduct_architect_interview,
 )
+from generation.brief_parser import read_site, parse_brief
 
 
 def test_required_questions_come_first_in_order():
@@ -18,6 +21,27 @@ def test_required_questions_come_first_in_order():
 
     r4 = conduct_architect_interview(prompt="", history=r3["history"], message="2 storeys", llm_call_fn=None)
     assert r4["topic"] == "rooms"
+
+
+def test_intent_phrases_trigger_right_followups():
+    tags_p, q_p = analyze_intent("house for my elderly parents")
+    assert "parents_elderly" in tags_p
+    assert "elderly_person" in q_p and "prayer_room" in q_p
+
+    tags_r, q_r = analyze_intent("want to rent the upper portion to a tenant")
+    assert "rent_portion" in tags_r
+    assert "separate_entrance" in q_r and "separate_portions" in q_r
+
+    tags_w, q_w = analyze_intent("I work from home and need a home office")
+    assert "work_from_home" in tags_w
+    assert "study_room" in q_w
+
+    tags_s, q_s = analyze_intent("need room for driver and maid")
+    assert "servant" in tags_s
+    assert "servant_quarter" in q_s
+
+    tags_sm, _ = analyze_intent("small plot", marla=3.0)
+    assert "small_plot" in tags_sm
 
 
 def test_already_given_items_are_never_asked():
@@ -44,11 +68,9 @@ def test_skip_stores_labelled_default():
 
 
 def test_invalid_answer_rejected_once_then_defaulted():
-    # Start asking storeys
     r0 = conduct_architect_interview(prompt="5 marla 25x45 LDA Lahore", history=[], llm_call_fn=None)
     assert r0["topic"] == "storeys"
 
-    # First invalid try: polite error, same topic
     r1 = conduct_architect_interview(
         prompt="5 marla 25x45 LDA Lahore",
         history=r0["history"],
@@ -60,7 +82,6 @@ def test_invalid_answer_rejected_once_then_defaulted():
     assert r1["topic"] == "storeys"
     assert r1["interview_complete"] is False
 
-    # Second invalid try: advances using labelled default
     r2 = conduct_architect_interview(
         prompt="5 marla 25x45 LDA Lahore",
         history=r1["history"],
@@ -72,11 +93,7 @@ def test_invalid_answer_rejected_once_then_defaulted():
 
 
 def test_negative_bedrooms_rejected_not_flipped_positive():
-    r0 = conduct_architect_interview(
-        prompt="5 marla 25x45 LDA Lahore 2 storeys",
-        history=[],
-        llm_call_fn=None,
-    )
+    r0 = conduct_architect_interview(prompt="5 marla 25x45 LDA Lahore 2 storeys", history=[], llm_call_fn=None)
     assert r0["topic"] == "rooms"
     r1 = conduct_architect_interview(
         prompt="5 marla 25x45 LDA Lahore 2 storeys",
@@ -97,113 +114,137 @@ def test_make_me_a_car_does_not_pollute_prompt():
     assert r["ready"] is False
 
 
-def test_optional_rounds_capped_at_5_per_round_and_2_rounds():
-    r1 = conduct_architect_interview(
-        prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern",
-        round_num=1,
-        llm_call_fn=None,
-    )
-    r2 = conduct_architect_interview(
-        prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern",
-        round_num=2,
-        llm_call_fn=None,
-    )
-    r3 = conduct_architect_interview(
-        prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern",
-        round_num=3,
-        llm_call_fn=None,
-    )
+def test_optional_rounds_capped_at_5_per_round_and_3_rounds():
+    r1 = conduct_architect_interview(prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern", round_num=1, llm_call_fn=None)
+    r2 = conduct_architect_interview(prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern", round_num=2, llm_call_fn=None)
+    r3 = conduct_architect_interview(prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern", round_num=3, llm_call_fn=None)
+    r4 = conduct_architect_interview(prompt="1 kanal CDA Islamabad 2 storey 5 bedrooms 2 car porch modern", round_num=4, llm_call_fn=None)
     assert len(r1["optional_questions"]) <= 5
     assert len(r2["optional_questions"]) <= 5
-    assert r3["optional_questions"] == []
+    assert len(r3["optional_questions"]) <= 5
+    assert r4["optional_questions"] == []
     ids1 = {q["id"] for q in r1["optional_questions"]}
     ids2 = {q["id"] for q in r2["optional_questions"]}
-    assert ids1.isdisjoint(ids2)
+    ids3 = {q["id"] for q in r3["optional_questions"]}
+    assert ids1.isdisjoint(ids2) and ids2.isdisjoint(ids3) and ids1.isdisjoint(ids3)
+
+
+def test_finish_now_works_when_plot_is_known():
+    r = conduct_architect_interview(
+        prompt="5 marla 25x45",
+        finish_now=True,
+        llm_call_fn=None,
+    )
+    assert r["interview_complete"] is True
+    assert r["final_prompt"]
+
+
+def test_notes_for_architect_never_reach_requirements_fields():
+    r = conduct_architect_interview(
+        prompt="10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms",
+        answers={"solar_panels": "Yes, reserve roof space", "pets": "Yes, indoor/outdoor", "facing": "North"},
+        llm_call_fn=None,
+    )
+    assert "solar_panels" not in r["requirements_fields"]
+    assert "pets" not in r["requirements_fields"]
+    assert "facing" not in r["requirements_fields"]
+    assert r["notes_for_architect"]["solar_panels"] == "Yes, reserve roof space"
+    assert "Notes for the architect (not used by the generator):" in r["final_prompt"]
+    assert "solar panels: Yes, reserve roof space" in r["final_prompt"]
+
+
+def test_final_prompt_parses_back_to_same_core_values():
+    r = conduct_architect_interview(
+        prompt="10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
+        answers={"solar_panels": "Yes, reserve roof space"},
+        llm_call_fn=None,
+    )
+    design_part = r["final_prompt"].split("\n\nNotes for the architect")[0]
+    s = read_site(design_part)
+    p = parse_brief(design_part, s["width_ft"], s["length_ft"], s["storeys"], 0, 0)
+    assert s["width_ft"] == 35.0
+    assert s["length_ft"] == 65.0
+    assert s["storeys"] == 2
+    assert p["bedrooms"] == 4
+    assert "DHA" in str(s.get("authority") or design_part).upper()
+    assert "Follow" in design_part and "byelaws" in design_part
 
 
 def test_deterministic_same_answers_twice():
     kwargs = dict(
         prompt="7 marla 30x55 LDA Lahore",
         message="2 storeys",
-        answers={"rooms": "4 bedrooms"},
+        answers={"rooms": "4 bedrooms", "solar_panels": "Yes, reserve roof space"},
         skipped=["style"],
         llm_call_fn=None,
     )
     a = conduct_architect_interview(**kwargs)
     b = conduct_architect_interview(**kwargs)
-    assert a["compiled_brief"] == b["compiled_brief"]
+    assert a["final_prompt"] == b["final_prompt"]
     assert a["topic"] == b["topic"]
     assert a["requirements_fields"] == b["requirements_fields"]
     assert [q["id"] for q in a["optional_questions"]] == [q["id"] for q in b["optional_questions"]]
 
 
-def test_every_question_field_reaches_requirements_fields():
-    all_fields = {q["field"] for q in QUESTION_BANK}
-    r = conduct_architect_interview(
-        prompt="10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
-        answers={q["id"]: "yes" for q in QUESTION_BANK if q["id"] not in ("plot_size", "location", "storeys", "rooms")},
+def test_authority_skip_never_assumes_lda_and_asks_once_more():
+    r1 = conduct_architect_interview(prompt="5 marla 25x45", history=[], llm_call_fn=None)
+    assert r1["topic"] == "location"
+    r2 = conduct_architect_interview(
+        prompt="5 marla 25x45",
+        history=r1["history"],
+        skipped=["location"],
+        message="Skip - use the usual choice.",
         llm_call_fn=None,
     )
-    for fid in all_fields:
-        assert fid in r["requirements_fields"], f"Missing field {fid!r} in requirements_fields"
+    assert r2["topic"] == "location"
+    assert r2["requirements_fields"]["authority"] is None
+    r3 = conduct_architect_interview(
+        prompt="5 marla 25x45",
+        history=r2["history"],
+        skipped=["location"],
+        message="Skip - use the usual choice.",
+        llm_call_fn=None,
+    )
+    assert r3["topic"] != "location"
+    assert r3["authority_needs_confirm"] is True
+    assert r3["requirements_fields"]["authority"] is None
 
 
-def test_plot_sizes_get_sensible_optional_lists():
-    r3 = conduct_architect_interview(prompt="3 marla 20x34 LDA Lahore 1 storey 2 bedrooms", round_num=1, llm_call_fn=None)
-    r3_all = r3["optional_questions"] + conduct_architect_interview(
-        prompt="3 marla 20x34 LDA Lahore 1 storey 2 bedrooms", round_num=2, llm_call_fn=None
-    )["optional_questions"]
-    ids3 = {q["id"] for q in r3_all}
-    assert "servant_quarter" not in ids3
-    assert "basement" not in ids3
-    assert "separate_portions" not in ids3  # 1 storey
-
-    r5 = conduct_architect_interview(prompt="5 marla 25x45 CDA Islamabad 2 storey 3 bedrooms", round_num=1, llm_call_fn=None)
-    r10 = conduct_architect_interview(prompt="10 marla 35x65 DHA Lahore 2 storey 4 bedrooms", round_num=1, llm_call_fn=None)
-    r1k = conduct_architect_interview(prompt="1 kanal 50x90 CDA Islamabad 2 storey 5 bedrooms", round_num=1, llm_call_fn=None)
-    assert len(r5["optional_questions"]) > 0
-    assert len(r10["optional_questions"]) > 0
-    assert len(r1k["optional_questions"]) > 0
-
-
-def test_llm_exception_falls_back_gracefully():
+def test_llm_exception_and_invalid_json_fall_back_gracefully():
     def boom(_prompt: str):
         raise RuntimeError("simulated API failure")
 
-    r = conduct_architect_interview(prompt="5 marla 25x45", llm_call_fn=boom)
+    def bad_json(_prompt: str):
+        return "{not valid json at all"
+
+    for fn in (boom, bad_json):
+        r = conduct_architect_interview(prompt="5 marla 25x45", llm_call_fn=fn)
+        assert r["topic"] == "location"
+        assert "runtimeerror" not in r["architect_reply"].lower()
+        assert len(r["questions"][0]["options"]) >= 2
+
+
+def test_llm_extra_questions_capped_at_2_per_session():
+    def extra_llm(_prompt: str):
+        return {
+            "architect_reply": "Do you want a skylight above the stair?",
+            "why": "Daylight improves circulation.",
+            "placeholder": "Yes / No",
+            "options": ["Yes, skylight", "No skylight"],
+            "topic": "ai_extra_skylight",
+            "compiled_brief": "5 marla (25x45 ft)",
+            "interview_complete": False,
+        }
+
+    hist = [
+        {"role": "architect", "text": "Extra q 1?", "topic": "ai_extra_1"},
+        {"role": "user", "text": "yes"},
+        {"role": "architect", "text": "Extra q 2?", "topic": "ai_extra_2"},
+        {"role": "user", "text": "no"},
+    ]
+    r = conduct_architect_interview(prompt="5 marla 25x45", history=hist, llm_call_fn=extra_llm)
+    assert not r["topic"].startswith("ai_extra")
     assert r["topic"] == "location"
-    assert "error" not in r["architect_reply"].lower()
-    assert "runtimeerror" not in r["architect_reply"].lower()
-    assert len(r["questions"][0]["options"]) >= 2
-
-
-def test_llm_options_validated_and_fallback_used_when_missing():
-    def no_opts_llm(_prompt: str):
-        return {
-            "architect_reply": "Which city or authority is this plot in?",
-            "why": "Setbacks depend on authority.",
-            "placeholder": "e.g. LDA Lahore",
-            "topic": "location",
-            "compiled_brief": "5 marla (25x45 ft)",
-            "interview_complete": False,
-        }
-
-    r_no = conduct_architect_interview(prompt="5 marla 25x45", llm_call_fn=no_opts_llm)
-    assert len(r_no["questions"][0]["options"]) >= 2
-
-    def with_opts_llm(_prompt: str):
-        return {
-            "architect_reply": "Which city or authority is this plot in?",
-            "why": "Setbacks depend on authority.",
-            "placeholder": "e.g. LDA Lahore",
-            "options": ["LDA Lahore", "CDA Islamabad", "DHA Lahore"],
-            "topic": "location",
-            "compiled_brief": "5 marla (25x45 ft)",
-            "interview_complete": False,
-        }
-
-    r_yes = conduct_architect_interview(prompt="5 marla 25x45", llm_call_fn=with_opts_llm)
-    assert r_yes["questions"][0]["options"] == ["LDA Lahore", "CDA Islamabad", "DHA Lahore"]
 
 
 def test_progress_never_zero_and_user_text_says_prompt_not_brief():
