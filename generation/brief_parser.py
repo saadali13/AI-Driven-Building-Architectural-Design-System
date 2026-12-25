@@ -333,8 +333,8 @@ def parse_brief(prompt: str, plot_w: float = 0, plot_l: float = 0, floors: int =
         req["powder_bath"] = False          # "drawing room with powder bath" = the drawing room's own bath
     req["dirty_kitchen"] = _has(t, r"dirty\s+(mess\s+)?kitchen", r"wet\s+kitchen", r"back\s+kitchen",
                                 r"scullery", r"mess\s+kitchen", r"kitchen[^.]{0,20}\bdirty\b",
-                                r"kitchen\s*\+\s*dirty")
-    req["second_kitchen"] = _has(t, r"double\s+kitchens?", r"\b(two|2)\s+kitchens", r"second\s+kitchen",
+                                r"double\s+kitchens?", r"kitchen\s*\+\s*dirty")
+    req["second_kitchen"] = _has(t, r"\b(two|2)\s+kitchens", r"second\s+kitchen",
                                  r"kitchen\s+on\s+each\s+floor")
 
     # Roof: terrace, garden (Roman Urdu "chhat pe garden" -> "roof pe garden")

@@ -144,10 +144,10 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        placeholder="e.g. 1-car porch and small lawn, or no car porch"),
     _q("separate_portions", 2, "intent",
        "Should the upper floor be a separate rentable portion or one family home?",
-       "Separate portions need an independent stair lobby and second kitchen on the upper floor.",
+       "Recorded as an architect note (the generator does not yet add a second kitchen from 'two kitchens').",
        ["One family home", "Rentable upper portion", "Joint family (two kitchens)"],
-       "second_kitchen", "affects_design", depends_on="storeys>=2",
-       default="one family home", default_label="Single family home (usual default)"),
+       "second_kitchen", "architect_note", depends_on="storeys>=2",
+       default="one family home", default_label="Single family home (architect note)"),
     _q("separate_entrance", 2, "intent",
        "Do you need a separate entrance for the upper floor?",
        "A separate gate or exterior stair keeps ground and upper floors private.",
@@ -197,8 +197,17 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        "stair_location", "affects_design", depends_on="storeys>=2",
        default="no preference", default_label="Architect's choice (usual default)"),
 
+    _q("roof_use", 2, "intent",
+       "How do you plan to use the roof?",
+       "Changes rooftop terrace and room allocation (water tank only vs open terrace).",
+       ["Open terrace", "Covered room + terrace", "Water tank only, no terrace"],
+       "roof_terrace", "affects_design", default="open terrace",
+       default_label="Open roof terrace (usual default)"),
     # Stage 3 — Architect questions A–G (explicitly marked architect_note unless generator uses it)
     # A. Site
+    _q("authority_phase_block", 3, "site", "Which phase, sector, or block is the plot in (if applicable)?",
+       "Recorded as an architect note for society-specific sub-bylaws.",
+       ["Phase 1–5", "Phase 6+", "Sector/Block specified in note", "Not applicable"], "authority_phase_block", "architect_note"),
     _q("road_width", 3, "site", "How wide is the street in front of your plot?",
        "Recorded as an architect note for setbacks, turning radius, and gate planning.",
        ["Under 30 ft", "30 to 40 ft", "40 to 60 ft", "Over 60 ft"], "road_width", "architect_note"),
@@ -248,6 +257,12 @@ QUESTION_BANK: List[Dict[str, Any]] = [
     _q("double_height_lounge", 3, "rooms_detail", "Would you like a double-height TV lounge or lobby?",
        "Recorded as an architect note (not modeled in the 2D solver yet).",
        ["No double-height space", "Yes, double-height lobby/lounge"], "double_height_lounge", "architect_note"),
+    _q("dressing_room", 3, "rooms_detail", "Would you like a dressing room attached to the master bedroom?",
+       "Recorded as an architect note (no difference vs base on 10 marla solve).",
+       ["Yes, dressing room", "No dressing room"], "dressing_room", "architect_note"),
+    _q("basement", 3, "rooms_detail", "Do you want a basement?",
+       "Recorded as an architect note (the 2D generator does not draw basements yet).",
+       ["No basement", "Full basement", "Partial basement"], "basement", "architect_note"),
     _q("balcony", 3, "rooms_detail", "Do you want front or rear balconies on the upper floor?",
        "Recorded as an architect note for railing and door detailing.",
        ["Front balcony", "Front + rear balconies", "No balconies"], "balcony", "architect_note", depends_on="storeys>=2"),
@@ -697,66 +712,115 @@ def build_final_prompt(
     notes: Optional[Dict[str, str]] = None,
     assumed_defaults: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
-    """Deterministic template (no AI) compiling generator inputs and separate architect notes."""
-    parts: List[str] = []
+    """Deterministic professional prose template (no AI) separating design inputs from architect notes."""
+    ans = answers or {}
+    sentences: List[str] = []
+
+    # (1) Opening sentence: floors, plot size/dims, position, authority
+    open_bits: List[str] = []
     storeys_raw = requirements.get("storeys")
+    n_floors = 0
     if storeys_raw is not None:
         m_st = re.search(r"\d+", str(storeys_raw))
         if m_st:
-            n_st = int(m_st.group(0))
-            parts.append(f"{n_st}-storey house" if n_st > 1 else "Single-storey house")
-        elif str(storeys_raw).strip():
-            parts.append(f"{storeys_raw} house")
+            n_floors = int(m_st.group(0))
+    if n_floors == 1:
+        open_bits.append("Design a single-storey residential house")
+    elif n_floors > 1:
+        open_bits.append(f"Design a {n_floors}-storey residential house")
+    else:
+        open_bits.append("Design a residential house")
+
     plot_size = requirements.get("plot_size")
     if plot_size:
-        parts.append(f"on a {plot_size} ft plot")
-    if answers and answers.get("corner_plot"):
-        parts.append(f"({answers['corner_plot']})")
+        open_bits.append(f"on a {plot_size} ft plot")
+    if ans.get("corner_plot"):
+        open_bits.append(f"({ans['corner_plot']})")
     authority = requirements.get("authority")
     if authority:
-        parts.append(f"in {authority}")
-    if requirements.get("bedrooms"):
-        parts.append(f"with {requirements['bedrooms']} bedrooms")
-    if answers and answers.get("kitchen_type"):
-        parts.append(f"kitchen: {answers['kitchen_type']}")
-    for qid, label in (
-        ("drawing_dining", "living"),
-        ("separate_portions", "portions"),
-        ("separate_entrance", "entrance"),
-        ("servant_quarter", "servant quarter"),
-        ("study_room", "study"),
-        ("prayer_room", "prayer room"),
-        ("laundry_store", "laundry/store"),
-        ("stair_position", "staircase"),
-    ):
-        if answers and answers.get(qid):
-            parts.append(f"{label}: {answers[qid]}")
+        open_bits.append(f"in {authority}")
+    sentences.append(" ".join(open_bits) + ".")
+
+    # (2) Floor sentences: Ground floor, First floor, Second floor
+    def _clean_opt(val: str) -> str:
+        return re.sub(r"^yes,\s*", "", str(val or "").strip(), flags=re.IGNORECASE)
+
+    beds_raw = requirements.get("bedrooms")
+    beds = 0
+    if isinstance(beds_raw, int) and not isinstance(beds_raw, bool):
+        beds = beds_raw
+    elif beds_raw is not None:
+        m_bd = re.search(r"\d+", str(beds_raw))
+        if m_bd:
+            beds = int(m_bd.group(0))
+    gf_items: List[str] = []
+    ff_items: List[str] = []
+    if ans.get("kitchen_type"):
+        gf_items.append(_clean_opt(ans["kitchen_type"]))
+    if ans.get("drawing_dining"):
+        gf_items.append(_clean_opt(ans["drawing_dining"]))
+    if ans.get("laundry_store"):
+        gf_items.append(_clean_opt(ans["laundry_store"]))
+    if beds:
+        if n_floors <= 1:
+            gf_items.append(f"{beds} bedrooms")
+        else:
+            gf_beds = max(1, beds // n_floors)
+            ff_beds = max(0, beds - gf_beds)
+            gf_items.append(f"{gf_beds} bedroom" + ("s" if gf_beds != 1 else ""))
+            if ff_beds:
+                ff_items.append(f"{ff_beds} bedroom" + ("s" if ff_beds != 1 else ""))
+    if ans.get("study_room") and "no " not in ans["study_room"].lower():
+        (ff_items if n_floors >= 2 else gf_items).append(_clean_opt(ans["study_room"]))
+    if ans.get("prayer_room") and "no " not in ans["prayer_room"].lower():
+        gf_items.append(_clean_opt(ans["prayer_room"]))
+    if ans.get("servant_quarter") and "no " not in ans["servant_quarter"].lower():
+        gf_items.append(_clean_opt(ans["servant_quarter"]))
+    if ans.get("separate_entrance") and "yes" in ans["separate_entrance"].lower():
+        ff_items.append("separate upper-floor entrance")
+
+    if gf_items:
+        sentences.append(f"Ground floor: include {', '.join(gf_items)}.")
+    if n_floors >= 2 and ff_items:
+        sentences.append(f"First floor: include {', '.join(ff_items)}.")
+    if n_floors >= 3:
+        sentences.append("Second floor: allocate remaining bedrooms or flexible family lounge space.")
+
+    # (3) Parking, stairs, and roof sentence
+    psr: List[str] = []
     cars = requirements.get("cars_stated")
     if isinstance(cars, int) and not isinstance(cars, bool) and cars > 0:
-        parts.append(f"parking: {cars}-car porch")
+        psr.append(f"a {cars}-car porch")
     elif cars is True:
-        parts.append("with car porch")
-    elif isinstance(cars, str) and cars.strip():
-        parts.append(f"parking: {cars.strip()}")
+        psr.append("a car porch")
+    if ans.get("stair_position"):
+        psr.append(f"staircase placement set to {ans['stair_position'].lower()}")
+    if ans.get("roof_use"):
+        psr.append(f"roof configured as {ans['roof_use'].lower()}")
+    if psr:
+        sentences.append(f"Provide {', '.join(psr)}.")
+
+    # (4) Style and finishing sentence
+    sf: List[str] = []
     if requirements.get("style"):
-        parts.append(f"style: {requirements['style']}")
-    if answers and answers.get("finishing_tier"):
-        parts.append(f"finishing: {answers['finishing_tier']}")
+        sf.append(f"a {requirements['style']} elevation")
+    if ans.get("finishing_tier"):
+        sf.append(f"{ans['finishing_tier']} finishing")
+    if sf:
+        sentences.append(f"Use {' with '.join(sf)}.")
 
-    for d in assumed_defaults or []:
-        if d.get("id") != "location" and d.get("label"):
-            parts.append(f"(usual choice: {d['label']})")
+    defaults_txt = [d["label"] for d in (assumed_defaults or []) if d.get("id") != "location" and d.get("label")]
+    if defaults_txt:
+        sentences.append("Usual defaults applied: " + "; ".join(defaults_txt) + ".")
 
-    design_para = " ".join(parts).strip()
-    if design_para and not design_para.endswith("."):
-        design_para += "."
+    # (5) Authority bylaw sentence
     if authority:
-        design_para = f"{design_para} Follow {authority} byelaws for setbacks and coverage.".strip()
+        sentences.append(f"Follow {authority} byelaws for setbacks and coverage.")
 
+    design_para = " ".join(sentences).strip()
     note_map = dict(notes or {})
     if not note_map and answers:
         note_map = _collect_notes_for_architect(answers)
-
     if note_map:
         note_lines = [f"- {k.replace('_', ' ')}: {v}" for k, v in note_map.items()]
         return f"{design_para}\n\nNotes for the architect (not used by the generator):\n" + "\n".join(note_lines)

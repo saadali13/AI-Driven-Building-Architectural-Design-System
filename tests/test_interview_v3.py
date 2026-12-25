@@ -129,14 +129,40 @@ def test_optional_rounds_capped_at_5_per_round_and_3_rounds():
     assert ids1.isdisjoint(ids2) and ids2.isdisjoint(ids3) and ids1.isdisjoint(ids3)
 
 
-def test_finish_now_works_when_plot_is_known():
+def test_finish_now_works_at_every_stage():
+    # Stage 1 (only plot size), Stage 1+authority, Stage 2+storeys+bedrooms, Stage 4 complete
+    for p in (
+        "5 marla 25x45",
+        "5 marla 25x45 LDA Lahore",
+        "5 marla 25x45 LDA Lahore 2 storeys 3 bedrooms",
+        "10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
+    ):
+        r = conduct_architect_interview(prompt=p, finish_now=True, llm_call_fn=None)
+        assert r["interview_complete"] is True
+        assert r["final_prompt"]
+
+
+def test_final_prompt_real_sentences_no_key_value_fragments():
     r = conduct_architect_interview(
-        prompt="5 marla 25x45",
-        finish_now=True,
+        prompt="10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
+        answers={"kitchen_type": "closed kitchen", "roof_use": "open terrace", "finishing_tier": "Premium (A-grade)"},
         llm_call_fn=None,
     )
-    assert r["interview_complete"] is True
-    assert r["final_prompt"]
+    fp = r["final_prompt"]
+    assert "Design a 2-storey residential house on a 35.0x65.0 ft plot in DHA Lahore." in fp
+    assert "Ground floor: include" in fp
+    assert "First floor: include" in fp
+    assert "kitchen:" not in fp
+    assert "parking:" not in fp
+    assert "style:" not in fp
+    assert "Follow DHA Lahore byelaws for setbacks and coverage." in fp
+
+
+def test_all_02_architect_notes_present_in_bank():
+    by_id = {q["id"]: q["effect"] for q in QUESTION_BANK}
+    for note_id in ("facing", "guest_room", "basement", "budget_range", "double_height_lounge", "authority_phase_block", "family_members", "elderly_person", "dressing_room", "attached_bath", "separate_portions"):
+        assert by_id.get(note_id) == "architect_note", f"{note_id} expected architect_note, got {by_id.get(note_id)}"
+    assert by_id.get("roof_use") == "affects_design"
 
 
 def test_notes_for_architect_never_reach_requirements_fields():
