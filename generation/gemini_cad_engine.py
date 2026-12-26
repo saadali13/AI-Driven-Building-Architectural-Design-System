@@ -3624,6 +3624,7 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
                     api_key: Optional[str] = None, round_num: int = 1, **kwargs) -> Dict[str, Any]:
     """Text-based AI Civil Architect interview turn: conducts a conversational interview using Gemini LLM."""
     from generation.brief_interview import conduct_architect_interview
+    llm_off = os.environ.get("ARCHAI_LLM_OFF", "").strip().lower() in ("1", "true", "yes")
     res = conduct_architect_interview(
         prompt=prompt,
         history=history,
@@ -3631,7 +3632,7 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
         skipped=skipped if isinstance(skipped, list) else None,
         message=message,
         round_num=int(round_num or 1),
-        llm_call_fn=lambda p: _call_interview_llm_json(p, api_key=api_key),
+        llm_call_fn=None if llm_off else (lambda p: _call_interview_llm_json(p, api_key=api_key)),
     )
     res["success"] = True
     return res
@@ -3670,8 +3671,29 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
     if not (req.get("bedrooms") or req.get("bathrooms")):
         not_stated.append("Bedroom / bathroom counts - the architect decides from the rest of your brief")
 
+    _auth_code = None
+    _auth_name = None
+    _auth_city = None
+    _bl = brief.lower()
+    if re.search(r"\bbahria\b.*\blahore\b", _bl):
+        # No separate Bahria Town Lahore rule set in SQLite — do NOT assume LDA.
+        _auth_code, _auth_name, _auth_city = None, None, None
+    elif re.search(r"\bbahria\b", _bl):
+        _auth_code, _auth_name, _auth_city = "BAHRIA_RWP_ISB", "Bahria Town Rawalpindi / Islamabad", "Rawalpindi / Islamabad"
+    elif re.search(r"\bdha\b.*\b(islamabad|isb|rawalpindi|rwp|pindi)\b", _bl):
+        _auth_code, _auth_name, _auth_city = "DHA_ISB_RWP", "DHA Islamabad-Rawalpindi", "Islamabad / Rawalpindi"
+    elif re.search(r"\bdha\b.*\blahore\b|\bdha\b", _bl):
+        _auth_code, _auth_name, _auth_city = "DHA_LAHORE", "DHA Lahore", "Lahore"
+    elif re.search(r"\bcda\b|\bislamabad\b", _bl):
+        _auth_code, _auth_name, _auth_city = "CDA", "CDA Islamabad", "Islamabad"
+    elif re.search(r"\brda\b|\brawalpindi\b|\bpindi\b", _bl):
+        _auth_code, _auth_name, _auth_city = "RDA", "RDA Rawalpindi", "Rawalpindi"
+    elif re.search(r"\blda\b|\blahore\b", _bl):
+        _auth_code, _auth_name, _auth_city = "LDA", "LDA Lahore", "Lahore"
+    _auth_assumed = _auth_code is None
+
     feasibility = None
-    if W and L:
+    if W and L and _auth_code:
         try:
             from generation.rag.hybrid_rag import get_bylaw_context
             from generation.feasibility_engine import FeasibilityEngine
@@ -3682,7 +3704,7 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
                 plot_w=W,
                 plot_d=L,
                 bylaw_context=bylaw_ctx,
-                authority=getattr(bylaw_ctx, "authority", "LDA"),
+                authority=_auth_code,
                 auto_adjust=auto_adj,
             )
         except Exception as e_feas:
@@ -3690,6 +3712,10 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
 
     return {
         "success": True, "prompt": brief, "ok": bool(W and L),
+        "authority": _auth_code,
+        "authority_name": _auth_name,
+        "authority_city": _auth_city,
+        "authority_assumed": _auth_assumed,
         "feasibility": feasibility.to_dict() if hasattr(feasibility, "to_dict") else feasibility,
         "conflicts": (feasibility.get("conflicts", []) if feasibility else []),
         "options": (feasibility.get("options", []) if feasibility else []),

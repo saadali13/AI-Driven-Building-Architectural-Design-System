@@ -86,11 +86,11 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        placeholder="e.g. 5 Marla (25x45 ft), or 10 Marla (35x65 ft)"),
     _q("location", 1, "basics",
        "Which city or housing authority is this plot in (plus phase or block if a society)?",
-       "Setbacks and ground coverage rules depend on the local authority (CDA, LDA, DHA, RDA, Bahria).",
-       ["CDA Islamabad", "LDA Lahore", "DHA Lahore", "Bahria Town Rawalpindi", "RDA Rawalpindi"],
+       "Setbacks and ground coverage rules depend on the local authority (CDA, LDA, DHA, RDA, Bahria Town Rawalpindi/Islamabad).",
+       ["CDA Islamabad", "LDA Lahore", "DHA Lahore", "DHA Islamabad-Rawalpindi", "Bahria Town Rawalpindi", "RDA Rawalpindi", "Other / not listed"],
        "authority", "affects_design", qtype="choice_or_text", required=True,
        default=None, default_label="Authority not set — please confirm",
-       placeholder="e.g. CDA Islamabad, LDA Lahore, DHA Phase 6 Lahore"),
+       placeholder="e.g. CDA Islamabad, LDA Lahore, DHA Phase 6 Lahore, Bahria Town Rawalpindi"),
     _q("corner_plot", 1, "basics",
        "Is this a corner plot (two sides facing a road)?",
        "Corner plots have an extra front setback and allow a second entrance or side windows.",
@@ -100,7 +100,7 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        placeholder="e.g. Regular plot, or corner plot with road on right side"),
     _q("facing", 1, "basics",
        "Which direction does the front of the plot face?",
-       "Recorded as an architect note for sun shading and window orientation.",
+       "Helps your architect orient windows and plan sun shading.",
        ["North", "South", "East", "West", "No preference"],
        "facing", "architect_note", default="no preference",
        default_label="No facing preference (architect note)"),
@@ -114,8 +114,7 @@ QUESTION_BANK: List[Dict[str, Any]] = [
     _q("rooms", 1, "basics",
        "How many bedrooms do you want in total (and per floor if more than one floor)?",
        "Rooms take most of the floor area — the layout is arranged around them.",
-       ["3 bedrooms, TV lounge, kitchen", "4 bedrooms, drawing room, TV lounge, kitchen",
-        "5 bedrooms, drawing, dining, kitchen, dirty kitchen"],
+       ["2 bedrooms", "3 bedrooms", "4 bedrooms", "5 bedrooms"],
        "bedrooms", "affects_design", qtype="int", qrange=(1, 12), required=True,
        default="3 bedrooms, TV lounge, kitchen",
        default_label="3 bedrooms with TV lounge and kitchen (usual default)",
@@ -129,7 +128,7 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        placeholder="e.g. Closed kitchen with dirty kitchen or pantry"),
     _q("attached_bath", 1, "basics",
        "Should every bedroom have an attached bathroom?",
-       "Recorded as an architect note (the generator already allocates baths per bedroom on standard plots).",
+       "Helps your architect plan bathroom privacy and plumbing walls.",
        ["Yes, all bedrooms", "Master only + common bath", "No preference"],
        "attached_bath", "architect_note", default="all bedrooms with attached baths",
        default_label="Attached bathroom for every bedroom (architect note)"),
@@ -143,17 +142,11 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        default="1-car porch, small lawn", default_label="1-car porch and small lawn (usual default)",
        placeholder="e.g. 1-car porch and small lawn, or no car porch"),
     _q("separate_portions", 2, "intent",
-       "Should the upper floor be a separate rentable portion or one family home?",
-       "Recorded as an architect note (the generator does not yet add a second kitchen from 'two kitchens').",
-       ["One family home", "Rentable upper portion", "Joint family (two kitchens)"],
-       "second_kitchen", "architect_note", depends_on="storeys>=2",
-       default="one family home", default_label="Single family home (architect note)"),
-    _q("separate_entrance", 2, "intent",
-       "Do you need a separate entrance for the upper floor?",
-       "A separate gate or exterior stair keeps ground and upper floors private.",
-       ["Yes, separate entrance", "No, shared main entrance"],
-       "separate_entrance", "affects_design", depends_on="storeys>=2",
-       default="shared main entrance", default_label="Shared main entrance (usual default)"),
+       "Should the upper floor be a separate rentable portion (with separate entrance and kitchen) or one family home?",
+       "Helps your architect plan separate family living, entrance, and kitchen access.",
+       ["One family home", "Rentable upper portion (separate entrance & kitchen)", "Joint family (two kitchens)"],
+       "separate_portions", "architect_note", depends_on="storeys>=2",
+       default="one family home", default_label="Single family home (usual default)"),
     _q("drawing_dining", 2, "intent",
        "Should the drawing room and dining area be separate from the TV lounge?",
        "Controls guest privacy and how the central living zone is divided.",
@@ -168,14 +161,14 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        default_label="No servant quarter (usual default)"),
     _q("guest_room", 2, "intent",
        "Would you like a dedicated guest room on the ground floor?",
-       "Recorded as an architect note (no separate room type emitted on 10 marla base).",
+       "Helps your architect keep visitor rooms separate from family areas.",
        ["Yes, ground-floor guest room", "No separate guest room"],
        "guest", "architect_note", min_marla=5.0, default="no separate guest room",
        default_label="No separate guest room (architect note)"),
     _q("study_room", 2, "intent",
-       "Do you need a study or home office?",
+       "Do you need a study or home office (for working from home)?",
        "Adds a quiet workspace sized for a desk and natural window light.",
-       ["No study", "Yes, small study/office"],
+       ["No study", "Yes, small study/home office"],
        "study", "affects_design", min_marla=5.0, default="no study",
        default_label="No study (usual default)"),
     _q("prayer_room", 2, "intent",
@@ -192,144 +185,138 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        default_label="Compact laundry area (usual default)"),
     _q("stair_position", 2, "intent",
        "Where would you prefer the staircase?",
-       "Recorded as an architect note (front/middle/back gave identical stair coordinates on 10 marla solve).",
+       "Helps your architect decide how easy it is to reach upper floors.",
        ["No preference", "Front", "Middle", "Back"],
        "stair_location", "architect_note", depends_on="storeys>=2",
        default="no preference", default_label="Architect's choice (architect note)"),
 
     _q("roof_use", 2, "intent",
        "How do you plan to use the roof?",
-       "Recorded as an architect note (changing raw text caused a side effect dropping drawing room without changing parsed roof fields).",
+       "Helps your architect plan rooftop shade, laundry, or sitting space.",
        ["Open terrace", "Covered room + terrace", "Water tank only, no terrace"],
        "roof_terrace", "architect_note", default="open terrace",
        default_label="Open roof terrace (architect note)"),
     # Stage 3 — Architect questions A–G (explicitly marked architect_note unless generator uses it)
     # A. Site
     _q("authority_phase_block", 3, "site", "Which phase, sector, or block is the plot in (if applicable)?",
-       "Recorded as an architect note for society-specific sub-bylaws.",
+       "Helps your architect check society-specific phase or block rules.",
        ["Phase 1–5", "Phase 6+", "Sector/Block specified in note", "Not applicable"], "authority_phase_block", "architect_note"),
     _q("road_width", 3, "site", "How wide is the street in front of your plot?",
-       "Recorded as an architect note for setbacks, turning radius, and gate planning.",
+       "Helps your architect size the driveway gate and front setback.",
        ["Under 30 ft", "30 to 40 ft", "40 to 60 ft", "Over 60 ft"], "road_width", "architect_note"),
     _q("plot_level", 3, "site", "Is the plot above, level with, or below the road level?",
-       "Recorded as an architect note for plinth height, filling, and drainage.",
+       "Helps your architect set the plinth height and stormwater drainage.",
        ["Level with road", "Above road", "Below road", "Not sure"], "plot_level", "architect_note"),
     _q("shared_walls", 3, "site", "Are there existing neighbouring houses with shared boundary walls?",
-       "Recorded as an architect note for excavation and waterproofing.",
+       "Helps your architect plan safe foundations and damp-proofing.",
        ["Both sides built", "One side built", "Open plot on all sides"], "shared_walls", "architect_note"),
     _q("existing_structure", 3, "site", "Is there an existing structure on the plot that needs demolition?",
-       "Recorded as an architect note for site clearing cost and schedule.",
+       "Helps your architect plan demolition work before construction.",
        ["No, empty plot", "Yes, partial structure", "Yes, full demolition"], "existing_structure", "architect_note"),
     _q("irregular_shape", 3, "site", "Is the plot a regular rectangle or an irregular/tapered shape?",
-       "Recorded as an architect note for boundary survey before final drawings.",
+       "Helps your architect align walls cleanly to the plot boundaries.",
        ["Regular rectangle", "Slightly tapered", "Irregular polygon"], "irregular_shape", "architect_note"),
 
     # B. Family and lifestyle
     _q("family_members", 3, "family", "How many family members will live in the house (and rough ages)?",
-       "Recorded as an architect note for room allocation and future flexibility.",
+       "Helps your architect size living areas and bedrooms for your household.",
        ["2 to 4 members", "5 to 7 members", "8+ members"], "family_members", "architect_note"),
     _q("elderly_person", 3, "family", "Will elderly family members need a step-free ground-floor bedroom?",
-       "Recorded as an architect note for wider doors, grab bars, and ground-floor access.",
+       "Helps your architect plan step-free access and comfortable door widths.",
        ["Yes, needed", "Not needed"], "elderly_person", "architect_note"),
     _q("small_children", 3, "family", "Are there small children who need safe stairs and balcony railings?",
-       "Recorded as an architect note for balustrade height and latch placement.",
+       "Helps your architect design safe stair railings and balcony heights.",
        ["Yes", "No"], "small_children", "architect_note"),
     _q("pets", 3, "family", "Do you keep pets that need outdoor space or washable flooring?",
-       "Recorded as an architect note for finishes and yard gates.",
+       "Helps your architect choose durable flooring and secure yard gates.",
        ["No pets", "Yes, indoor/outdoor"], "pets", "architect_note"),
     _q("guest_frequency", 3, "family", "How often do guests visit, and should the guest area stay separate?",
-       "Recorded as an architect note for entry foyer and privacy doors.",
+       "Helps your architect separate formal guest rooms from family rooms.",
        ["Rarely", "Monthly (separate drawing)", "Frequently (separate suite)"], "guest_frequency", "architect_note"),
     _q("heavy_cooking", 3, "family", "Do you do heavy daily cooking that needs extra exhaust ventilation?",
-       "Recorded as an architect note for chimney ducting and service door.",
+       "Helps your architect plan strong kitchen exhaust and ventilation.",
        ["Light/normal cooking", "Heavy daily cooking"], "heavy_cooking", "architect_note"),
-    _q("wfh", 3, "family", "Does anyone work from home regularly?",
-       "Recorded as an architect note for quiet acoustics and power/data outlets.",
-       ["No", "1 person", "2 or more people"], "wfh", "architect_note"),
     _q("future_floor", 3, "family", "Do you plan to add another floor in the future?",
-       "Recorded as an architect note for structural column and foundation sizing.",
+       "Helps your architect size foundations and columns for expansion.",
        ["No future floor", "Maybe later", "Yes, plan structure for extra floor"], "future_floor", "architect_note"),
 
     # C. Rooms details
     _q("kitchen_details", 3, "rooms_detail", "Would you like a breakfast counter or extra kitchen store?",
-       "Recorded as an architect note for millwork and cabinetry layout.",
+       "Helps your architect plan counter seating and storage cabinetry.",
        ["Breakfast counter", "Extra pantry store", "Both", "Neither"], "kitchen_details", "architect_note"),
     _q("double_height_lounge", 3, "rooms_detail", "Would you like a double-height TV lounge or lobby?",
-       "Recorded as an architect note (not modeled in the 2D solver yet).",
+       "Helps your architect plan ceiling height and lobby proportions.",
        ["No double-height space", "Yes, double-height lobby/lounge"], "double_height_lounge", "architect_note"),
     _q("dressing_room", 3, "rooms_detail", "Would you like a dressing room attached to the master bedroom?",
-       "Recorded as an architect note (no difference vs base on 10 marla solve).",
+       "Helps your architect size wardrobe and dressing space.",
        ["Yes, dressing room", "No dressing room"], "dressing_room", "architect_note"),
     _q("basement", 3, "rooms_detail", "Do you want a basement?",
-       "Recorded as an architect note (the 2D generator does not draw basements yet).",
+       "Helps your architect plan waterproofing, light wells, and stairs down.",
        ["No basement", "Full basement", "Partial basement"], "basement", "architect_note"),
     _q("balcony", 3, "rooms_detail", "Do you want front or rear balconies on the upper floor?",
-       "Recorded as an architect note for railing and door detailing.",
+       "Helps your architect plan outdoor seating and shade on upper floors.",
        ["Front balcony", "Front + rear balconies", "No balconies"], "balcony", "architect_note", depends_on="storeys>=2"),
     _q("mumty", 3, "rooms_detail", "Should the rooftop stair mumty include a small store or wash area?",
-       "Recorded as an architect note for rooftop plan detailing.",
+       "Helps your architect make good use of the rooftop stair tower.",
        ["Stair cover only", "Mumty + small store", "Mumty + wash area"], "mumty", "architect_note"),
     _q("gate_position", 3, "rooms_detail", "Where should the main gate be positioned along the front wall?",
-       "Recorded as an architect note for driveway and pedestrian gate alignment.",
+       "Helps your architect align the car gate with the road and porch.",
        ["Left side", "Right side", "Center", "No preference"], "gate_position", "architect_note"),
     _q("lawn_pref", 3, "rooms_detail", "Do you prefer a planted front lawn or paved courtyard?",
-       "Recorded as an architect note for landscaping and drainage slope.",
+       "Helps your architect balance green lawn area with paved seating.",
        ["Planted lawn", "Half lawn, half paved", "Mostly paved"], "lawn_pref", "architect_note"),
 
     # D. Comfort
     _q("morning_sun", 3, "comfort", "Which rooms should receive morning sunlight?",
-       "Recorded as an architect note for window placement.",
+       "Helps your architect bring natural morning light into key rooms.",
        ["Bedrooms", "Kitchen & lounge", "No preference"], "morning_sun", "architect_note"),
     _q("cross_ventilation", 3, "comfort", "Is cross-ventilation a high priority across bedrooms and lounge?",
-       "Recorded as an architect note for operable window sizing.",
+       "Helps your architect position windows for natural airflow.",
        ["High priority", "Standard ventilation"], "cross_ventilation", "architect_note"),
     _q("courtyard_skylight", 3, "comfort", "Would you like an open courtyard or central skylight for daylight?",
-       "Recorded as an architect note for daylighting and heat gain control.",
+       "Helps your architect bring daylight into central living areas.",
        ["Open-to-sky duct only", "Skylight over stair/lounge", "Inner courtyard"], "courtyard_skylight", "architect_note"),
     _q("privacy", 3, "comfort", "Do you need extra visual privacy from neighbouring windows or the street?",
-       "Recorded as an architect note for boundary wall height and louvers/screens.",
+       "Helps your architect add privacy screens and plan window heights.",
        ["Standard privacy", "High privacy (screens/frosted glass)"], "privacy", "architect_note"),
 
     # E. Services
-    _q("underground_tank", 3, "services", "Do you need an underground water tank?",
-       "Recorded as an architect note for MEP and foundation drawings.",
-       ["Yes, underground tank", "No / society supply only"], "underground_tank", "architect_note"),
-    _q("roof_tank", 3, "services", "What overhead roof water tank capacity do you expect?",
-       "Recorded as an architect note for slab loading on the mumty roof.",
-       ["Standard (500-1000 gal)", "Large (1500+ gal)", "Architect to size"], "roof_tank", "architect_note"),
+    _q("underground_tank", 3, "services", "What water storage do you need (underground and overhead roof tank)?",
+       "Helps your architect locate water storage safely and size the roof slab.",
+       ["Underground + standard roof tank", "Underground + large roof tank (1500+ gal)", "Overhead tank only", "Society supply only"], "water_storage", "architect_note"),
     _q("solar_panels", 3, "services", "Do you plan to install solar panels on the roof?",
-       "Recorded as an architect note for shadow-free roof layout and conduit runs.",
+       "Helps your architect keep roof space sunny and unshaded for panels.",
        ["Yes, reserve roof space", "Maybe later (conduit only)", "No"], "solar_panels", "architect_note"),
     _q("ups_generator", 3, "services", "Do you need space for a UPS or standby generator?",
-       "Recorded as an architect note for electrical room/ventilation.",
+       "Helps your architect reserve a ventilated niche for backup power.",
        ["UPS only", "Generator + UPS", "Not needed"], "ups_generator", "architect_note"),
     _q("sewerage", 3, "services", "Is society sewerage available, or do you need a septic tank?",
-       "Recorded as an architect note for site plumbing drawings.",
+       "Helps your architect connect drainage properly to street lines.",
        ["Society sewerage", "Septic tank required", "Not sure"], "sewerage", "architect_note"),
     _q("lift", 3, "services", "Would you like to reserve a shaft for a home lift?",
-       "Recorded as an architect note for structural pit and shaft coordination.",
+       "Helps your architect reserve a vertical shaft for future lift install.",
        ["No lift", "Reserve shaft for future", "Yes, install lift"], "lift", "architect_note", min_marla=20.0),
 
     # F. Style details
     _q("facade_materials", 3, "style_detail", "Which exterior cladding materials do you like?",
-       "Recorded as an architect note for elevation finishing schedule.",
+       "Helps your architect choose durable exterior finishes and textures.",
        ["Exposed brick", "Tiles & plaster", "Stone cladding", "Wood/HPL accents", "No preference"], "facade_materials", "architect_note"),
     _q("colour_palette", 3, "style_detail", "What exterior colour palette do you prefer?",
-       "Recorded as an architect note for paint schedule.",
+       "Helps your architect coordinate facade colours and trim.",
        ["Warm whites & beige", "Charcoal & grey", "Terracotta & earth tones", "No preference"], "colour_palette", "architect_note"),
 
     # G. Budget & legal
     _q("budget_range", 3, "budget_legal", "What is your approximate construction budget (PKR), and is it a hard limit?",
-       "Recorded as an architect note (only economy/standard/premium tier feeds the estimator).",
+       "Helps your architect keep design choices realistic for your budget.",
        ["Under 1 crore", "1 to 2 crore", "2 to 4 crore", "Above 4 crore", "No fixed budget"], "budget_range", "architect_note"),
     _q("build_phasing", 3, "budget_legal", "Will you build turnkey all at once or grey structure first?",
-       "Recorded as an architect note for BOQ phasing.",
+       "Helps your architect organize drawings and cost estimates in phases.",
        ["All at once (turnkey)", "Grey structure first", "Not decided"], "build_phasing", "architect_note"),
     _q("start_timeline", 3, "budget_legal", "When do you plan to start construction?",
-       "Recorded as an architect note for scheduling drawing submissions.",
+       "Helps your architect plan submission and construction timelines.",
        ["Within 3 months", "3 to 6 months", "6+ months", "Just exploring"], "start_timeline", "architect_note"),
     _q("approval_drawings", 3, "budget_legal", "Do you need authority submission/approval drawings?",
-       "Recorded as an architect note for licensing and drawing package scope.",
+       "Helps your architect prepare the right drawing set for approvals.",
        ["Yes, submission drawings", "Concept plans only", "Not sure"], "approval_drawings", "architect_note"),
 
     # Stage 4 — Style & Finish (asked last)
@@ -346,6 +333,13 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        ["Economy (C-grade)", "Standard (B-grade)", "Premium (A-grade)"],
        "tier", "affects_design", default="standard",
        default_label="Standard B-grade finishing (usual default)"),
+    _q("anything_else", 4, "notes",
+       "Anything else the architect should know?",
+       "Gives your architect any other details or priorities to keep in mind.",
+       ["No additional notes", "Elderly accessibility needed", "Planning solar & backup power", "Strict privacy requirements"],
+       "anything_else", "architect_note", default="no additional notes",
+       default_label="No additional notes (architect note)",
+       placeholder="e.g. elderly parents, home office, heavy cooking, pets, future floor..."),
 ]
 
 _QUESTION_BY_ID: Dict[str, Dict[str, Any]] = {q["id"]: q for q in QUESTION_BANK}
@@ -360,10 +354,10 @@ _MAX_LLM_EXTRA_QUESTIONS = 2
 # ---------------------------------------------------------------------------
 INTENT_RULES: List[Tuple[str, str, List[str]]] = [
     ("parents_elderly", r"\b(parents?|elderly|grandparents?|senior|wheelchair|old\s+age)\b", ["elderly_person", "prayer_room"]),
-    ("rent_portion", r"\b(rent|tenant|upper\s+portion|separate\s+portion|two\s+families|2\s+families)\b", ["separate_entrance", "separate_portions", "stair_position"]),
+    ("rent_portion", r"\b(rent|tenant|upper\s+portion|separate\s+portion|two\s+families|2\s+families)\b", ["separate_portions"]),
     ("joint_family", r"\b(joint\s+family|many\s+children|big\s+family|large\s+family)\b", ["separate_portions", "attached_bath", "family_members"]),
     ("guests_hosting", r"\b(guests?|hosting|dawat|visitors?)\b", ["drawing_dining", "guest_room", "guest_frequency"]),
-    ("work_from_home", r"\b(work\s+from\s+home|wfh|home\s+office|study|remote\s+work)\b", ["study_room", "wfh"]),
+    ("work_from_home", r"\b(work\s+from\s+home|wfh|home\s+office|study|remote\s+work)\b", ["study_room"]),
     ("servant", r"\b(maid|driver|servant|staff\s+quarter|helper)\b", ["servant_quarter"]),
     ("cars", r"\b(two\s+cars?|2\s+cars?|three\s+cars?|3\s+cars?|car\s+lover|suv|double\s+porch)\b", ["parking_and_outdoor"]),
     ("corner", r"\b(corner\s+plot|corner|two\s+roads?|link\s+road|dual\s+road)\b", ["corner_plot"]),
@@ -580,7 +574,7 @@ def _coverage_map(
     inv = invalid_counts or {}
     detected = {
         "plot_size": bool(site.get("width_ft") and site.get("length_ft")),
-        "location": bool(re.search(r"\b(cda|lda|rda|dha|bahria|sbca|islamabad|lahore|rawalpindi|pindi|karachi|peshawar|multan|faisalabad|quetta)\b", compiled or "", re.I)),
+        "location": bool(_extract_authority_text(compiled or "")) or bool(re.search(r"\b(cda|lda|rda|dha|sbca|islamabad|lahore|rawalpindi|pindi|karachi|peshawar|multan|faisalabad|quetta)\b", compiled or "", re.I)),
         "storeys": bool(site.get("storeys") or (parsed.get("portion") or {}).get("kind")),
         "rooms": bool(parsed.get("bedrooms") or re.search(r"\b\d+\s*(?:bed\s*rooms?|beds?|bed|rooms?)\b", compiled or "", re.I)),
         "parking_and_outdoor": bool(parsed.get("cars_stated") or parsed.get("porch_stated") or parsed.get("no_porch") or re.search(r"\b(porch|garage|lawn|terrace|no\s+porch)\b", compiled or "", re.I)),
@@ -636,7 +630,6 @@ def _select_optional_questions(
         "corner_plot": r"\bcorner\b",
         "facing": r"\b(north|south|east|west)\s*[- ]?facing\b|\bfacing\s+(north|south|east|west)\b",
         "separate_portions": r"\b(portion|joint\s+family|rentable)\b",
-        "separate_entrance": r"\bseparate\s+entrance\b",
         "kitchen_type": r"\b(open\s+kitchen|closed\s+kitchen|dirty\s+kitchen|pantry|two\s+kitchens)\b",
         "drawing_dining": r"\b(drawing|dining)\b",
         "servant_quarter": r"\bservant\b",
@@ -647,8 +640,9 @@ def _select_optional_questions(
         "finishing_tier": r"\b(economy|standard|premium|[abc]-grade)\b",
     }
 
+    # Always put family_members & small_children first in optional rounds for every household (unless already answered)
     ordered: List[str] = []
-    for qid in list(prioritized_ids or []) + list(_EXTENDED_IDS):
+    for qid in list(prioritized_ids or []) + ["family_members", "small_children"] + list(_EXTENDED_IDS):
         if qid in _QUESTION_BY_ID and qid not in ordered and qid not in _TOPICS:
             ordered.append(qid)
 
@@ -660,6 +654,8 @@ def _select_optional_questions(
         if pat and re.search(pat, low, re.I):
             continue
         qdef = _QUESTION_BY_ID[qid]
+        if qid == "authority_phase_block" and not re.search(r"\b(dha|bahria)\b", low, re.I):
+            continue
         if not _depends_met(qdef, site):
             continue
         pool.append({
@@ -694,16 +690,26 @@ def _collect_notes_for_architect(answers: Optional[Dict[str, str]]) -> Dict[str,
 
 
 _AUTH_RE = re.compile(
-    r"\b(DHA\s+Islamabad(?:/Rawalpindi)?|DHA\s+Lahore|DHA\s+Phase\s*\d+|DHA|"
+    r"\b(DHA\s+Islamabad(?:[\-/]Rawalpindi)?|DHA\s+Rawalpindi|DHA\s+Lahore|DHA\s+Phase\s*\d+(?:\s+Lahore|\s+Islamabad)?|DHA|"
     r"CDA\s+Islamabad|CDA|LDA\s+Lahore|LDA|RDA\s+Rawalpindi|RDA|"
-    r"Bahria\s+Town(?:\s+(?:Rawalpindi|Lahore|Islamabad))?|Bahria|SBCA)\b",
+    r"Bahria\s+Town\s+(?:Rawalpindi|Islamabad|Lahore)|Bahria\s+Town|Bahria|SBCA)\b",
     re.IGNORECASE,
 )
 
 
 def _extract_authority_text(text: str) -> Optional[str]:
+    low = (text or "").lower()
+    # No separate Bahria Town Lahore rule set in SQLite — do NOT assume LDA.
+    if re.search(r"\bbahria\b.*\blahore\b", low):
+        return None
     m = _AUTH_RE.search(text or "")
-    return m.group(1).strip() if m else None
+    if not m:
+        return None
+    val = m.group(1).strip()
+    # Plain "Bahria Town" / "Bahria" without city must NOT auto-resolve yet.
+    if re.fullmatch(r"bahria(?:\s+town)?", val, re.IGNORECASE):
+        return None
+    return val
 
 
 def _fmt_plot_size(plot_size: Any) -> Optional[str]:
@@ -715,14 +721,17 @@ def _fmt_plot_size(plot_size: Any) -> Optional[str]:
     w, l = float(m.group(1)), float(m.group(2))
     fmt = lambda v: str(int(v)) if v.is_integer() else f"{v:g}"
     area = w * l
-    # Standard Pakistan marla approximations (225 sq ft for 5-10M / 272.25 for 1K plots)
+    # Standard Pakistan marla approximations using shared MARLA_SQFT constant (20 marla = 1 kanal)
+    marla_unit = float(MARLA_SQFT)
+    kanal_unit = marla_unit * 20.0
+    two_kanal_unit = kanal_unit * 2.0
     marla_label = ""
-    if abs(area - 4500) <= 150:
+    if abs(area - kanal_unit) <= 150:
         marla_label = "1 kanal"
-    elif abs(area - 9000) <= 300:
+    elif abs(area - two_kanal_unit) <= 300:
         marla_label = "2 kanal"
     else:
-        est = area / 225.0
+        est = area / marla_unit
         if abs(est - round(est)) <= 0.15 and 1 <= round(est) <= 19:
             marla_label = f"{int(round(est))} marla"
         else:
@@ -782,30 +791,99 @@ def build_final_prompt(
     if beds:
         sentences.append(f"Include {beds} bedroom" + ("s" if beds != 1 else "") + " in total.")
 
-    # (3) Kitchens sentence (not under a floor)
-    if ans.get("kitchen_type"):
-        sentences.append(f"Kitchens: {_clean_opt(ans['kitchen_type'])}.")
+    # (3) Kitchens sentence: consistent with separate_portions; "(default, skipped)" only when actually skipped
+    portions_txt = str(ans.get("separate_portions") or "").lower()
+    portions_implies_two = bool(
+        re.search(r"\b(two\s+kitchens|2\s+kitchens|separate\s+entrance\s*&\s*kitchen|rentable\s+upper\s+portion)\b", portions_txt)
+        or requirements.get("second_kitchen")
+    )
+    raw_kitchen_ans = _clean_opt(ans["kitchen_type"]) if ans.get("kitchen_type") else ""
+    kitchen_mentions_two = bool(re.search(r"\b(two|2)\s+kitchens?\b", raw_kitchen_ans, re.IGNORECASE))
+    if raw_kitchen_ans:
+        if portions_implies_two and not kitchen_mentions_two:
+            sentences.append(f"Kitchens: 2 kitchens (ground floor {raw_kitchen_ans.lower()}).")
+        else:
+            sentences.append(f"Kitchens: {raw_kitchen_ans}.")
+    elif portions_implies_two:
+        sentences.append("Kitchens: 2 kitchens (one per floor).")
+    elif any(d.get("id") == "kitchen_type" for d in (assumed_defaults or [])):
+        sentences.append("Kitchens: 1 (default, skipped).")
 
-    # (4) Other rooms & special spaces
+    # (4) Other engine-readable rooms & special spaces (from answers OR opening text/parsed)
     extras: List[str] = []
-    for qid in ("drawing_dining", "laundry_store", "study_room", "prayer_room", "servant_quarter"):
+    seen_extras = set()
+
+    def _add_extra(label: str, key: str) -> None:
+        if key not in seen_extras:
+            seen_extras.add(key)
+            extras.append(label)
+
+    for qid, key in (
+        ("drawing_dining", "drawing"),
+        ("laundry_store", "laundry"),
+        ("study_room", "study"),
+        ("prayer_room", "prayer"),
+        ("servant_quarter", "servant"),
+    ):
         val = ans.get(qid)
-        if val and "no " not in val.lower():
-            extras.append(_clean_opt(val))
-    if ans.get("separate_entrance") and "yes" in ans["separate_entrance"].lower():
-        extras.append("a separate upper-floor entrance")
+        if val and "no " not in val.lower() and val.strip().lower() != "none":
+            _add_extra(_clean_opt(val), key)
+
+    parsed_extra_rooms = [str(r).lower() for r in (requirements.get("extra_rooms") or [])]
+    raw_low = str(requirements.get("raw_text") or "").lower()
+    if (requirements.get("drawing_stated") or "drawing" in raw_low) and "drawing" not in seen_extras:
+        _add_extra("drawing room", "drawing")
+    if "dining" in parsed_extra_rooms and "drawing" not in seen_extras and "dining" not in seen_extras:
+        _add_extra("dining room", "dining")
+    if ("servant" in parsed_extra_rooms or "servant quarter" in raw_low) and "servant" not in seen_extras:
+        _add_extra("1 servant quarter", "servant")
+    if ("study" in parsed_extra_rooms or re.search(r"\b(study\s+room|home\s+office)\b", raw_low)) and "study" not in seen_extras:
+        _add_extra("study room", "study")
+    if ("prayer" in parsed_extra_rooms or "prayer room" in raw_low) and "prayer" not in seen_extras:
+        _add_extra("prayer room", "prayer")
+    if ("laundry" in parsed_extra_rooms or re.search(r"\b(laundry|store\s+room)\b", raw_low)) and "laundry" not in seen_extras:
+        _add_extra("laundry / store area", "laundry")
+    if (
+        "separate entrance" in portions_txt
+        or "rentable upper portion" in portions_txt
+        or "separate entrance" in raw_low
+        or "rentable upper portion" in raw_low
+    ):
+        _add_extra("a separate entrance to the upper floor", "separate_entrance")
     if extras:
         sentences.append(f"Additional spaces: {', '.join(extras)}.")
 
     # (5) Parking, stairs, and roof sentence
     psr: List[str] = []
     cars = requirements.get("cars_stated")
+    no_porch = bool(requirements.get("no_porch"))
     if isinstance(cars, int) and not isinstance(cars, bool) and cars > 0:
         psr.append(f"a {cars}-car porch")
+    elif isinstance(cars, str):
+        m_car = re.search(r"(\d+)\s*[- ]?car", cars, re.IGNORECASE)
+        if m_car and int(m_car.group(1)) > 0:
+            psr.append(f"a {int(m_car.group(1))}-car porch")
+        elif "no car" in cars.lower() or "no porch" in cars.lower():
+            no_porch = True
+        elif "porch" in cars.lower():
+            psr.append("a car porch")
     elif cars is True:
         psr.append("a car porch")
+
+    if not psr and ans.get("parking_and_outdoor"):
+        p_ans = str(ans["parking_and_outdoor"])
+        m_car = re.search(r"(\d+)\s*[- ]?car", p_ans, re.IGNORECASE)
+        if m_car and int(m_car.group(1)) > 0:
+            psr.append(f"a {int(m_car.group(1))}-car porch")
+        elif "no car" in p_ans.lower() or "no porch" in p_ans.lower():
+            no_porch = True
+        elif "porch" in p_ans.lower():
+            psr.append("a car porch")
+
     if psr:
         sentences.append(f"Provide {', '.join(psr)}.")
+    elif no_porch:
+        sentences.append("No car porch.")
 
     # (6) Style and finishing sentence
     sf: List[str] = []
@@ -861,6 +939,18 @@ def _validate_llm_options(raw_opts: Any, topic: str) -> List[str]:
     return list(qdef["options"]) if qdef else []
 
 
+def _realistic_bedroom_options(marla: float) -> List[str]:
+    if 0.0 < marla <= 3.5:
+        return ["2 bedrooms", "3 bedrooms", "4 bedrooms (unusual for this plot)"]
+    if 0.0 < marla <= 6.0:
+        return ["2 bedrooms", "3 bedrooms", "4 bedrooms", "5 bedrooms (unusual for this plot)"]
+    if 0.0 < marla <= 12.0:
+        return ["3 bedrooms", "4 bedrooms", "5 bedrooms", "6 bedrooms (large for this plot)"]
+    if marla > 12.0:
+        return ["4 bedrooms", "5 bedrooms", "6 bedrooms", "8 bedrooms (unusual for this plot)"]
+    return list(_QUESTION_BY_ID["rooms"]["options"])
+
+
 def _fallback_architect_turn(
     compiled: str,
     site: Dict[str, Any],
@@ -870,28 +960,96 @@ def _fallback_architect_turn(
     asked_counts: Optional[Dict[str, int]] = None,
     invalid_counts: Optional[Dict[str, int]] = None,
     assumed: Optional[Dict[str, str]] = None,
+    intent_tags: Optional[List[str]] = None,
+    answers: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     counts = asked_counts or {}
     cov, auto_assumed = _coverage_map(compiled, site, parsed, skipped, counts, invalid_counts)
     assumed_map = assumed if assumed is not None else auto_assumed
+    marla = float(site.get("marla") or 0.0)
+    storeys_val = int(site.get("storeys") or 0)
+    tags = set(intent_tags or [])
+    ans_keys = {str(k).lower() for k in (answers or {}).keys()}
 
-    for topic in _TOPICS:
+    def _emit_question(qid: str) -> Dict[str, Any]:
+        qdef = _QUESTION_BY_ID[qid]
+        reply = qdef["text"]
+        opts = list(qdef["options"])
+        if qid == "plot_size" and counts.get("plot_size", 0) >= 2:
+            reply = "I still need your plot size before I can prepare the prompt."
+        elif qid == "storeys" and site.get("width_ft") and site.get("length_ft"):
+            reply = f"How many floors (storeys) would you like to build on your {site['width_ft']:g}' x {site['length_ft']:g}' plot?"
+        elif qid == "rooms":
+            opts = _realistic_bedroom_options(marla)
+        return {
+            "architect_reply": reply,
+            "why": qdef["hint"],
+            "placeholder": qdef["placeholder"],
+            "topic": qid,
+            "options": opts,
+            "compiled_brief": compiled,
+            "interview_complete": False,
+        }
+
+    # Flow order:
+    # 1. Required core: plot_size, location, storeys, rooms, kitchen_type
+    for topic in ("plot_size", "location", "storeys", "rooms"):
         if not cov[topic]:
-            qdef = _QUESTION_BY_ID[topic]
-            reply = qdef["text"]
-            if topic == "plot_size" and counts.get("plot_size", 0) >= 2:
-                reply = "I still need your plot size before I can prepare the prompt."
-            elif topic == "storeys" and site.get("width_ft") and site.get("length_ft"):
-                reply = f"How many floors (storeys) would you like to build on your {site['width_ft']:g}' x {site['length_ft']:g}' plot?"
-            return {
-                "architect_reply": reply,
-                "why": qdef["hint"],
-                "placeholder": qdef["placeholder"],
-                "topic": topic,
-                "options": list(qdef["options"]),
-                "compiled_brief": compiled,
-                "interview_complete": False,
-            }
+            return _emit_question(topic)
+
+    low_compiled = (compiled or "").lower()
+    _kitchen_already = bool(
+        "kitchen_type" in ans_keys
+        or _is_skipped("kitchen_type", skipped)
+        or counts.get("kitchen_type", 0) >= 1
+        or re.search(r"\b(open\s+kitchen|closed\s+kitchen|dirty\s+kitchen|double\s+kitchen|pantry|two\s+kitchens|2\s+kitchens|1\s+kitchen)\b", low_compiled, re.I)
+    )
+    if not _kitchen_already:
+        return _emit_question("kitchen_type")
+
+    # 2. Household (family_members, small_children) and intent follow-ups
+    adaptive_queue: List[str] = ["family_members", "small_children"]
+    if "parents_elderly" in tags:
+        adaptive_queue.append("elderly_person")
+    if ("joint_family" in tags or "rent_portion" in tags) and storeys_val != 1:
+        adaptive_queue.append("separate_portions")
+
+    # 3. Services (parking_and_outdoor, servant_quarter, study_room)
+    _adaptive_already = {
+        "family_members": r"\b(\d+\s*(?:to|-)\s*\d+\s*members?|\d+\+?\s*members?|family\s+of\s+\d+)\b",
+        "small_children": r"\b(small\s+children|young\s+kids|no\s+children|no\s+kids)\b",
+        "elderly_person": r"\b(ground[- ]floor\s+bed|step[- ]free|elderly.*not\s+needed)\b",
+        "separate_portions": r"\b(single\s+family|one\s+family|rentable\s+upper\s+portion|two\s+kitchens)\b",
+        "servant_quarter": r"\b(servant\s+quarter|no\s+servant|maid\s+room)\b",
+        "study_room": r"\b(study\s+room|home\s+office|no\s+study)\b",
+    }
+    for fq in adaptive_queue:
+        if fq in ans_keys or _is_skipped(fq, skipped) or counts.get(fq, 0) >= 1:
+            continue
+        _pat = _adaptive_already.get(fq)
+        if _pat and re.search(_pat, low_compiled, re.I):
+            continue
+        return _emit_question(fq)
+
+    if not cov["parking_and_outdoor"]:
+        return _emit_question("parking_and_outdoor")
+
+    service_queue: List[str] = []
+    if "servant" in tags and (marla == 0.0 or marla >= 7.0):
+        service_queue.append("servant_quarter")
+    if "work_from_home" in tags and (marla == 0.0 or marla >= 5.0):
+        service_queue.append("study_room")
+    for fq in service_queue:
+        if fq in ans_keys or _is_skipped(fq, skipped) or counts.get(fq, 0) >= 1:
+            continue
+        _pat = _adaptive_already.get(fq)
+        if _pat and re.search(_pat, low_compiled, re.I):
+            continue
+        return _emit_question(fq)
+
+    # 4. Style & finishing last
+    if not cov["style"]:
+        return _emit_question("style")
 
     if assumed_map:
         notes = ", ".join(assumed_map.values())
@@ -922,12 +1080,25 @@ def _extract_requirements_fields(
         "storeys": site.get("storeys"),
         "bedrooms": parsed.get("bedrooms"),
         "cars_stated": parsed.get("cars") if isinstance(parsed.get("cars"), int) else parsed.get("cars_stated"),
+        "no_porch": bool(parsed.get("no_porch")),
+        "drawing_room": bool(parsed.get("drawing_room")),
+        "drawing_stated": bool(parsed.get("drawing_stated")),
+        "extra_rooms": list(parsed.get("extra_rooms") or []),
+        "second_kitchen": bool(parsed.get("second_kitchen")),
+        "dirty_kitchen": bool(parsed.get("dirty_kitchen")),
+        "stair_location": parsed.get("stair_location"),
         "style": site.get("style"),
+        "raw_text": raw_text,
     }
     for q in QUESTION_BANK:
         if q["effect"] != "affects_design":
             continue
         fid, qid = q["field"], q["id"]
+        # Never overwrite numeric/boolean cars_stated or parsed int storeys with raw answer text.
+        if fid == "cars_stated" and fields.get("cars_stated") not in (None, False):
+            continue
+        if fid == "storeys" and isinstance(fields.get("storeys"), int) and fields.get("storeys") > 0:
+            continue
         if answers and qid in answers and answers[qid]:
             fields[fid] = answers[qid]
         elif (fid not in fields or fields[fid] is None) and qid in assumed:
@@ -1055,6 +1226,7 @@ Return ONLY valid JSON:
     fallback_turn = _fallback_architect_turn(
         raw_combined, pre_site, pre_parsed, user_turns,
         skipped=skipped, asked_counts=asked_counts, invalid_counts=invalid_counts, assumed=assumed,
+        intent_tags=intent_tags, answers=answers,
     )
     if llm_result is None or validation_error is not None or finish_now:
         llm_result = fallback_turn
@@ -1135,8 +1307,32 @@ Return ONLY valid JSON:
         {"id": k, "label": v, "value": _QUESTION_BY_ID[k].get("default")}
         for k, v in assumed.items()
     ]
-    requirements_fields = _extract_requirements_fields(site, parsed, answers, assumed, raw_text=compiled_brief or raw_combined)
+    if _is_skipped("kitchen_type", skipped) and not (answers or {}).get("kitchen_type"):
+        if not any(d["id"] == "kitchen_type" for d in assumed_list):
+            assumed_list.append({
+                "id": "kitchen_type",
+                "label": _QUESTION_BY_ID["kitchen_type"].get("default_label") or "1 closed kitchen (usual default)",
+                "value": _QUESTION_BY_ID["kitchen_type"].get("default"),
+            })
+    requirements_fields = _extract_requirements_fields(
+        site,
+        parsed,
+        answers,
+        assumed,
+        raw_text=f"{raw_combined} {seed_prompt} {(answers or {}).get('location', '')}",
+    )
     notes_for_architect = _collect_notes_for_architect(answers)
+    # Preserve non-engine household facts explicitly stated by the user.
+    # Engine-readable items (servant quarter, rentable upper-floor entrance) are emitted in the design paragraph.
+    _INTENT_NOTES = {
+        "parents_elderly": ("household_elderly", "Elderly parents / mobility access requested"),
+        "joint_family": ("household_joint_family", "Joint family living"),
+        "work_from_home": ("household_wfh", "Work from home / home office needed"),
+    }
+    for _t in intent_tags:
+        if _t in _INTENT_NOTES:
+            _nk, _nv = _INTENT_NOTES[_t]
+            notes_for_architect.setdefault(_nk, _nv)
     final_prompt = build_final_prompt(
         requirements_fields,
         answers=answers,

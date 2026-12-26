@@ -2876,8 +2876,18 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 fl = int(payload.get("floors") or rb.get("storeys") or 2)
                 auth = str(payload.get("authority") or rb.get("authority") or "LDA")
                 style = str(payload.get("style") or rb.get("style") or "modern")
-                self._send_json(_layout_options(prompt, pw, pl, storeys=fl, authority=auth, style=style,
-                                                req=rb.get("requirements")))
+                res_opt = _layout_options(prompt, pw, pl, storeys=fl, authority=auth, style=style,
+                                          req=rb.get("requirements"))
+                excl = set(str(c) for c in (payload.get("exclude_concepts") or []))
+                if excl and isinstance(res_opt.get("options"), list):
+                    res_opt["options"] = [
+                        o for o in res_opt["options"]
+                        if str((o.get("concept") or {}).get("id") or o.get("concept") or "") not in excl
+                    ]
+                max_opt = payload.get("max_options")
+                if max_opt is not None and isinstance(res_opt.get("options"), list):
+                    res_opt["options"] = res_opt["options"][:max(1, int(max_opt))]
+                self._send_json(res_opt)
             except Exception as e_opt:
                 self._send_json({"success": False, "error": f"Could not compute layout options: {e_opt}"}, status_code=500)
             return

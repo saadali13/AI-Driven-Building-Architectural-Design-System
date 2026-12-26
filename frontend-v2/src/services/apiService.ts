@@ -219,6 +219,8 @@ class ApiService {
     floors?: number;
     authority?: string;
     style?: string;
+    max_options?: number;
+    exclude_concepts?: string[];
   }): Promise<{ success: boolean; options?: LayoutOptionItem[]; message?: string; error?: string }> {
     const res = await apiFetch(`${this.baseUrl}/api/layout_options`, {
       method: 'POST',

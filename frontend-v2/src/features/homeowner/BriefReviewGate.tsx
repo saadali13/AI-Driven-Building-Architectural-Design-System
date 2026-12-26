@@ -40,7 +40,9 @@ export interface BriefReading {
   not_stated?: string[];
   notes?: string[];
   non_standard_note?: string;
-  authority?: string;
+  authority?: string | null;
+  authority_name?: string | null;
+  authority_city?: string | null;
   authority_assumed?: boolean;
   feasibility?: {
     max_ground_coverage_pct?: number;
@@ -113,9 +115,9 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <Badge tone="warning">Check before we design</Badge>
-            <h2 className="text-lg font-bold text-ink-900 pt-1">Design Brief Review &amp; Approval</h2>
+            <h2 className="text-lg font-bold text-ink-900 pt-1">Design Prompt Review &amp; Approval</h2>
             <p className="text-xs text-slate-500">
-              This is how we read your brief. Correct anything that is wrong — nothing is designed until you approve it.
+              This is how we read your prompt. Correct anything that is wrong — nothing is designed until you approve it.
             </p>
           </div>
           <Button variant="secondary" size="sm" onClick={onBack} leftIcon={<ArrowLeft className="h-4 w-4" />}>
@@ -146,7 +148,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
         <Tabs
           items={[
-            { id: 'structured', label: 'Structured Brief' },
+            { id: 'structured', label: 'Structured Prompt' },
             { id: 'prompt', label: 'Prompt Text (Editable)' },
           ]}
           activeId={tab}
@@ -324,19 +326,16 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
         const authorityLabel =
           (!Array.isArray(ra) && (ra?.authority_name || ra?.authority)) ||
+          reading?.authority_name ||
           reading?.authority ||
-          'LDA Lahore';
+          null;
 
-        const promptStatesAuth = /\b(lda|cda|dha|rda|bahria|sbca|pda|qda|lahore|islamabad|rawalpindi|karachi)\b/i.test(
-          promptText
-        );
         const authorityAssumed =
-          reading?.authority_assumed === true ||
-          (!promptStatesAuth &&
-            (assumptions.some((a) => /authority.*assumed|no building authority was specified/i.test(a)) ||
-              !promptStatesAuth));
+          reading?.authority_assumed === true || !authorityLabel;
 
-        if (normalizedRules.length === 0 && !nonStandardNote && !authorityAssumed) return null;
+        const showRulesNumbers = Boolean(authorityLabel) && !authorityAssumed && normalizedRules.length > 0;
+
+        if (!showRulesNumbers && !nonStandardNote && !authorityAssumed) return null;
 
         return (
           <Card padding="lg" className="space-y-3" data-testid="brief-rules-applied-card">
@@ -344,13 +343,13 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <Scale className="h-4 w-4 text-accent shrink-0" />
                 <h3 className="text-sm font-semibold text-ink-900">Rules applied</h3>
-                <Badge tone="ink">{authorityLabel}</Badge>
+                {authorityLabel && !authorityAssumed && <Badge tone="ink">{authorityLabel}</Badge>}
                 {authorityAssumed && (
                   <span
                     data-testid="authority-assumed-note"
                     className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-200 text-[11px] font-medium"
                   >
-                    <span>Authority assumed: {authorityLabel}. Please confirm.</span>
+                    <span>Authority not set — please confirm.</span>
                     {onAuthorityChange && (
                       <select
                         aria-label="Confirm building authority"
@@ -361,13 +360,14 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                         className="rounded border border-amber-500/40 bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-ink-900 cursor-pointer"
                       >
                         <option value="" disabled>
-                          Change…
+                          Select…
                         </option>
                         <option value="LDA">LDA (Lahore)</option>
                         <option value="CDA">CDA (Islamabad)</option>
-                        <option value="DHA">DHA</option>
+                        <option value="DHA Lahore">DHA Lahore</option>
+                        <option value="DHA Islamabad">DHA Islamabad-Rawalpindi</option>
                         <option value="RDA">RDA (Rawalpindi)</option>
-                        <option value="Bahria Town">Bahria Town</option>
+                        <option value="Bahria Town Rawalpindi">Bahria Town Rawalpindi/Islamabad</option>
                       </select>
                     )}
                   </span>
@@ -385,7 +385,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
               </div>
             )}
 
-            {normalizedRules.length > 0 && (
+            {showRulesNumbers && (
               <div className="divide-y divide-line rounded-lg border border-line bg-surface-2/40">
                 {normalizedRules.map((item, idx) => (
                   <div
@@ -415,7 +415,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
             className="mt-0.5 h-4 w-4 rounded border-line text-accent focus:ring-accent"
           />
           <span className="text-xs text-ink-900 leading-relaxed">
-            <strong className="block text-sm">I have reviewed this brief</strong>
+            <strong className="block text-sm">I have reviewed this prompt</strong>
             I confirm the plot size, storeys, room requirements and constraints above match my intended house and authorise AI generation.
           </span>
         </label>

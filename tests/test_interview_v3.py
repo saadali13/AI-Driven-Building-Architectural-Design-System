@@ -30,7 +30,7 @@ def test_intent_phrases_trigger_right_followups():
 
     tags_r, q_r = analyze_intent("want to rent the upper portion to a tenant")
     assert "rent_portion" in tags_r
-    assert "separate_entrance" in q_r and "separate_portions" in q_r
+    assert "separate_portions" in q_r
 
     tags_w, q_w = analyze_intent("I work from home and need a home office")
     assert "work_from_home" in tags_w
@@ -51,19 +51,21 @@ def test_already_given_items_are_never_asked():
         llm_call_fn=None,
     )
     assert r["topic"] not in ("plot_size", "location", "storeys", "rooms")
-    assert r["topic"] == "parking_and_outdoor"
+    assert r["topic"] == "kitchen_type"
 
 
 def test_skip_stores_labelled_default():
     r = conduct_architect_interview(
         prompt="5 marla 25x45 LDA Lahore 2 storey 3 bedrooms",
-        skipped=["parking_and_outdoor", "style"],
+        skipped=["kitchen_type", "family_members", "small_children", "parking_and_outdoor", "style"],
         llm_call_fn=None,
     )
     assert r["interview_complete"] is True
     default_ids = {d["id"] for d in r["assumed_defaults"]}
+    assert "kitchen_type" in default_ids
     assert "parking_and_outdoor" in default_ids
     assert "style" in default_ids
+    assert "Kitchens: 1 (default, skipped)." in r["final_prompt"]
     assert "usual" in r["architect_reply"].lower()
 
 
@@ -298,3 +300,199 @@ def test_progress_never_zero_and_user_text_says_prompt_not_brief():
     assert r["progress"]["current"] >= 1
     assert "brief" not in r["architect_reply"].lower()
     assert "brief" not in r["questions"][0]["why"].lower()
+
+
+def test_bahria_rawalpindi_authority_never_falls_back_to_lda():
+    from generation.gemini_cad_engine import read_brief
+
+    p = (
+        "Design a residential house on a 10 Marla plot in Bahria Town Rawalpindi. "
+        "Include 2 bedrooms in total. Use a Modern Contemporary elevation. "
+        "Follow Bahria Town Rawalpindi byelaws for setbacks and coverage."
+    )
+    rb = read_brief(p)
+    assert rb["authority"] == "BAHRIA_RWP_ISB"
+    assert "Bahria" in (rb["authority_name"] or "")
+    assert rb["authority_assumed"] is False
+
+    # Bahria Town Lahore has no separate rule set in SQLite -> must NOT assume LDA
+    rb_lhr = read_brief("10 Marla house in Bahria Town Lahore")
+    assert rb_lhr["authority"] is None
+    assert rb_lhr["authority_assumed"] is True
+
+    # Unknown authority -> must NOT assume LDA
+    rb_unk = read_brief("10 Marla house in MDA Multan")
+    assert rb_unk["authority"] is None
+    assert rb_unk["authority_assumed"] is True
+
+
+def test_bahria_rawalpindi_not_shortened_and_roundtrips():
+    from generation.gemini_cad_engine import read_brief
+
+    r = conduct_architect_interview(
+        prompt="10 marla 35x65 in Bahria Town Rawalpindi, 2 storeys, 2 bedrooms, modern",
+        skipped=["kitchen_type"],
+        finish_now=True,
+        llm_call_fn=None,
+    )
+    assert "Bahria Town Rawalpindi" in r["final_prompt"]
+    assert "Kitchens: 1 (default, skipped)." in r["final_prompt"]
+    rb = read_brief(r["final_prompt"])
+    assert rb["authority"] == "BAHRIA_RWP_ISB"
+    assert rb["authority_assumed"] is False
+
+    # Verify zero developer wording leaks into user-visible hints
+    for q in QUESTION_BANK:
+        hl = q["hint"].lower()
+        for bad in ("recorded as an architect note", "raw text side effect", "2d solver", "2d generator"):
+            assert bad not in hl, f"Developer wording in {q['id']}: {q['hint']}"
+
+    # Plain "Bahria Town" without city must ask location and NOT auto-resolve
+    r_plain = conduct_architect_interview(
+        prompt="10 marla 35x65 in Bahria Town, 2 storeys, 3 bedrooms",
+        llm_call_fn=None,
+    )
+    assert r_plain["topic"] == "location"
+    assert r_plain["requirements_fields"]["authority"] is None
+
+
+def test_http_and_direct_interview_share_same_question_ids():
+    from generation.gemini_cad_engine import interview_brief
+
+    cases = [
+        "10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
+        # (b) 10 marla joint family with elderly parents
+        "10 marla 35x65 Bahria Town Rawalpindi 2 storeys 4 bedrooms joint family with elderly parents",
+        # (c) 1 kanal with servant quarter and rental portion
+        "1 kanal 50x90 DHA Lahore 2 storeys 5 bedrooms with servant quarter and rentable upper portion",
+    ]
+    for prompt_text in cases:
+        hist_d, hist_w = [], []
+        ans_d, ans_w = {}, {}
+        seq_d, seq_w = [], []
+        for _ in range(12):
+            rd = conduct_architect_interview(prompt=prompt_text, history=hist_d, answers=ans_d, llm_call_fn=None)
+            rw = interview_brief(prompt=prompt_text, history=hist_w, answers=ans_w)
+            seq_d.append(rd["topic"])
+            seq_w.append(rw["topic"])
+            assert [q["id"] for q in rd["optional_questions"]] == [q["id"] for q in rw["optional_questions"]]
+            if rd["interview_complete"] or rw["interview_complete"]:
+                assert rd["interview_complete"] == rw["interview_complete"]
+                break
+            q_opts = (rd.get("questions") or [{}])[0].get("options") or ["Yes"]
+            pick = q_opts[0]
+            ans_d[rd["topic"]] = pick
+            ans_w[rw["topic"]] = pick
+            hist_d = rd["history"] + [{"role": "user", "text": pick}]
+            hist_w = rw["history"] + [{"role": "user", "text": pick}]
+        assert seq_d == seq_w
+
+    # Verify merged IDs are no longer in QUESTION_BANK
+    bank_ids = {q["id"] for q in QUESTION_BANK}
+    assert "separate_entrance" not in bank_ids
+    assert "wfh" not in bank_ids
+    assert "roof_tank" not in bank_ids
+    assert "separate_portions" in bank_ids
+    assert "study_room" in bank_ids
+    assert "underground_tank" in bank_ids
+
+
+def test_final_prompt_contains_all_design_answers_and_roundtrips():
+    scenarios = [
+        # 1. 5 marla small family
+        (
+            "5 marla 25x45 LDA Lahore 2 storeys 3 bedrooms",
+            {"kitchen_type": "1 closed kitchen", "parking_and_outdoor": "1-car porch, small lawn", "style": "Minimalist"},
+            [],
+            {"bedrooms": 3, "floors": 2, "cars": 1, "must_have": ["1 closed kitchen", "1-car porch", "Minimalist"]},
+        ),
+        # 2. 10 marla joint family (no kitchen contradiction!)
+        (
+            "10 marla 35x65 Bahria Town Rawalpindi 2 storeys 4 bedrooms joint family with elderly parents",
+            {
+                "kitchen_type": "Closed + dirty kitchen",
+                "separate_portions": "Joint family (two kitchens)",
+                "parking_and_outdoor": "2-car porch, lawn & rooftop terrace",
+                "style": "Modern Contemporary",
+            },
+            [],
+            {"bedrooms": 4, "floors": 2, "cars": 2, "second_kitchen": True, "must_have": ["2 kitchens (ground floor closed + dirty kitchen)", "2-car porch", "Bahria Town Rawalpindi"]},
+        ),
+        # 3. 1 kanal with servant quarter and rental portion (engine items in design paragraph, NOT notes)
+        (
+            "1 kanal 50x90 DHA Lahore 2 storeys 5 bedrooms with servant quarter and rentable upper portion",
+            {
+                "kitchen_type": "2 kitchens (one per floor)",
+                "parking_and_outdoor": "2-car porch, lawn & rooftop terrace",
+                "style": "Modern Contemporary",
+            },
+            [],
+            {"bedrooms": 5, "floors": 2, "cars": 2, "second_kitchen": True, "servant": True, "entrance": True, "must_have": ["1 servant quarter", "a separate entrance to the upper floor", "2-car porch", "2 kitchens"]},
+        ),
+        # 4. Long first message with many spaces
+        (
+            "10 marla 35x65 CDA Islamabad 2 storeys 4 bedrooms drawing room study room prayer room laundry closed kitchen 2-car porch modern",
+            {},
+            [],
+            {"bedrooms": 4, "floors": 2, "cars": 2, "must_have": ["drawing room", "study room", "prayer room", "laundry", "2-car porch"]},
+        ),
+        # 5. User who skipped most questions
+        (
+            "5 marla 25x45 LDA Lahore",
+            {},
+            ["storeys", "rooms", "kitchen_type", "family_members", "small_children", "parking_and_outdoor", "style"],
+            {"bedrooms": 3, "floors": 2, "must_have": ["Kitchens: 1 (default, skipped)."]},
+        ),
+    ]
+    for prompt_text, ans, skipped, expect in scenarios:
+        res = conduct_architect_interview(
+            prompt=prompt_text,
+            answers=ans,
+            skipped=skipped,
+            finish_now=True,
+            llm_call_fn=None,
+        )
+        fp = res["final_prompt"]
+        design_part = fp.split("\n\nNotes for the architect")[0]
+        notes_part = fp.split("\n\nNotes for the architect")[1] if "\n\nNotes for the architect" in fp else ""
+        for phrase in expect["must_have"]:
+            assert phrase.lower() in design_part.lower(), f"Missing {phrase!r} in design paragraph:\n{design_part}"
+        if expect.get("servant"):
+            assert "servant" not in notes_part.lower(), f"servant leaked to notes:\n{notes_part}"
+        if expect.get("entrance"):
+            assert "household rental" not in notes_part.lower(), f"household rental leaked to notes:\n{notes_part}"
+        site = read_site(design_part)
+        parsed = parse_brief(
+            design_part,
+            site.get("width_ft") or 0,
+            site.get("length_ft") or 0,
+            int(site.get("storeys") or 0),
+            0,
+            0,
+        )
+        assert parsed.get("bedrooms") == expect["bedrooms"], f"{design_part} -> {parsed.get('bedrooms')}"
+        assert site.get("storeys") == expect["floors"], f"{design_part} -> {site.get('storeys')}"
+        if "cars" in expect:
+            assert parsed.get("cars") == expect["cars"], f"{design_part} -> {parsed.get('cars')}"
+        if expect.get("second_kitchen"):
+            assert parsed.get("second_kitchen") is True, f"{design_part} -> second_kitchen={parsed.get('second_kitchen')}"
+        if expect.get("servant"):
+            assert "servant" in (parsed.get("extra_rooms") or []), f"{design_part} -> extra_rooms={parsed.get('extra_rooms')}"
+        if expect.get("entrance"):
+            assert parsed.get("stair_location") == "porch", f"{design_part} -> stair_location={parsed.get('stair_location')}"
+
+
+def test_interview_brief_respects_archai_llm_off(monkeypatch):
+    import generation.gemini_cad_engine as gce
+
+    called = {"n": 0}
+
+    def _boom(*_a, **_kw):
+        called["n"] += 1
+        raise AssertionError("_call_interview_llm_json must NOT be called when ARCHAI_LLM_OFF=1")
+
+    monkeypatch.setenv("ARCHAI_LLM_OFF", "1")
+    monkeypatch.setattr(gce, "_call_interview_llm_json", _boom)
+    res = gce.interview_brief("5 marla 25x45 LDA Lahore 2 storeys 3 bedrooms")
+    assert res["success"] is True
+    assert called["n"] == 0
