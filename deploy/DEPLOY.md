@@ -108,10 +108,15 @@ Log in with your account (the data is in Neon, so all users and projects are alr
 
 ## Step 7 — update after new commits
 ```bash
-cd ~/archicraft && git pull
-docker run --rm -v "$PWD/frontend-v2":/w -w /w node:22 sh -c "npm ci && npm run build"
-docker compose --env-file deploy/.env.site -f deploy/docker-compose.yml up -d --build
+cd ~/archicraft
+export OLD=$(git rev-parse HEAD)
+git pull --ff-only && bash deploy/update.sh
 ```
+`update.sh` builds the website first, starts the new version, waits until it answers, and goes back to the old one if it
+does not. Check the folder name first (`ls ~`): on some servers it is `~/archicraft-app`.
+
+Reset and verification emails need `ARCHAI_SMTP_HOST`, `ARCHAI_SMTP_PORT`, `ARCHAI_SMTP_USER`, `ARCHAI_SMTP_PASSWORD` and
+`ARCHAI_SMTP_FROM` in the server's `.env`. `.env.example` lists every setting.
 The server restarts the site by itself after a reboot (`restart: unless-stopped`).
 
 ## Checks before showing it to anyone

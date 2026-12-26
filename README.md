@@ -2,228 +2,152 @@
 
 # ArchiCraft AI
 
-**AI-assisted residential architectural design, bylaw checking, 3D visualization, and cost estimation for Pakistani plots.**
+**House design for Pakistani plots: floor plans checked against the bylaws, a front elevation, a 3D house, a CAD file and a PKR bill of quantities, from one brief.**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-archicraft.site-0f766e?style=for-the-badge)](https://archicraft.site)
-[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](deploy/Dockerfile.api)
-[![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)](frontend-v2/package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](frontend-v2/package.json)
-[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)](frontend-v2/package.json)
+[**archicraft.site**](https://archicraft.site) · [How it works](#how-it-works) · [Run it locally](#run-it-locally) · [Deploy](#deploy) · [Security](#security)
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](deploy/Dockerfile.api)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](frontend-v2/package.json)
+[![Three.js](https://img.shields.io/badge/Three.js-0.172-000000?style=flat-square&logo=threedotjs&logoColor=white)](frontend-v2/package.json)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white)](deploy/DEPLOY.md)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](deploy/docker-compose.yml)
-[![Azure](https://img.shields.io/badge/Hosted_on-Azure_VM-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)](deploy/DEPLOY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-97CA00?style=flat-square)](LICENSE)
 
-<br />
-
-<img src="frontend-v2/public/gallery/10m/photo_3d.webp" alt="ArchiCraft AI — 10 Marla Modern Box-Frame house visualization" width="88%" />
-
-<sub>10 Marla (35' × 65') · Modern Box-Frame · DHA Islamabad · 2 storey · 4 bed</sub>
+<img src="docs/images/landing.webp" alt="The ArchiCraft landing page with a 10 marla house in 3D" width="92%" />
 
 </div>
 
-<br />
+## What you get
+
+| | |
+|---|---|
+| **An architect's interview** | One question at a time, each worked out from the last answer. It counts the bedrooms your family needs, notices when two cars will not fit your front, and writes the brief for you. English or Roman Urdu. |
+| **Layouts to choose from** | Up to four checked plans that differ in rooms, sizes and position. What you pick is what is built. Ask again and you get new ones. |
+| **Bylaw checks with the clause** | Setbacks, coverage and storeys for LDA, CDA, DHA, RDA and Bahria, each with its document, clause and page. |
+| **Front elevation** | A square-on view of the 3D model with real materials and shadows, level marks and dimensions. |
+| **3D house** | Orbit it, open the floors, walk inside, change the time of day or the car's colour, save a picture or a GLB. |
+| **CAD file** | DXF with A2 sheets: plans, roof, front and street elevation, door and window schedule, real dimension objects. |
+| **PKR estimate** | A bill of quantities measured from the plan and priced from dated sources. |
+| **People to build it** | Portals for architects, contractors and administrators, with jobs, bids, reviews and messages. |
 
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="frontend-v2/public/gallery/5m/photo_3d.webp" alt="5 Marla Modern Minimal White" width="100%" /><br />
-      <strong>5 Marla (25' × 45')</strong><br />
-      <sub>Modern Minimal White · CDA Islamabad</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="frontend-v2/public/gallery/7m/photo_3d.webp" alt="7 Marla Spanish Revival Villa" width="100%" /><br />
-      <strong>7 Marla (30' × 55')</strong><br />
-      <sub>Spanish Revival Villa · LDA Lahore</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="frontend-v2/public/gallery/1k/photo_3d.webp" alt="1 Kanal Classical Pakistani" width="100%" /><br />
-      <strong>1 Kanal (50' × 90')</strong><br />
-      <sub>Classical Pakistani · CDA Islamabad</sub>
-    </td>
+    <td width="50%"><img src="docs/images/interview.webp" alt="The interview asks about a ground-floor bedroom because the client's mother will live there" /><br /><sub>The interview follows what the client says</sub></td>
+    <td width="50%"><img src="docs/images/layouts.webp" alt="Checked layouts side by side with their real plans" /><br /><sub>Real plans to choose from, not names</sub></td>
+  </tr>
+  <tr>
+    <td><img src="frontend-v2/public/gallery/7m/elevation.webp" alt="Front elevation of a 7 marla Spanish villa" /><br /><sub>Front elevation, 7 marla Spanish villa</sub></td>
+    <td><img src="docs/images/result.webp" alt="The finished design page with the 3D house" /><br /><sub>The finished design</sub></td>
   </tr>
 </table>
 
-## Table of Contents
-
-- [About](#about)
-- [Features by Role](#features-by-role)
-- [How It Works](#how-it-works)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Configuration](#configuration)
-- [Deployment](#deployment)
-- [Security](#security)
-- [Data and Knowledge Base](#data-and-knowledge-base)
-- [Roadmap](#roadmap)
-- [Team and Supervisor](#team-and-supervisor)
-- [License](#license)
-
-## About
-
-Designing a house in Pakistan requires juggling non-uniform plot sizes (from 3 Marla to 2 Kanal and custom or corner plots), differing authority bylaws across cities and housing societies, mandatory setbacks, and multi-storey spatial constraints. ArchiCraft AI turns a plain-English brief or guided form into validated residential floor plans, front elevations, interactive 3D models, bills of quantities (BOQ), and CAD-ready exports. It combines deterministic geometric solving with hybrid retrieval over local bylaw and cost data, plus optional LLM assistance for brief parsing, layout intent, and photorealistic visualization. Beyond generation, it provides dedicated workspaces for homeowners, architects, contractors, and administrators.
-
-## Features by Role
-
-Based on the routes implemented in [`frontend-v2/src/App.tsx`](frontend-v2/src/App.tsx):
-
-- **Homeowner**
-  - Guided and prompt-based design creation (`new-design`), layout variant selection, and brief review gate
-  - Full-screen Design Workspace with 2D floor plan viewer, front elevation panel, interactive Three.js 3D viewer, and assistant tab
-  - Saved designs, design history, templates, and project management
-  - Cost estimation, budget planner, construction tracker, and document vault
-  - Shared projects, marketplace browsing (architects & contractors), jobs posting, messaging, notifications, and complaints
-- **Architect**
-  - Dashboard, find-work feed, my bids, proposals/quotations, earnings, and portfolio
-  - Client list, design reviews, and consultations
-  - Shared 2D CAD viewer, 3D viewer, and front elevation viewer
-  - Validation reports, regulations browser, technical documents, verification, and marketplace listings
-- **Contractor**
-  - Dashboard, assigned projects, drawings viewer, progress tracking, and site reports
-  - BOQ viewer, materials, labour, contractor prices, budget, and quotations
-  - Team and equipment management, find-work feed, bids, portfolio, earnings, verification, and messaging
-- **Administrator**
-  - Dashboard, analytics, reports, audit logs, system status, and admin guide
-  - User and role management, projects overview, templates, datasets, regulations, and cost tables
-  - AI provider configuration/monitoring (`admin/ai`)
-  - Architect and contractor verification queues, marketplace oversight, moderation, and complaints
-
-## How It Works
+## How it works
 
 ```mermaid
 flowchart LR
-    A["Prompt or\nGuided Form"] --> B["Brief Parser &\nReview Gate"]
-    B --> C["Site Planner &\nBylaw Envelope"]
-    C --> D["Hybrid RAG\nRetrieval"]
-    D --> E["Layout Solver &\nVariant Generator"]
-    E --> F["Validation &\nCompliance Check"]
-    F --> G["Furnishing &\nAnnotation"]
-    G --> H["2D Plans, Elevation,\n3D Model, BOQ & Exports"]
+    A["Interview, form<br/>or free text"] --> B["Brief reader"]
+    B --> C["Client approves<br/>the brief"]
+    C --> D["Bylaw envelope<br/>from the rules table"]
+    D --> E["Layout solver"]
+    E --> F{"Hard validator"}
+    F -- fails --> E
+    F -- passes --> G["Client picks<br/>a layout"]
+    G --> H["One 3D model"]
+    H --> I["Plans, elevation, 3D,<br/>DXF, quantities, cost"]
 ```
 
-- Supports offline deterministic generation (`ARCHAI_LLM_OFF=1`) as well as LLM-assisted brief reading and visualization.
-- Hybrid retrieval combines BM25, SQLite FTS, and optional vector embeddings (`data/rag_index/`).
-- Exports include DXF, SVG, PNG sheets, PDF drawing sets, and 3D model files (GLB / OBJ / BLEND where enabled).
+Three rules hold the system together:
 
-## Architecture
+1. **The language model never draws.** It reads text and may word a question. Coordinates, sizes and legal limits come from the deterministic engine and the rules table. A model answer that contains a figure nobody gave is thrown away.
+2. **One model, every drawing.** The plan, the elevation, the 3D house, the CAD file and the quantities are read from the same solids, so they cannot disagree.
+3. **No invented rules.** Every number in [`data/rules/rules_table.csv`](data/rules/rules_table.csv) carries its source. What could not be verified is marked so and shown as unverified.
+
+Without a Gemini key the whole design path still works, interview included.
 
 ```mermaid
 flowchart TD
-    Browser["Browser\n(React 19 + Vite + Three.js)"] -->|HTTPS 443| Caddy["Caddy 2 Reverse Proxy\n(Automatic TLS + Static /srv/www)"]
-    Caddy -->|/api/*, /output/*, /export*| API["Python API Server\n(api_server.py :8000)"]
-    API --> DB["Neon PostgreSQL\n(or local SQLite)"]
-    API --> RAG["Local Knowledge Base\n(data/db/archicraft.sqlite +\ndata/rag_index/)"]
-    API --> AI["AI Providers\n(Gemini Key Pool / optional Claude)"]
-    API --> Disk["Docker Volumes\n(archi_output, archi_instance)"]
+    Browser["Browser: React, Three.js"] -->|HTTPS| Caddy["Caddy: TLS, security headers, static site"]
+    Caddy -->|/api, /output| API["Python API, unprivileged container"]
+    API --> DB[("PostgreSQL on Neon")]
+    API --> Engine["Solver, validator, renderers"]
+    API -.->|optional| Gemini["Gemini"]
+    API --> Vol[("Volumes: designs, instance")]
 ```
 
-## Tech Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| **Frontend** | React 19.3, TypeScript 7.0, Vite 8.3, Tailwind CSS 4.3 | Studio SPA, role portals, responsive UI |
-| **3D & Visualization** | Three.js 0.172, `@react-three/fiber`, Recharts 3.11 | Interactive 3D house viewer, walkthrough, hero scene, charts |
-| **UI & Forms** | Radix UI, Lucide icons, React Hook Form, Zod, TanStack Table, Sonner | Accessible components, validation, tables, toasts |
-| **Backend API** | Python 3.12 (`http.server` in `api_server.py`), Pydantic 2.5+ | REST endpoints, job queue, auth, exports |
-| **Geometry & CAD** | Shapely, ezdxf, Matplotlib (Agg), NetworkX, NumPy, Pillow | Spatial solver, setbacks, 2D rendering, DXF/PDF generation |
-| **RAG & Embeddings** | SQLite FTS5, BM25 (`bm25_v2.json`), FastEmbed (`>=0.4`) | Hybrid retrieval over bylaws, rules, costs, and reference plans |
-| **AI Providers** | `google-genai` (Gemini key pool) and optional Anthropic Claude router | Brief parsing, layout intent, optional photorealistic views |
-| **Database** | PostgreSQL (Neon, via `psycopg[binary]`) / SQLite (local dev & tests) | Accounts, projects, sessions, files backup, audit logs |
-| **Deployment** | Docker Compose, `caddy:2`, Azure VM (Ubuntu 24.04) | Containerized API, static frontend, automatic HTTPS |
-| **Testing** | pytest (Python), Vitest + Testing Library (frontend), oxlint | Unit, integration, solver, and UI tests |
-
-## Project Structure
+## Project layout
 
 ```text
-.
-├── api_server.py          # Main Python HTTP server, API routes, and static serving
-├── adapter/               # Reserved pipeline adapter directory (.gitkeep)
-├── cad/                   # Reserved CAD module directory (.gitkeep)
-├── config/                # Backend configuration modules
-├── data/                  # SQLite reference DB (data/db/archicraft.sqlite) & RAG index (untracked)
-├── dataset/               # Reserved dataset directory (.gitkeep)
-├── deploy/                # Dockerfile.api, docker-compose.yml, Caddyfile, DEPLOY.md
-├── docs/                  # Project documentation and handoff reports
-├── frontend/              # Secondary legacy management dashboard (preserved)
-├── frontend-v2/           # Primary ArchiCraft AI Studio frontend (React + Vite + Three.js)
-├── generation/            # Layout solver, bylaw engine, RAG retrieval, elevation & 3D engines
-├── knowledge/             # Domain knowledge assets
-├── layout_engine/         # Reserved layout engine directory (.gitkeep)
-├── pipeline/              # Reserved pipeline directory (.gitkeep)
-├── requirements.txt       # Full local Python dependencies (incl. pytest, OCR, OR-Tools)
-├── retrieval/             # Reserved retrieval directory (.gitkeep)
-├── scripts/               # Utility, verification, profiling, and secret-scan scripts
-├── store/                 # Auth, security, DB access, jobs, marketplace, payments, release 2
-├── tests/                 # Backend pytest test suite
-├── three_d/               # Reserved 3D directory (.gitkeep)
-└── LICENSE                # MIT License
+api_server.py       HTTP API and job queue
+generation/         the design engine
+  architect_interview.py   the interview
+  program_solver.py        rooms to plan
+  plan_geometry_engine.py  the validator
+  variety.py               different layouts, and building the one that was picked
+  massing_render.py        the solids every drawing is made from
+  roof_extras.py           tank, spiral stair, terrace roofs, roof doors
+  render3d.py              3D pictures
+  elevation_photo.py       front elevation sheet
+  dxf_export.py            CAD file and sheets
+store/              accounts, sessions, security, projects, jobs, marketplace
+frontend-v2/        the website (React, TypeScript, Vite, Tailwind, Three.js)
+data/               rules, regulations, costs, reference plans
+deploy/             Docker, Caddy, server guide, update script
+tests/              backend tests
+docs/               decisions and reports
+frontend/           the earlier dashboard, kept as it was
 ```
 
-## Getting Started
+## Run it locally
 
-### Prerequisites
-
-- Python `3.12+` (local dev also tested on `3.14`)
-- Node.js `22+` and `npm`
-- Git
-
-### 1. Clone and Configure
+You need Python 3.12 or newer, Node.js 22 or newer, and Git.
 
 ```bash
 git clone https://github.com/saadali13/AI-Driven-Building-Architectural-Design-System.git
 cd AI-Driven-Building-Architectural-Design-System
-cp .env.example .env
-```
-
-For local offline development without PostgreSQL or Gemini credits, set:
-
-```env
-ARCHAI_USE_SQLITE=1
-ARCHAI_LLM_OFF=1
-```
-
-### 2. Run the Backend
-
-```bash
+cp .env.example .env          # works as it is: SQLite, no AI key needed
 python -m pip install -r requirements.txt
 python api_server.py --port 8000
 ```
 
-The API listens on `http://127.0.0.1:8000`.
-
-### 3. Run the Frontend
+In a second terminal:
 
 ```bash
 cd frontend-v2
 npm ci
-npm run dev
+npm run dev                   # open the address it prints
 ```
 
-Open the URL printed by Vite (default dev server origin configured in backend CORS is `http://localhost:5174` or `http://127.0.0.1:5174`; set `ARCHAI_ALLOWED_ORIGIN` in `.env` if your Vite port differs).
+If your browser address is not `http://localhost:5174`, put it in `ARCHAI_ALLOWED_ORIGIN` in `.env`.
 
-### 4. Run Tests
+### Tests
 
-Stop the running API server before running backend tests so SQLite files are not locked.
+Stop the API first, so the SQLite files are not locked.
 
 ```bash
-# Backend (offline, SQLite only — no Gemini credits, no live Postgres)
 ARCHAI_USE_SQLITE=1 ARCHAI_LLM_OFF=1 python -m pytest tests -q -k "not live"
-
-# Frontend
-cd frontend-v2
-npm test -- --pool=threads
+cd frontend-v2 && npx tsc -p tsconfig.app.json --noEmit && npx vitest run
 ```
 
-On Windows PowerShell:
+PowerShell: `$env:ARCHAI_USE_SQLITE="1"; $env:ARCHAI_LLM_OFF="1"; python -m pytest tests -q -k "not live"`
 
-```powershell
-$env:ARCHAI_USE_SQLITE="1"; $env:ARCHAI_LLM_OFF="1"; python -m pytest tests -q -k "not live"
+## Deploy
+
+Production is one Ubuntu server with Docker Compose. Caddy gets the certificate and serves the website; the API runs beside it and is not reachable from outside. [`deploy/DEPLOY.md`](deploy/DEPLOY.md) has every step, from a new server to a running site.
+
+To update a running site, on the server and in the project folder:
+
+```bash
+bash deploy/update.sh
 ```
 
-## Configuration
+It builds first and restarts after. If the new version does not answer, it starts the previous one again.
 
-See [`.env.example`](.env.example) for a complete template with comments. Never commit real values.
+- `.env` is written on the server and never committed.
+- `data/rag_index/` is not in Git and is copied to the server separately.
+- Designs live in Docker volumes. Never run `docker compose down -v`.
+
+<details>
+<summary><b>All settings</b></summary>
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -268,39 +192,21 @@ See [`.env.example`](.env.example) for a complete template with comments. Never 
 | `ARCHAI_FILE_DB_CAP_MB`, `ARCHAI_FILE_DB_MAX_MB`, `ARCHAI_DRAWINGS_IN_DB`, `ARCHAI_FILES_IN_DB` | No | Control file backup/storage in PostgreSQL |
 | `ARCHAI_VECTOR_INDEX` | No | Path override for RAG vector index |
 
-## Deployment
-
-Production runs on an **Azure VM (Ubuntu 24.04)** using **Docker Compose** and **Caddy 2** with automatic HTTPS on **`archicraft.site`**. See [`deploy/DEPLOY.md`](deploy/DEPLOY.md) for the full step-by-step guide.
-
-Quick overview on the server:
-
-```bash
-git clone https://github.com/saadali13/AI-Driven-Building-Architectural-Design-System.git archicraft-app
-cd archicraft-app
-# Create .env manually on the server (chmod 600 .env) and deploy/.env.site (SITE_DOMAIN=archicraft.site)
-# Copy data/rag_index/ (bm25_v2.json, corpus.jsonl) onto the server separately — it is git-ignored.
-docker run --rm -v "$PWD/frontend-v2":/w -w /w node:22 sh -c "npm ci && npm run build"
-docker compose --env-file deploy/.env.site -f deploy/docker-compose.yml up -d --build
-```
-
-- **Important:** `data/rag_index/` is excluded from Git and must be copied to the server separately (e.g. via `scp`).
-- **Important:** Create `.env` directly on the server — never commit it to Git.
-- Generated files and local instance state persist in Docker volumes `archi_output` and `archi_instance` (avoid `docker compose down -v`).
+</details>
 
 ## Security
 
-Implemented controls verified in [`store/websec.py`](store/websec.py), [`store/security.py`](store/security.py), and [`generation/ai_provider.py`](generation/ai_provider.py):
+- **Sessions** are `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Every change also needs a CSRF token and an allowed origin.
+- **Passwords** are stored with PBKDF2-SHA256 at 600,000 rounds. Reset links work once, for 30 minutes, and sign out every other device.
+- **Administrators** need a second factor (TOTP).
+- **Limits** per address and per account cover sign-in, sign-up, reset emails, the API as a whole and the heavy design calls.
+- **The browser** runs only this site's own scripts: a strict Content-Security-Policy, HSTS and no framing, on the pages ([`deploy/Caddyfile`](deploy/Caddyfile)) and on the API ([`store/websec.py`](store/websec.py)).
+- **The containers** have no spare Linux capabilities and cannot gain privileges. The API runs as an ordinary user.
+- **Files** of a design are served only to its owner and to people it was shared with.
 
-- **Session & CSRF protection:** Sessions are stored in an `HttpOnly` cookie (`archai_session`), paired with a double-submit `archai_csrf` cookie echoed in `X-CSRF-Token` for state-changing requests.
-- **Secure cookies by default:** `ARCHAI_COOKIE_SECURE=1` marks auth and CSRF cookies `Secure` behind HTTPS.
-- **Strict Origin & CORS enforcement:** Cross-site browser requests are rejected; wildcard `*` is never honoured for `Access-Control-Allow-Origin`.
-- **Security headers & CSP:** Applied on every response, with optional `ARCHAI_CSP_EXTRA` for external gateways.
-- **Admin 2FA:** RFC 6238 TOTP two-factor authentication is implemented with stdlib only and required for admin API routes by default (`ARCHAI_ADMIN_2FA=1`).
-- **Rate limiting:** Per-IP and per-account sliding-window limits cover logins (`5/15m`), registrations (`10/h`), MFA attempts (`10/15m`), password resets (`3/h` per account, `10/h` per IP), general `/api/` traffic (`600/min`), and heavy generation/AI/export endpoints (`60/10m`).
-- **Optional hardening:** Breached-password checks via k-anonymity (`ARCHAI_HIBP=1`) and Cloudflare Turnstile on sign-up.
-- **Secret hygiene:** `.env*`, keys, and `data/rag_index/` are git-ignored; a pre-commit secret scan hook exists in `.githooks/`; API keys are rotated across the pool and masked in logs (`generation/ai_provider.py`).
+Found a weakness? Please report it privately through [GitHub security advisories](https://github.com/saadali13/AI-Driven-Building-Architectural-Design-System/security/advisories/new), not in a public issue.
 
-## Data and Knowledge Base
+## Data
 
 Reference data in `data/db/archicraft.sqlite` (read-only verified counts):
 
@@ -314,25 +220,14 @@ Reference data in `data/db/archicraft.sqlite` (read-only verified counts):
   - **RDA** (Rawalpindi) — `30` rules
 - **Additional reference tables:** `1,502` regulation clauses, `1,423` code clauses, `1,397` indexed source documents (`source_docs_fts`), `378` seismic zone rows, `82` cost items, `64` quantity factors, `45` reference plans, `38` CAD plans, `25` BOQ materials, and `18` facade definitions.
 
-> **Disclaimer:** ArchiCraft AI provides software-assisted design validation and cost estimation for educational and conceptual planning purposes. It is **not** a substitute for official municipal approval or licensed structural/architectural certification. Always verify setbacks, bylaws, and structural drawings directly with the relevant authority and a registered architect/engineer.
+## Before you build
 
-## Roadmap
+ArchiCraft prepares the design set. A PCATP-registered architect and a structural engineer must check it, add the structural design and stamp it for your authority before submission or construction. Estimates are not quotations.
 
-Items documented in [`docs/handoff/FRONTEND_MASTER_PLAN.md`](docs/handoff/FRONTEND_MASTER_PLAN.md), [`deploy/DEPLOY.md`](deploy/DEPLOY.md), and [`store/security.py`](store/security.py):
+## Team
 
-- Verify and promote remaining image-read / OCR bylaw quotes in `data/db/archicraft.sqlite`.
-- Move in-memory rate-limiting counters (`store/security.py`) to a shared store (Redis/Postgres) if scaling beyond a single backend process.
-- Optional activation of paid plans and live Safepay checkout (`ARCHAI_BILLING_ENABLED=1` / `VITE_BILLING_ENABLED=1`) once business approval is complete.
-- Expanded end-to-end QA, accessibility, and performance audits across all role portals.
-
-## Team and Supervisor
-
-- **Saad Ali Qureshi** — `BSE223018`
-- **Osama Ishaq** — `BSE231002`
-- **Muhammad Fraz Asif** — `BSE231053`
-- **Supervisor:** Dr. Aamer Nadeem
-- **Institution:** Capital University of Science and Technology (CUST), Islamabad
+Saad Ali Qureshi (BSE223018), Osama Ishaq (BSE231002) and Muhammad Fraz Asif (BSE231053), supervised by Dr. Aamer Nadeem at the Capital University of Science and Technology, Islamabad.
 
 ## License
 
-This repository includes a [`LICENSE`](LICENSE) file under the **MIT License** (`Copyright (c) 2026 Saad Ali`). Developed as an academic Final Year Project at CUST, Islamabad.
+[MIT](LICENSE). The car models in `frontend-v2/public/models/cars` come from third parties; see the [note there](frontend-v2/public/models/cars/README.md).

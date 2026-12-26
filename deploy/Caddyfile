@@ -1,16 +1,44 @@
 # ArchiCraft AI - public site. Caddy gets and renews the HTTPS certificate by itself.
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+
+	# Every page and file: the browser may only run this site's own code, and nobody may frame it.
+	# The API sends the same headers for its own answers (store/websec.py); "?" keeps those as they are.
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self)"
+		?Cross-Origin-Opener-Policy "same-origin"
+		?Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests"
+		-Server
+	}
+
+	# Never served, whatever ends up in the web folder
+	@private path /.env* /.git* *.map *.bak *.sqlite *.db
+	handle @private {
+		respond 404
+	}
+
 	@api path /api/* /output/* /outputs/* /references* /generate_from_reference* /regenerate* /undo* /redo* /designs* /export*
 	handle @api {
 		reverse_proxy api:8000
 	}
+
 	handle {
 		root * /srv/www
+		# built files carry a hash in their name: they can be kept for a year; the page itself is always re-checked
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@pictures path /gallery/* /auth/* /styles/* /features/* /fonts/* /models/* /hero/*
+		header @pictures Cache-Control "public, max-age=86400"
+		@page not path /assets/* /gallery/* /auth/* /styles/* /features/* /fonts/* /models/* /hero/*
+		header @page Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
-	}
-	request_body {
-		max_size 12MB
 	}
 }

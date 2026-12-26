@@ -13,7 +13,8 @@
 .env.staging
 .env.test
 .env.*
-!.env.example          # ONLY the safe example template is allowed
+# ONLY the safe example template is allowed
+!.env.example
 
 # ---------------------------------------------------------------------------
 # PYTHON — COMPILED, CACHE, VIRTUAL ENVIRONMENTS
@@ -288,3 +289,6 @@ agent_reports/
 *.local.txt
 # Ignore all of data/rag_index/ (including vector_prev)
 data/rag_index/
+
+# README pictures
+!docs/images/*.webp

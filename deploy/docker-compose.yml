@@ -13,6 +13,16 @@ services:
     volumes:
       - archi_output:/app/output
       - archi_instance:/app/instance
+    # the API runs as an ordinary user (see Dockerfile.api) and can gain no more rights than it starts with
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/config/public', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 4
+      start_period: 60s
     restart: unless-stopped
   web:
     image: caddy:2
@@ -24,6 +34,9 @@ services:
       - ../frontend-v2/dist:/srv/www:ro
       - caddy_data:/data
     depends_on: [api]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     restart: unless-stopped
 volumes:
   archi_output:
