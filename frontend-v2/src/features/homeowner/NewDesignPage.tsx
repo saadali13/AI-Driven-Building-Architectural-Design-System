@@ -101,7 +101,9 @@ export const NewDesignPage: React.FC = () => {
   const [layoutOptions, setLayoutOptions] = useState<LayoutOptionItem[]>([]);
   const [layoutOptionsLoading, setLayoutOptionsLoading] = useState(false);
   const [layoutOptionsError, setLayoutOptionsError] = useState<string | null>(null);
+  const [allConceptsShown, setAllConceptsShown] = useState(false);
   const layoutOptionsPromptRef = useRef<string>('');
+  const shownConceptsRef = useRef<string[]>([]);
 
   // Extraction / Brief reading & Improve prompt
   const [analyzing, setAnalyzing] = useState(false);
@@ -134,7 +136,7 @@ export const NewDesignPage: React.FC = () => {
   } | null>(null);
 
   // Generation progress
-  const [jobStage, setJobStage] = useState('Submitting your approved brief...');
+  const [jobStage, setJobStage] = useState('Submitting your approved prompt...');
   const [jobStageIndex, setJobStageIndex] = useState(0);
   const [jobProgress, setJobProgress] = useState(5);
   const [queuePosition, setQueuePosition] = useState<number>(0);
@@ -249,18 +251,18 @@ export const NewDesignPage: React.FC = () => {
           setGenError({
             kind: 'offline',
             title: 'The design server restarted and this design was interrupted',
-            detail: 'Your brief text has been kept safe. Click Retry Generation to start again.',
+            detail: 'Your prompt text has been kept safe. Click Retry Generation to start again.',
           });
         } else if (isOffline) {
           setGenError({
             kind: 'offline',
             title: 'Design server is temporarily unreachable',
-            detail: 'Your brief text has been kept safe. Check that the server is running and retry.',
+            detail: 'Your prompt text has been kept safe. Check that the server is running and retry.',
           });
         } else if (msg.includes('HTTP 400')) {
           setGenError({
             kind: 'bad_request',
-            title: 'Your brief needs one more detail',
+            title: 'Your prompt needs one more detail',
             detail: msg.replace(/^.*HTTP 400\):\s*/i, ''),
           });
         } else {
@@ -361,7 +363,7 @@ export const NewDesignPage: React.FC = () => {
         setLiveReadingError(
           msg.includes('Failed to fetch') || msg.includes('NetworkError')
             ? 'Design server unreachable. Your prompt is kept safe.'
-            : msg || 'Could not read brief automatically.'
+            : msg || 'Could not read prompt automatically.'
         );
       } finally {
         if (seq === liveReadSeqRef.current) {
@@ -385,9 +387,9 @@ export const NewDesignPage: React.FC = () => {
     } catch (e: any) {
       const msg = String(e?.message || '');
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-        setAnalyzeError('The design server is currently offline. Your brief text is kept safe — please retry once the server is running.');
+        setAnalyzeError('The design server is currently offline. Your prompt text is kept safe — please retry once the server is running.');
       } else {
-        setAnalyzeError(msg || 'Could not analyse your brief. Please check your text and try again.');
+        setAnalyzeError(msg || 'Could not analyse your prompt. Please check your text and try again.');
       }
       return null;
     } finally {
@@ -407,7 +409,7 @@ export const NewDesignPage: React.FC = () => {
     } catch (e: any) {
       const msg = String(e?.message || '');
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-        setAnalyzeError('The design server is currently offline. Your brief text is kept safe — please retry once the server is running.');
+        setAnalyzeError('The design server is currently offline. Your prompt text is kept safe — please retry once the server is running.');
       } else {
         setAnalyzeError(msg || 'Could not improve your prompt. Please check your text and try again.');
       }
@@ -435,31 +437,70 @@ export const NewDesignPage: React.FC = () => {
   };
 
   const fetchLayoutOptionsForPrompt = useCallback(
-    async (rawPrompt: string, readingOverride?: BriefReading | null) => {
+    async (
+      rawPrompt: string,
+      readingOverride?: BriefReading | null,
+      opts?: { excludeConcepts?: string[]; append?: boolean; maxOptions?: number }
+    ) => {
       const trimmed = rawPrompt.trim();
       if (!trimmed) return;
-      if (layoutOptionsPromptRef.current === trimmed && layoutOptions.length > 0) return;
+      const isExpand = Boolean(opts?.append && opts?.excludeConcepts?.length);
+      if (!isExpand && layoutOptionsPromptRef.current === trimmed && layoutOptions.length > 0) return;
       layoutOptionsPromptRef.current = trimmed;
       setLayoutOptionsLoading(true);
       setLayoutOptionsError(null);
+      if (!isExpand) {
+        setAllConceptsShown(false);
+        shownConceptsRef.current = [];
+      }
       let timedOut = false;
       const timeoutId = window.setTimeout(() => {
         timedOut = true;
         setLayoutOptionsLoading(false);
         setLayoutOptionsError('Layout options are taking longer than usual');
-      }, 20000);
+      }, 45000);
       try {
         const r = readingOverride ?? briefReadingRef.current;
+        const excludeList = opts?.excludeConcepts?.length ? opts.excludeConcepts : undefined;
         const res = await apiService.getLayoutOptions({
           prompt: trimmed,
           plot_width: r?.plot?.width_ft,
           plot_length: r?.plot?.length_ft,
-          floors: r?.storeys ? r.storeys + 1 : undefined,
+          floors: r?.storeys || undefined,
+          authority: r?.authority || undefined,
           style: r?.style,
+          max_options: opts?.maxOptions ?? 1,
+          ...(excludeList ? { exclude_concepts: excludeList } : {}),
         });
         if (timedOut) return;
-        if (Array.isArray(res?.options) && res.options.length > 0) {
-          setLayoutOptions(res.options);
+        const incoming = Array.isArray(res?.options) ? res.options : [];
+        const extractCid = (o: LayoutOptionItem) =>
+          (typeof o.concept === 'string' ? o.concept : o.concept?.id || '').trim().toLowerCase();
+        if (incoming.length > 0) {
+          if (isExpand) {
+            setLayoutOptions((prev) => {
+              const seen = new Set(prev.map(extractCid).filter(Boolean));
+              const fresh = incoming.filter((o) => {
+                const cid = extractCid(o);
+                return cid && !seen.has(cid);
+              });
+              const merged = [...prev, ...fresh].map((item, idx) => ({
+                ...item,
+                variant_index: item.variant_index ?? idx,
+              }));
+              shownConceptsRef.current = Array.from(new Set(merged.map(extractCid).filter(Boolean)));
+              if (fresh.length === 0 || shownConceptsRef.current.length >= 4) {
+                setAllConceptsShown(true);
+              }
+              return merged;
+            });
+          } else {
+            shownConceptsRef.current = Array.from(new Set(incoming.map(extractCid).filter(Boolean)));
+            setLayoutOptions(incoming);
+            setAllConceptsShown(shownConceptsRef.current.length >= 4);
+          }
+        } else if (isExpand) {
+          setAllConceptsShown(true);
         } else {
           setLayoutOptionsError('No layout variations found; you can still approve and generate.');
         }
@@ -1582,21 +1623,50 @@ export const NewDesignPage: React.FC = () => {
                           ? designResult.variant_index
                           : variantIndex;
                       return (
-                        <LayoutOptionsPicker
-                          compact
-                          title="Layout options (A / B / C)"
-                          subtitle="Select another layout concept to generate a different room arrangement."
-                          options={layoutOptions}
-                          selectedVariant={activeVariant}
-                          onSelectVariant={(idx) => {
-                            if (idx !== activeVariant) {
-                              handleApproveAndGenerate(idx);
-                            }
-                          }}
-                          loading={layoutOptionsLoading}
-                          error={layoutOptionsError}
-                          disabled={refineBusy}
-                        />
+                        <div className="space-y-2">
+                          <LayoutOptionsPicker
+                            compact
+                            title="Layout concepts"
+                            subtitle="Each card shows a distinct room arrangement labelled by type."
+                            options={layoutOptions}
+                            selectedVariant={activeVariant}
+                            onSelectVariant={(idx) => {
+                              if (idx !== activeVariant) {
+                                handleApproveAndGenerate(idx);
+                              }
+                            }}
+                            loading={layoutOptionsLoading}
+                            error={layoutOptionsError}
+                            onRetry={() => {
+                              layoutOptionsPromptRef.current = '';
+                              void fetchLayoutOptionsForPrompt(
+                                (designResult?.brief || designResult?.prompt || promptText || '').trim()
+                              );
+                            }}
+                            disabled={refineBusy}
+                          />
+                          {allConceptsShown ? (
+                            <p className="text-[11px] text-ink-500">
+                              All 4 layout concepts have been shown (Classic, Front courtyard, Rear courtyard, Twin courtyard).
+                            </p>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={layoutOptionsLoading || refineBusy}
+                              onClick={() => {
+                                const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
+                                void fetchLayoutOptionsForPrompt(active, undefined, {
+                                  excludeConcepts: shownConceptsRef.current,
+                                  append: true,
+                                  maxOptions: 3,
+                                });
+                              }}
+                              className="text-xs font-medium text-accent hover:underline cursor-pointer disabled:opacity-50"
+                            >
+                              Show more layout concepts
+                            </button>
+                          )}
+                        </div>
                       );
                     })()}
 
@@ -1820,10 +1890,26 @@ export const NewDesignPage: React.FC = () => {
                       setNewVarOpen(false);
                       setRefineError(null);
                       setRefineOpen(true);
+                      if (!allConceptsShown && shownConceptsRef.current.length > 0) {
+                        const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
+                        void fetchLayoutOptionsForPrompt(active, undefined, {
+                          excludeConcepts: shownConceptsRef.current,
+                          append: true,
+                          maxOptions: 3,
+                        });
+                      }
                     }}
                     busy={refineBusy}
                     onConfirm={async () => {
                       const prevVer = designResult.version || 1;
+                      const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
+                      if (!allConceptsShown && shownConceptsRef.current.length > 0) {
+                        void fetchLayoutOptionsForPrompt(active, undefined, {
+                          excludeConcepts: shownConceptsRef.current,
+                          append: true,
+                          maxOptions: 3,
+                        });
+                      }
                       setRefineBusy(true);
                       try {
                         const res = await apiService.regenerateWithImprovement({

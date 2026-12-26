@@ -3,10 +3,10 @@ import { Check, Loader2 } from 'lucide-react';
 import type { LayoutOptionItem } from '../../services/apiService';
 
 const CONCEPT_LABELS: Record<string, string> = {
-  classic: 'Classic band plan',
+  classic: 'Classic',
   front_court: 'Front courtyard',
   rear_court: 'Rear courtyard',
-  twin_court: 'Courtyard house',
+  twin_court: 'Twin courtyard',
   l_shape: 'L-shaped courtyard',
   u_shape: 'U-shaped courtyard',
 };
@@ -14,7 +14,7 @@ const CONCEPT_LABELS: Record<string, string> = {
 export function formatConceptLabel(
   concept: LayoutOptionItem['concept'] | string | undefined | null
 ): string {
-  if (!concept) return 'Classic band plan';
+  if (!concept) return 'Classic';
   const rawId = typeof concept === 'string' ? concept : concept.id || '';
   const key = rawId.trim().toLowerCase();
   if (key && CONCEPT_LABELS[key]) {
@@ -207,15 +207,15 @@ export const LayoutOptionsPicker: React.FC<LayoutOptionsPickerProps> = ({
   onRetry,
   compact = false,
   disabled = false,
-  title = 'Choose a layout concept',
-  subtitle = 'Select Layout A, B, or C to preview a distinct room arrangement for your brief.',
+  title = 'Layout preview',
+  subtitle = 'One validated layout concept for your prompt.',
 }) => {
   if (loading && options.length === 0) {
     return (
       <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
         <div className="flex items-center gap-2 text-xs font-medium text-ink-700">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-          Preparing Layout A / B / C options...
+          Generating your layout, about 10 seconds...
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[0, 1, 2].map((idx) => (

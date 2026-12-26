@@ -219,6 +219,8 @@ class ApiService {
     floors?: number;
     authority?: string;
     style?: string;
+    max_options?: number;
+    exclude_concepts?: string[];
   }): Promise<{ success: boolean; options?: LayoutOptionItem[]; message?: string; error?: string }> {
     const res = await apiFetch(`${this.baseUrl}/api/layout_options`, {
       method: 'POST',
@@ -234,10 +236,11 @@ class ApiService {
 
   async interviewBrief(payload: {
     prompt: string;
-    history?: Array<{ role: string; text: string }>;
+    history?: Array<{ role: string; text: string; topic?: string }>;
     message?: string;
     skipped?: string[];
     answers?: Record<string, string>;
+    round_num?: number;
   }): Promise<any> {
     return this.postScript('/api/brief/interview', payload);
   }

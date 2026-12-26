@@ -7,6 +7,9 @@ def test_interview_roman_urdu_multi_turn_completes_without_loop():
         "lahore mein",
         "do manzil",
         "char kamre aur drawing room",
+        "1 closed kitchen",
+        "5 to 7 members",
+        "Yes",
         "ek gari",
         "modern",
         "bas",
@@ -28,7 +31,7 @@ def test_interview_roman_urdu_multi_turn_completes_without_loop():
         history = res["history"]
         turns += 1
 
-    assert turns <= 7
+    assert turns <= 10
     assert res["interview_complete"] is True
     assert res["parsed"]["floors"] == 2
     assert res["parsed"]["bedrooms"] == 4
@@ -43,8 +46,8 @@ def test_interview_all_at_once_completes_immediately():
     res = conduct_architect_interview(
         prompt="",
         history=[],
-        message="10 marla DHA lahore 2 storey 4 bed drawing room 1 car porch modern style",
-        skipped=[],
+        message="10 marla DHA lahore 2 storey 4 bed drawing room 1 closed kitchen 1 car porch modern style",
+        skipped=["family_members", "small_children"],
         llm_call_fn=None,
     )
     assert res["interview_complete"] is True
@@ -55,16 +58,42 @@ def test_interview_all_at_once_completes_immediately():
 
 
 def test_interview_skip_run_counts_progress_to_6_of_6():
-    res = conduct_architect_interview(
+    skipped_all = ["location_2", "storeys_3", "rooms_4", "kitchen_type", "family_members", "small_children", "parking_and_outdoor_5", "style_6"]
+    res1 = conduct_architect_interview(
         prompt="",
         history=[],
         message="5 marla 25x45",
-        skipped=["location_2", "storeys_3", "rooms_4", "parking_and_outdoor_5", "style_6"],
+        skipped=skipped_all,
         llm_call_fn=None,
     )
-    assert res["interview_complete"] is True
-    assert res["progress"] == {"current": 6, "total": 6}
-    assert "thanks, i have everything i need" in res["architect_reply"].lower()
+    # Authority is required: skipping once asks location once more and does not assume LDA
+    assert res1["topic"] == "location"
+    assert res1["interview_complete"] is False
+    assert res1["requirements_fields"]["authority"] is None
+
+    res2 = conduct_architect_interview(
+        prompt="",
+        history=res1["history"],
+        message="Skip - use the usual choice.",
+        skipped=skipped_all,
+        llm_call_fn=None,
+    )
+    assert res2["topic"] == "location"
+    assert res2["interview_complete"] is False
+    assert res2["requirements_fields"]["authority"] is None
+
+    res3 = conduct_architect_interview(
+        prompt="",
+        history=res2["history"],
+        message="Skip - use the usual choice.",
+        skipped=skipped_all,
+        llm_call_fn=None,
+    )
+    assert res3["interview_complete"] is True
+    assert res3["authority_needs_confirm"] is True
+    assert res3["requirements_fields"]["authority"] is None
+    assert res3["progress"] == {"current": 6, "total": 6}
+    assert "thanks, i have everything i need" in res3["architect_reply"].lower()
 
 
 def test_interview_llm_loop_guard_overrides_after_2_asks():
@@ -96,12 +125,12 @@ def test_interview_llm_loop_guard_overrides_after_2_asks():
 def test_interview_negation_english_and_roman_urdu():
     # Run A
     hist = []
-    res = conduct_architect_interview(prompt="", history=hist, skipped=[], llm_call_fn=None)
+    res = conduct_architect_interview(prompt="", history=hist, skipped=["family_members", "small_children"], llm_call_fn=None)
     hist = res["history"]
-    for ans in ["5 marla islamabad", "teen manzil", "3 bed 2 bath aur ek study", "koi gari nahi, chhota lawn", "spanish"]:
+    for ans in ["5 marla islamabad", "teen manzil", "3 bed 2 bath aur ek study", "1 closed kitchen", "koi gari nahi, chhota lawn", "spanish"]:
         if res["interview_complete"]:
             break
-        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=[], llm_call_fn=None)
+        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=["family_members", "small_children"], llm_call_fn=None)
         hist = res["history"]
     assert res["interview_complete"] is True
     low = res["compiled_brief"].lower()
@@ -128,12 +157,12 @@ def test_interview_negation_english_and_roman_urdu():
 def test_interview_ek_kanal_das_marla_aadha_kanal_and_no_false_completion():
     # Run B: ek kanal
     hist = []
-    res = conduct_architect_interview(prompt="", history=hist, skipped=[], llm_call_fn=None)
+    res = conduct_architect_interview(prompt="", history=hist, skipped=["family_members", "small_children"], llm_call_fn=None)
     hist = res["history"]
-    for ans in ["ek kanal", "bahria town rawalpindi", "double story", "5 bedroom, servant quarter, basement", "2 gari, lawn", "traditional"]:
+    for ans in ["ek kanal", "bahria town rawalpindi", "double story", "5 bedroom, servant quarter, basement", "1 closed kitchen", "2 gari, lawn", "traditional"]:
         if res["interview_complete"]:
             break
-        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=[], llm_call_fn=None)
+        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=["family_members", "small_children"], llm_call_fn=None)
         hist = res["history"]
     assert res["interview_complete"] is True
     assert res["parsed"]["area_marla"] == 20.0
@@ -162,12 +191,12 @@ def test_interview_ek_kanal_das_marla_aadha_kanal_and_no_false_completion():
 def test_interview_correction_cleanup_and_gibberish_skipped():
     # Run C: correction from 10 marla to 1 kanal
     hist = []
-    res = conduct_architect_interview(prompt="", history=hist, skipped=[], llm_call_fn=None)
+    res = conduct_architect_interview(prompt="", history=hist, skipped=["family_members", "small_children"], llm_call_fn=None)
     hist = res["history"]
-    for ans in ["10 marla lahore", "2 storey", "actually make it 1 kanal", "5 bedrooms", "2 car porch", "modern"]:
+    for ans in ["10 marla lahore", "2 storey", "actually make it 1 kanal", "5 bedrooms", "1 closed kitchen", "2 car porch", "modern"]:
         if res["interview_complete"]:
             break
-        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=[], llm_call_fn=None)
+        res = conduct_architect_interview(prompt="", history=hist, message=ans, skipped=["family_members", "small_children"], llm_call_fn=None)
         hist = res["history"]
     assert res["interview_complete"] is True
     low = res["compiled_brief"].lower()
