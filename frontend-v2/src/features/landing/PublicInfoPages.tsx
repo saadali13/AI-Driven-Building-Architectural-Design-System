@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, FileText, ShieldCheck, Layers, Calculator, GraduationCap } from 'lucide-react';
+import { FileText, ShieldCheck, Layers, Calculator, GraduationCap } from 'lucide-react';
 import { REFERENCE_PLOT_PRESETS, formatDimensionsFtIn } from '../../domain/units';
 import { type GalleryItem, useGalleryManifest } from './useGalleryManifest';
+import { Modal } from '../../design-system';
 import { ScrollStory } from './ScrollStory';
 import { PricingSection, ProfessionalsSection } from './LandingSections';
 import { GALLERY_COST, formatCrore } from './siteFacts';
@@ -74,6 +75,73 @@ const FilterChip: React.FC<{ active: boolean; onClick: () => void; children: Rea
   </button>
 );
 
+/** One house, every drawing: large picture, thumbnails, arrow keys. Opens over the list, right where the person is. */
+const GalleryDialog: React.FC<{ item: GalleryItem | null; onClose: () => void }> = ({ item, onClose }) => {
+  const [at, setAt] = useState(0);
+  const views = useMemo(() => {
+    if (!item) return [];
+    return [
+      { label: '3D, front right', src: item.view3d, paper: false },
+      ...(item.view3d_alt ? [{ label: '3D, front left', src: item.view3d_alt, paper: false }] : []),
+      { label: 'Front elevation', src: item.elevation, paper: true },
+      { label: 'Ground floor', src: item.plan, paper: true },
+      ...(item.plan_first ? [{ label: 'First floor', src: item.plan_first, paper: true }] : []),
+    ];
+  }, [item]);
+  useEffect(() => {
+    if (!item) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') setAt((n) => (n + 1) % views.length);
+      if (e.key === 'ArrowLeft') setAt((n) => (n - 1 + views.length) % views.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [item, views.length]);
+  const view = views[Math.min(at, views.length - 1)];
+  return (
+    <Modal
+      open={!!item}
+      onClose={() => {
+        setAt(0);
+        onClose();
+      }}
+      size="xl"
+      title={item ? `${item.plot}, ${item.size}` : ''}
+      description={item ? `${item.style}${item.summary ? `, ${item.summary.replace(/ · /g, ', ')}` : ''}` : undefined}
+    >
+      {view && item && (
+        <div className="space-y-3">
+          <a
+            href={view.src}
+            target="_blank"
+            rel="noreferrer"
+            title="Open the full-size picture"
+            className={`flex h-[52vh] items-center justify-center overflow-hidden rounded-[10px] ${view.paper ? 'bg-white p-2' : 'bg-[var(--bg)]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+          >
+            <img key={view.src} src={view.src} alt={`${item.plot} ${item.style}, ${view.label}`} className="max-h-full max-w-full object-contain" />
+          </a>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Drawings">
+            {views.map((v, i) => (
+              <button
+                key={v.label}
+                type="button"
+                aria-pressed={i === at}
+                onClick={() => setAt(i)}
+                className={`w-28 shrink-0 overflow-hidden rounded-[8px] border text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${i === at ? 'border-accent' : 'border-line hover:border-[var(--muted)]'}`}
+              >
+                <span className={`block h-16 ${v.paper ? 'bg-white' : 'bg-[var(--bg)]'}`}>
+                  <img src={v.src} alt="" loading="lazy" className={`h-full w-full ${v.paper ? 'object-contain p-0.5' : 'object-cover'}`} />
+                </span>
+                <span className="block px-2 py-1.5 text-xs text-ink-900">{v.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+};
+
 export const GalleryPage: React.FC = () => {
   const { items } = useGalleryManifest();
   const [plotFilter, setPlotFilter] = useState<string>('all');
@@ -85,7 +153,7 @@ export const GalleryPage: React.FC = () => {
     <div>
       <PageHero
         title="Houses made with ArchiCraft"
-        intro="5 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation, 3D views and AI visualisations."
+        intro="5 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation and 3D views, all drawn from the same layout."
       />
       <section aria-label="Designs" className={`${WRAP} pb-20 lg:pb-28 space-y-8`}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by plot size">
@@ -119,10 +187,10 @@ export const GalleryPage: React.FC = () => {
                       onError={(e) => {
                         if (item.photo3d && e.currentTarget.src !== item.view3d) e.currentTarget.src = item.view3d;
                       }}
-                      className="w-full h-[108%] object-cover object-top"
+                      className="w-full h-full object-cover"
                     />
                     {item.photo3d && (
-                      <span className="absolute top-3 left-3 rounded-full bg-[#0E1113]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute top-3 left-3 rounded-full bg-[#0C1115]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
                         AI visualisation
                       </span>
                     )}
@@ -144,45 +212,7 @@ export const GalleryPage: React.FC = () => {
           })}
         </ul>
 
-        {selected && (
-          <section aria-labelledby="detail-title" className="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="detail-title" className="font-display text-3xl text-ink-900">
-                  {selected.plot}, {selected.size}
-                </h2>
-                <p className="text-sm text-slate-500">
-                  {selected.style}
-                  {selected.summary ? `, ${selected.summary.replace(/ · /g, ', ')}` : ''}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Close drawings"
-                className="h-11 w-11 inline-flex items-center justify-center rounded-[8px] text-slate-500 hover:text-ink-900 hover:bg-paper cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                { label: 'Ground floor', src: selected.plan, paper: true },
-                ...(selected.plan_first ? [{ label: 'First floor', src: selected.plan_first, paper: true }] : []),
-                { label: 'Front elevation', src: selected.elevation, paper: true },
-                { label: '3D, front right', src: selected.view3d, paper: false },
-                ...(selected.view3d_alt ? [{ label: '3D, front left', src: selected.view3d_alt, paper: false }] : []),
-              ].map((v) => (
-                <figure key={v.label} className={`rounded-[8px] p-2 space-y-2 ${v.paper ? 'paper-card' : 'border border-line bg-[var(--bg)]'}`}>
-                  <div className="h-64 flex items-center justify-center">
-                    <img src={v.src} alt={`${selected.plot}, ${v.label}`} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
-                  </div>
-                  <figcaption className={`text-xs px-1 ${v.paper ? '' : 'text-slate-500'}`}>{v.label}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-        )}
+        <GalleryDialog item={selected} onClose={() => setSelected(null)} />
       </section>
     </div>
   );
@@ -277,7 +307,7 @@ export const AboutPage: React.FC = () => {
             className="w-full max-h-[380px] object-cover object-center"
           />
           {showcase.photo3d && (
-            <span className="absolute top-3 left-3 rounded-full bg-[#0E1113]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
+            <span className="absolute top-3 left-3 rounded-full bg-[#0C1115]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
               AI visualisation
             </span>
           )}

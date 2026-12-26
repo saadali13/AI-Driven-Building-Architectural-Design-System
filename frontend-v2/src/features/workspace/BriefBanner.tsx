@@ -30,10 +30,10 @@ export const BriefBanner: React.FC<BriefBannerProps> = ({ brief, latestRequest, 
   return (
     <section
       aria-label="Your brief"
-      className="rounded-xl border border-[rgba(255,255,255,0.08)] border-l-[3px] border-l-[#C6F35E] bg-[#14181C] p-4 sm:p-5 shadow-sm"
+      className="rounded-xl border border-[rgba(255,255,255,0.08)] border-l-[3px] border-l-[#C2E76B] bg-[#14181C] p-4 sm:p-5 shadow-sm"
     >
       <div className="flex items-start gap-3">
-        <span className="h-8 w-8 shrink-0 rounded-lg bg-[#C6F35E]/15 text-[#C6F35E] grid place-items-center" aria-hidden="true">
+        <span className="h-8 w-8 shrink-0 rounded-lg bg-[#C2E76B]/15 text-[#C2E76B] grid place-items-center" aria-hidden="true">
           <Quote className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
@@ -48,7 +48,7 @@ export const BriefBanner: React.FC<BriefBannerProps> = ({ brief, latestRequest, 
               )}
               <button type="button" onClick={copy} aria-label="Copy brief"
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#8A949C] hover:bg-white/5 hover:text-[#E8ECEF] cursor-pointer">
-                {copied ? <Check className="h-3.5 w-3.5 text-[#C6F35E]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[#C2E76B]" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
@@ -58,14 +58,14 @@ export const BriefBanner: React.FC<BriefBannerProps> = ({ brief, latestRequest, 
           </p>
           {long && (
             <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C6F35E] hover:underline cursor-pointer">
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C2E76B] hover:underline cursor-pointer">
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
               {expanded ? 'Show less' : 'Show full brief'}
             </button>
           )}
           {latestRequest && String(latestRequest).trim() && (
             <p className="flex items-start gap-1.5 pt-1 text-xs text-[#8A949C]">
-              <Wand2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#C6F35E]" aria-hidden="true" />
+              <Wand2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#C2E76B]" aria-hidden="true" />
               <span><span className="font-semibold text-[#E8ECEF]">Version {version || ''} change:</span> {String(latestRequest).trim()}</span>
             </p>
           )}

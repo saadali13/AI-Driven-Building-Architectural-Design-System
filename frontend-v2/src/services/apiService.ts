@@ -36,11 +36,48 @@ export interface GenerateDesignPayload {
   seed?: number;
   strategy?: string;
   variant_index?: number;
+  layout_option_id?: string;
   custom_room_dimensions?: any[];
   api_key?: string;
 }
 
+export interface LayoutPlanFloor {
+  level: number;
+  label?: string | null;
+  rooms: { n: string; c: string; x: number; y: number; w: number; l: number }[];
+}
+
+export interface InterviewTurn {
+  id: string;
+  q: string;
+  a: string;
+  skipped?: boolean;
+}
+
+export interface InterviewReply {
+  success: boolean;
+  done: boolean;
+  can_finish: boolean;
+  asked: number;
+  about_left: number;
+  reflection?: string;
+  summary: { label: string; value: string }[];
+  question?: { id: string; question: string; why?: string; placeholder?: string; required?: boolean; options: { label: string; value: string; note?: string }[] };
+  brief?: string;
+  notes?: string[];
+  assumed?: string[];
+  error?: string;
+}
+
 export interface LayoutOptionItem {
+  /** the stored layout this card shows; generation builds exactly this one */
+  option_id?: string;
+  key?: string;
+  plan?: LayoutPlanFloor[];
+  plot?: { w: number; l: number };
+  facts?: { covered_sqft: number; largest_bedroom?: string | null; lounge?: string | null; bedrooms: number };
+  points?: string[];
+  front?: { id: string; label: string; wall: string; base: string; accent: string };
   label: string;
   variant_index: number;
   concept: {
@@ -221,6 +258,7 @@ class ApiService {
     style?: string;
     max_options?: number;
     exclude_concepts?: string[];
+    exclude_keys?: string[];
   }): Promise<{ success: boolean; options?: LayoutOptionItem[]; message?: string; error?: string }> {
     const res = await apiFetch(`${this.baseUrl}/api/layout_options`, {
       method: 'POST',
@@ -231,6 +269,17 @@ class ApiService {
     if (!res.ok || data?.success === false) {
       throw new Error(data?.error || data?.message || `Could not load layout options (HTTP ${res.status}).`);
     }
+    return data;
+  }
+
+  async interviewTurn(payload: { brief: string; turns: InterviewTurn[]; finish?: boolean }): Promise<InterviewReply> {
+    const res = await apiFetch(`${this.baseUrl}/api/interview/turn`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false) throw new Error(data?.error || `The interview could not continue (HTTP ${res.status}).`);
     return data;
   }
 

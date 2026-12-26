@@ -183,7 +183,7 @@ export const ElevationWorkspacePanel: React.FC<ElevationWorkspacePanelProps> = (
                   onClick={() => setViewSide('front')}
                   className={`px-3 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
                     activeSide === 'front'
-                      ? 'bg-[#C6F35E] text-[#11150C]'
+                      ? 'bg-[#C2E76B] text-[#11150C]'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -196,7 +196,7 @@ export const ElevationWorkspacePanel: React.FC<ElevationWorkspacePanelProps> = (
                   onClick={() => setViewSide('side')}
                   className={`px-3 py-1 rounded-full font-semibold transition-colors cursor-pointer ${
                     activeSide === 'side'
-                      ? 'bg-[#C6F35E] text-[#11150C]'
+                      ? 'bg-[#C2E76B] text-[#11150C]'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
                   }`}
                 >

@@ -62,7 +62,7 @@ const THEMES: Record<'dark' | 'light', Record<string, string>> = {
     '--cn-text': '#f4f4f5',
     '--cn-muted': 'rgba(244, 244, 245, 0.62)',
     '--cn-hover': 'rgba(255, 255, 255, 0.06)',
-    '--cn-ring': 'rgba(198, 243, 94, 0.7)',
+    '--cn-ring': 'rgba(194, 231, 107, 0.7)',
     '--cn-tile': 'linear-gradient(180deg, #1E2228 0%, #15181C 100%)',
     '--cn-tile-rim':
       'inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.6)',

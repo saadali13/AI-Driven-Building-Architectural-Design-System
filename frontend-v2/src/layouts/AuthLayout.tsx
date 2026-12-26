@@ -82,131 +82,66 @@ export function resolveAuthPicture(items: GalleryItem[], pathname: string): Auth
   };
 }
 
+/** One picture per page, rendered for this panel from the same houses the gallery shows (public/auth). */
+const PANEL_PICTURE: { match: RegExp; src: string; line1: string; line2: string }[] = [
+  { match: /^\/(signup|register)/, src: '/auth/signup.webp', line1: 'Modern box frame, 10 marla', line2: '35 × 65 ft, 4 bedrooms, two-car porch' },
+  { match: /^\/(forgot-password|reset-password|verify-email)/, src: '/auth/reset.webp', line1: 'Pakistani classic, 1 kanal', line2: '50 × 90 ft, with a room on the roof' },
+  { match: /./, src: '/auth/login.webp', line1: 'Spanish villa, 7 marla', line2: '30 × 55 ft, 4 bedrooms, tiled roof' },
+];
+
 export const AuthLayout: React.FC = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const { items } = useGalleryManifest();
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const panel = PANEL_PICTURE.find((p) => p.match.test(pathname)) || PANEL_PICTURE[PANEL_PICTURE.length - 1];
+  const fallback = useMemo(() => resolveAuthPicture(items, pathname).fallbackSrc, [items, pathname]);
+  const src = failed === panel.src ? fallback : panel.src;
 
-  const pic = useMemo(() => resolveAuthPicture(items, pathname), [items, pathname]);
-  const activeSrc = failedSrc === pic.src ? pic.fallbackSrc : pic.src;
-  const showAiLabel = pic.isAi && activeSrc === pic.src;
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/');
-    }
-  };
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0E1113] text-[var(--ink)] md:flex md:items-center md:justify-center md:p-4 lg:p-6">
-      {/* Soft blurred mood backdrop from the page's picture */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-35 blur-[60px] scale-110"
-        style={{ backgroundImage: `url(${activeSrc})` }}
-      />
-
-      {/* Single responsive shell: Mobile (< 768px) stacked sheet, Tablet/Desktop (>= 768px) rounded 2-col card */}
-      <div className="relative z-10 flex flex-col min-h-screen w-full md:min-h-[min(720px,calc(100vh-32px))] md:max-w-[1120px] md:grid md:grid-cols-[40%_60%] lg:grid-cols-[48%_52%] md:rounded-[28px] md:border md:border-[#2A2F33] md:bg-[#15191C] md:p-[10px] md:shadow-2xl">
-        {/* Picture panel: 220px header on mobile, left rounded panel on tablet/desktop */}
-        <aside
-          aria-label="ArchiCraft architectural preview"
-          className="relative h-[220px] md:h-auto md:min-h-full w-full overflow-hidden rounded-b-[24px] md:rounded-[22px] bg-[#0E1113]"
-        >
-          <motion.img
-            key={activeSrc}
-            src={activeSrc}
-            alt={pic.captionLine1}
-            onError={() => setFailedSrc(pic.src)}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0E1113]/90 via-[#0E1113]/35 to-[#0E1113]/50" />
-
-          {/* Mobile top controls inside picture header */}
-          <div className="md:hidden relative z-10 px-4 pt-4 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Go back"
-              className="h-11 w-11 rounded-full bg-[#0E1113]/70 border border-white/15 text-white inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <ArchiCraftLogo />
-            {showAiLabel ? (
-              <span className="inline-flex items-center rounded-full border border-white/20 bg-[#0E1113]/75 px-2.5 py-0.5 text-[10px] font-medium text-white/90">
-                AI visualisation
-              </span>
-            ) : (
-              <span className="w-11" aria-hidden="true" />
-            )}
-          </div>
-
-          {/* Desktop/Tablet top centered logo */}
-          <div className="hidden md:flex relative z-10 justify-center pt-6">
-            <Link
-              to="/"
-              aria-label="ArchiCraft home"
-              className="rounded-[8px] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-            >
-              <ArchiCraftLogo />
-            </Link>
-          </div>
-
-          {/* Mobile caption only (title stays on the sheet below) */}
-          <div className="md:hidden absolute z-10 inset-x-5 bottom-9">
-            <p className="text-xs font-semibold text-white truncate">{pic.captionLine1}</p>
-            <p className="text-[11px] text-white/75 truncate">{pic.captionLine2}</p>
-          </div>
-
-          {/* Desktop/Tablet 2-line caption + optional AI visualisation label */}
-          <div className="hidden md:flex absolute z-10 inset-x-6 bottom-6 items-end justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-white leading-snug">{pic.captionLine1}</p>
-              <p className="text-xs text-white/75">{pic.captionLine2}</p>
-            </div>
-            {showAiLabel && (
-              <span className="inline-flex items-center rounded-full border border-white/20 bg-[#0E1113]/75 px-2.5 py-0.5 text-[10px] font-medium text-white/90 shrink-0">
-                AI visualisation
-              </span>
-            )}
-          </div>
-        </aside>
-
-        {/* Form column: overlapping sheet on mobile, right column on tablet/desktop */}
-        <div className="-mt-6 md:mt-0 relative z-20 flex-1 flex flex-col justify-between rounded-t-[24px] md:rounded-none border-t border-[#2A2F33] md:border-t-0 bg-[#15191C] md:bg-transparent px-5 pt-6 pb-8 md:px-8 lg:px-16 md:py-6">
-          <div className="hidden md:flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Go back"
-              className="h-11 w-11 rounded-full border border-[#2A2F33] bg-[#0E1113]/60 text-[var(--ink)] hover:border-[#C6F35E]/60 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="h-11" aria-hidden="true" />
-          </div>
-
-          <main className="my-auto md:py-4 w-full">
-            <motion.div
-              key={pathname}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Outlet />
-            </motion.div>
-          </main>
-
-          <div className="hidden md:block h-2" aria-hidden="true" />
+    <div className="min-h-[100svh] w-full bg-[var(--bg)] text-ink-900 md:grid md:grid-cols-[minmax(0,1fr)_minmax(25rem,1fr)] xl:grid-cols-[minmax(0,1.25fr)_minmax(30rem,1fr)]">
+      <aside aria-label="A house designed with ArchiCraft" className="relative h-[13.5rem] overflow-hidden bg-[var(--surface-2)] md:sticky md:top-0 md:h-[100svh]">
+        <motion.img
+          key={src}
+          src={src}
+          alt={panel.line1}
+          width={1200}
+          height={1300}
+          onError={() => setFailed(panel.src)}
+          initial={reduced ? false : { opacity: 0, scale: 1.03 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="absolute inset-0 h-full w-full object-cover object-[50%_62%]"
+        />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#0C1115]/85 to-transparent" />
+        <div className="absolute inset-x-4 bottom-4 text-white md:inset-x-8 md:bottom-8">
+          <p className="text-sm font-semibold md:text-lg">{panel.line1}</p>
+          <p className="text-sm text-white/80">{panel.line2}</p>
         </div>
+      </aside>
+
+      <div className="flex min-h-[calc(100svh-13.5rem)] flex-col px-5 pb-10 pt-5 sm:px-10 md:min-h-[100svh] md:pt-6 lg:px-16">
+        <div className="flex items-center justify-between">
+          <Link to="/" aria-label="ArchiCraft home" className="rounded-[8px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <ArchiCraftLogo />
+          </Link>
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Go back"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[8px] px-3 text-sm font-medium text-[var(--text-2)] transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+          </button>
+        </div>
+        <main className="mx-auto w-full max-w-[27rem] pt-8 md:my-auto md:py-10">
+          <motion.div key={pathname} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <Outlet />
+          </motion.div>
+        </main>
       </div>
     </div>
   );

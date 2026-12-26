@@ -48,7 +48,7 @@
   text-align: center;
   background: radial-gradient(
     circle at 50% 45%,
-    color-mix(in srgb, var(--accent, #c6f35e) 10%, transparent),
+    color-mix(in srgb, var(--accent, #C2E76B) 10%, transparent),
     rgba(17, 21, 12, 0.72)
   );
   z-index: 3;
@@ -68,8 +68,8 @@
 }
 
 .refine-frame__badge--accent {
-  border-color: color-mix(in srgb, var(--accent, #c6f35e) 45%, transparent);
-  color: var(--accent, #c6f35e);
+  border-color: color-mix(in srgb, var(--accent, #C2E76B) 45%, transparent);
+  color: var(--accent, #C2E76B);
 }
 
 .refine-frame__badge--error {
@@ -100,7 +100,7 @@
 }
 
 .refine-frame__retry:hover {
-  border-color: var(--accent, #c6f35e);
+  border-color: var(--accent, #C2E76B);
 }
 
 .refine-frame__spin {

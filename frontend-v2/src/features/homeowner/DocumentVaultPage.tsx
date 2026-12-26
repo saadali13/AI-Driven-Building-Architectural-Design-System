@@ -188,10 +188,10 @@ export const DocumentVaultPage: React.FC = () => {
             if (f) void handleFile(f);
           }}
           className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors ${
-            dragging ? 'border-[#C6F35E] bg-[#C6F35E]/10' : 'border-[var(--border)] hover:border-[#C6F35E]/60'
+            dragging ? 'border-[#C2E76B] bg-[#C2E76B]/10' : 'border-[var(--border)] hover:border-[#C2E76B]/60'
           }`}
         >
-          <Upload className="h-5 w-5 text-[#C6F35E]" />
+          <Upload className="h-5 w-5 text-[#C2E76B]" />
           <span className="text-xs font-medium text-[var(--ink)]">
             {uploading ? 'Uploading...' : 'Drop PDF, PNG, JPG, or DXF here, or click to browse'}
           </span>
@@ -266,7 +266,7 @@ export const DocumentVaultPage: React.FC = () => {
                       className="h-14 w-14 rounded-lg object-cover border border-[var(--border)] shrink-0"
                     />
                   ) : isDxf ? (
-                    <div className="h-14 w-14 rounded-lg bg-[#C6F35E]/15 text-[#C6F35E] grid place-items-center shrink-0">
+                    <div className="h-14 w-14 rounded-lg bg-[#C2E76B]/15 text-[#C2E76B] grid place-items-center shrink-0">
                       <FileCode2 className="h-6 w-6" />
                     </div>
                   ) : (
@@ -291,7 +291,7 @@ export const DocumentVaultPage: React.FC = () => {
                     href={f.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#C6F35E] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2E76B] hover:underline"
                   >
                     Open <ExternalLink className="h-3 w-3" />
                   </a>

@@ -50,6 +50,7 @@ export interface BriefReading {
     buildable_width_ft?: number;
     buildable_length_ft?: number;
     buildable_area_sqft?: number;
+    envelope?: { x0: number; x1: number; y0: number; y1: number };
   };
   rules_applied?:
     | BriefRuleItem[]
@@ -115,9 +116,9 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <Badge tone="warning">Check before we design</Badge>
-            <h2 className="text-lg font-bold text-ink-900 pt-1">Design Prompt Review &amp; Approval</h2>
+            <h2 className="text-lg font-bold text-ink-900 pt-1">Check your brief</h2>
             <p className="text-xs text-slate-500">
-              This is how we read your prompt. Correct anything that is wrong — nothing is designed until you approve it.
+              This is how we read it. Correct anything that is wrong, then pick a layout. Nothing is drawn until you approve.
             </p>
           </div>
           <Button variant="secondary" size="sm" onClick={onBack} leftIcon={<ArrowLeft className="h-4 w-4" />}>
@@ -148,8 +149,8 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
         <Tabs
           items={[
-            { id: 'structured', label: 'Structured Prompt' },
-            { id: 'prompt', label: 'Prompt Text (Editable)' },
+            { id: 'structured', label: 'What we understood' },
+            { id: 'prompt', label: 'Edit the text' },
           ]}
           activeId={tab}
           onChange={(id) => setTab(id as 'structured' | 'prompt')}
@@ -331,9 +332,10 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
           null;
 
         const authorityAssumed =
-          reading?.authority_assumed === true || !authorityLabel;
+          reading?.authority_assumed === true ||
+          (!authorityLabel && !/\b(LDA|CDA|DHA|RDA|FDA|MDA|SBCA|Bahria)\b/i.test(promptText));
 
-        const showRulesNumbers = Boolean(authorityLabel) && !authorityAssumed && normalizedRules.length > 0;
+        const showRulesNumbers = !authorityAssumed && normalizedRules.length > 0;
 
         if (!showRulesNumbers && !nonStandardNote && !authorityAssumed) return null;
 
@@ -349,7 +351,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                     data-testid="authority-assumed-note"
                     className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-200 text-[11px] font-medium"
                   >
-                    <span>Authority not set — please confirm.</span>
+                    <span>{authorityLabel ? `Authority assumed: ${authorityLabel}. Please confirm.` : 'No authority given. Please choose one.'}</span>
                     {onAuthorityChange && (
                       <select
                         aria-label="Confirm building authority"
@@ -415,8 +417,8 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
             className="mt-0.5 h-4 w-4 rounded border-line text-accent focus:ring-accent"
           />
           <span className="text-xs text-ink-900 leading-relaxed">
-            <strong className="block text-sm">I have reviewed this prompt</strong>
-            I confirm the plot size, storeys, room requirements and constraints above match my intended house and authorise AI generation.
+            <strong className="block text-sm">I have reviewed this brief</strong>
+            The plot, floors, rooms and setbacks above are what I want.
           </span>
         </label>
 

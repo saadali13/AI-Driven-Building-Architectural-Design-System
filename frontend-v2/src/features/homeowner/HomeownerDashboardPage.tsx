@@ -136,7 +136,7 @@ export const HomeownerDashboardPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title={`Welcome, ${user?.name || 'Homeowner'}`}
-        description="Describe your plot, approve your Design Brief, and inspect synchronised 2D, 3D, elevation and PKR cost outputs."
+        description="Your houses, their drawings and what they cost to build."
         badge={<Badge tone="accent">Homeowner</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ export const HomeownerDashboardPage: React.FC = () => {
       />
 
       {/* 4-Tile KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Designs made"
           value={loading ? '—' : projects.length}

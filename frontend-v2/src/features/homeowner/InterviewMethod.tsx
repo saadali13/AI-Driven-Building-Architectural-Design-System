@@ -1,672 +1,321 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, MessageSquare, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
-import { Button, Card, Badge } from '../../design-system';
-import { apiService } from '../../services/apiService';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Loader2, Pencil, RotateCcw, Undo2 } from 'lucide-react';
+import { Button } from '../../design-system';
+import { apiService, type InterviewReply, type InterviewTurn } from '../../services/apiService';
 
-interface InterviewQuestion {
-  id: string;
-  topic?: string;
-  question: string;
-  why?: string;
-  required?: boolean;
-  default?: string | null;
-  default_label?: string | null;
-  options?: Array<{ label: string; value?: string } | string>;
-  free_text?: { placeholder?: string; template?: string } | null;
+/**
+ * The architect's interview. The server reads the whole talk after every answer, says what the answer means for the
+ * house and asks the next question from it (generation/architect_interview.py). This component keeps the turns, so
+ * any answer can be changed and the interview carries on from there. It survives a page reload.
+ */
+
+const KEEP = 'archicraft_interview_v4';
+
+interface Said extends InterviewTurn {
+  reflection?: string;
 }
 
-interface HistoryEntry {
-  role: string;
-  text: string;
-  topic?: string;
-}
-
-interface AssumedDefault {
-  id: string;
-  label: string;
-  value?: string | null;
-}
-
-interface ParsedSummary {
-  plot_w?: number | null;
-  plot_l?: number | null;
-  area_marla?: number | null;
-  floors?: number | null;
-  bedrooms?: number | null;
-  bathrooms?: number | null;
-  style?: string | null;
-  understood_as?: string;
-}
-
-interface InterviewSnapshot {
-  seedPrompt: string;
-  compiledPrompt: string;
-  answeredIds: string[];
-  structuredAnswers: Record<string, string>;
-  history: HistoryEntry[];
-  log: Array<{ q: string; a: string; isDefault?: boolean }>;
-  questions: InterviewQuestion[];
-  optionalQuestions: InterviewQuestion[];
-  assumedDefaults: AssumedDefault[];
-  ready: boolean;
-  interviewComplete: boolean;
-  understood: string;
-  parsedSummary: ParsedSummary | null;
-  progress: { current: number; total: number };
-  validationError: string | null;
-}
-
-interface InterviewMethodProps {
+interface Props {
   busy?: boolean;
   externalMessage?: { text: string; seq: number } | null;
   onComplete: (compiledPrompt: string) => void;
 }
 
-const DEFAULT_PROGRESS = { current: 1, total: 6 };
+function load(): { brief: string; turns: Said[] } | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
+    return d && typeof d.brief === 'string' && Array.isArray(d.turns) ? d : null;
+  } catch {
+    return null;
+  }
+}
 
-export const InterviewMethod: React.FC<InterviewMethodProps> = ({
-  busy = false,
-  externalMessage,
-  onComplete,
-}) => {
-  const initialMsg = externalMessage?.text?.trim() || '';
-  const [seedText, setSeedText] = useState(initialMsg);
-  const [started, setStarted] = useState(Boolean(initialMsg));
-  const [compiledPrompt, setCompiledPrompt] = useState(initialMsg);
-  const [answeredIds, setAnsweredIds] = useState<string[]>([]);
-  const [structuredAnswers, setStructuredAnswers] = useState<Record<string, string>>({});
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [log, setLog] = useState<Array<{ q: string; a: string; isDefault?: boolean }>>([]);
-  const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
-  const [optionalQuestions, setOptionalQuestions] = useState<InterviewQuestion[]>([]);
-  const [assumedDefaults, setAssumedDefaults] = useState<AssumedDefault[]>([]);
-  const [ready, setReady] = useState(false);
-  const [interviewComplete, setInterviewComplete] = useState(false);
-  const [understood, setUnderstood] = useState('');
-  const [parsedSummary, setParsedSummary] = useState<ParsedSummary | null>(null);
-  const [progress, setProgress] = useState<{ current: number; total: number }>(DEFAULT_PROGRESS);
-  const [roundNum, setRoundNum] = useState<number>(1);
-  const [maxRounds, setMaxRounds] = useState<number>(3);
-  const [authorityNeedsConfirm, setAuthorityNeedsConfirm] = useState<boolean>(false);
-  const [notesForArchitect, setNotesForArchitect] = useState<Record<string, string>>({});
-  const [editablePrompt, setEditablePrompt] = useState<string>('');
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [undoStack, setUndoStack] = useState<InterviewSnapshot[]>([]);
+const Architect: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex max-w-[44rem] gap-3">
+    <span aria-hidden="true" className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-[var(--on-accent)]">A</span>
+    <div className="min-w-0 space-y-2 text-[15px] leading-relaxed text-ink-900">{children}</div>
+  </div>
+);
+
+export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage, onComplete }) => {
+  const [kept] = useState(load);
+  const seed = externalMessage?.text?.trim() || '';
+  const [brief, setBrief] = useState(seed || kept?.brief || '');
+  const [turns, setTurns] = useState<Said[]>(seed ? [] : kept?.turns || []);
+  const [reply, setReply] = useState<InterviewReply | null>(null);
+  const [started, setStarted] = useState(Boolean(seed) || Boolean(kept));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [freeText, setFreeText] = useState('');
+  const [text, setText] = useState('');
+  const [finalBrief, setFinalBrief] = useState('');
+  const seq = useRef(0);
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const callInterview = async (
-    baseSeedPrompt: string,
-    skippedIds: string[],
-    currentHistory: HistoryEntry[],
-    currentAnswers: Record<string, string>,
-    latestMessage?: string,
-    nextRound: number = roundNum
-  ) => {
+  const ask = useCallback(async (b: string, t: Said[], finish = false) => {
+    const mine = ++seq.current;
     setLoading(true);
     setError(null);
     try {
-      const res = await apiService.interviewBrief({
-        prompt: baseSeedPrompt,
-        skipped: skippedIds,
-        history: currentHistory,
-        answers: currentAnswers,
-        message: latestMessage,
-        round_num: nextRound,
-      });
-      if (typeof res.compiled_brief === 'string' && res.compiled_brief.trim()) {
-        setCompiledPrompt(res.compiled_brief);
-      }
-      if (typeof res.final_prompt === 'string' && res.final_prompt.trim()) {
-        setEditablePrompt(res.final_prompt);
-      } else if (typeof res.compiled_brief === 'string' && res.compiled_brief.trim()) {
-        setEditablePrompt(res.compiled_brief);
-      }
-      if (typeof res.max_rounds === 'number' && res.max_rounds > 0) {
-        setMaxRounds(res.max_rounds);
-      }
-      if (res.notes_for_architect && typeof res.notes_for_architect === 'object') {
-        setNotesForArchitect(res.notes_for_architect);
-      }
-      if (Array.isArray(res.history)) {
-        setHistory(res.history);
-      }
-      setQuestions(Array.isArray(res.questions) ? res.questions : []);
-      setOptionalQuestions(Array.isArray(res.optional_questions) ? res.optional_questions : []);
-      setAssumedDefaults(Array.isArray(res.assumed_defaults) ? res.assumed_defaults : []);
-      setAuthorityNeedsConfirm(Boolean(res.authority_needs_confirm));
-      setReady(Boolean(res.ready));
-      setInterviewComplete(Boolean(res.interview_complete));
-      setValidationError(res.validation_error || null);
-      setParsedSummary(res.parsed || null);
-      if (res.progress && typeof res.progress.total === 'number' && res.progress.total > 0) {
-        const cur = Math.max(1, Number(res.progress.current) || 1);
-        setProgress({ current: Math.min(res.progress.total, cur), total: res.progress.total });
-      }
-      setUnderstood(
-        res.understood_as || (Array.isArray(res.understood) ? res.understood.join(' · ') : '')
-      );
+      const r = await apiService.interviewTurn({ brief: b, turns: t.map(({ id, q, a, skipped }) => ({ id, q, a, skipped })), finish });
+      if (mine !== seq.current) return;
+      setReply(r);
+      if (r.done && r.brief) setFinalBrief(r.brief);
     } catch (e: any) {
-      setError(e?.message || 'Could not reach the interview service. Please try again.');
+      if (mine === seq.current) setError(e?.message || 'The interview could not continue. Please try again.');
     } finally {
-      setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
-  };
-
-  const pushSnapshot = () => {
-    setUndoStack((prev) => [
-      ...prev,
-      {
-        seedPrompt: seedText,
-        compiledPrompt,
-        answeredIds,
-        structuredAnswers,
-        history,
-        log,
-        questions,
-        optionalQuestions,
-        assumedDefaults,
-        ready,
-        interviewComplete,
-        understood,
-        parsedSummary,
-        progress,
-        validationError,
-      },
-    ]);
-  };
-
-  const handleGoBack = () => {
-    if (undoStack.length === 0 || loading) return;
-    const prev = undoStack[undoStack.length - 1];
-    setUndoStack((s) => s.slice(0, -1));
-    setSeedText(prev.seedPrompt);
-    setCompiledPrompt(prev.compiledPrompt);
-    setAnsweredIds(prev.answeredIds);
-    setStructuredAnswers(prev.structuredAnswers);
-    setHistory(prev.history);
-    setLog(prev.log);
-    setQuestions(prev.questions);
-    setOptionalQuestions(prev.optionalQuestions);
-    setAssumedDefaults(prev.assumedDefaults);
-    setReady(prev.ready);
-    setInterviewComplete(prev.interviewComplete);
-    setUnderstood(prev.understood);
-    setParsedSummary(prev.parsedSummary);
-    setProgress(prev.progress);
-    setValidationError(prev.validationError);
-    setError(null);
-    setFreeText('');
-  };
-
-  const handleRestart = () => {
-    setStarted(false);
-    setCompiledPrompt('');
-    setAnsweredIds([]);
-    setStructuredAnswers({});
-    setHistory([]);
-    setLog([]);
-    setQuestions([]);
-    setOptionalQuestions([]);
-    setAssumedDefaults([]);
-    setReady(false);
-    setInterviewComplete(false);
-    setUnderstood('');
-    setParsedSummary(null);
-    setProgress(DEFAULT_PROGRESS);
-    setRoundNum(1);
-    setMaxRounds(3);
-    setAuthorityNeedsConfirm(false);
-    setNotesForArchitect({});
-    setEditablePrompt('');
-    setValidationError(null);
-    setUndoStack([]);
-    setError(null);
-    setFreeText('');
-  };
-
-  const startInterview = async () => {
-    const initial = seedText.trim();
-    setCompiledPrompt(initial);
-    setStarted(true);
-    setAnsweredIds([]);
-    setStructuredAnswers({});
-    setHistory([]);
-    setLog([]);
-    setQuestions([]);
-    setOptionalQuestions([]);
-    setAssumedDefaults([]);
-    setReady(false);
-    setInterviewComplete(false);
-    setUnderstood('');
-    setParsedSummary(null);
-    setProgress(DEFAULT_PROGRESS);
-    setRoundNum(1);
-    setMaxRounds(3);
-    setAuthorityNeedsConfirm(false);
-    setNotesForArchitect({});
-    setEditablePrompt('');
-    setValidationError(null);
-    setUndoStack([]);
-    setError(null);
-    await callInterview(initial, [], [], {});
-  };
+  }, []);
 
   useEffect(() => {
-    if (!initialMsg) return;
-    const t = window.setTimeout(() => {
-      void callInterview(initialMsg, [], [], {});
-    }, 0);
-    return () => window.clearTimeout(t);
+    if (started) void ask(brief, turns);
+    // only on arrival: later turns are asked for by the answer itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Only show the summary when the backend explicitly marks the prompt ready and complete (or no active question while ready).
-  const currentQ = interviewComplete ? undefined : questions[0];
+  useEffect(() => {
+    if (!started) return;
+    try {
+      sessionStorage.setItem(KEEP, JSON.stringify({ brief, turns }));
+    } catch {
+      // private mode: the interview simply does not survive a reload
+    }
+  }, [started, brief, turns]);
 
-  const submitAnswer = async (q: InterviewQuestion, answerText: string) => {
-    const trimmed = answerText.trim();
-    if (!trimmed) return;
-    pushSnapshot();
-    const fieldKey = q.topic || q.id;
-    const nextAnswers = { ...structuredAnswers, [fieldKey]: trimmed };
-    const nextLog = [...log, { q: q.question, a: trimmed }];
-    setStructuredAnswers(nextAnswers);
-    setLog(nextLog);
-    setFreeText('');
-    await callInterview(seedText.trim(), answeredIds, history, nextAnswers, trimmed);
+  useEffect(() => {
+    if (started && turns.length) endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [reply, loading, started, turns.length]);
+
+  const q = reply?.question;
+
+  const answer = (a: string, skipped = false) => {
+    if (!q || loading || (!skipped && !a.trim())) return;
+    const next = [...turns, { id: q.id, q: q.question, a: skipped ? '' : a.trim(), skipped, reflection: reply?.reflection }];
+    setTurns(next);
+    setText('');
+    void ask(brief, next);
   };
 
-  const skipQuestion = async (q: InterviewQuestion) => {
-    pushSnapshot();
-    const skipId = q.topic || q.id;
-    const nextIds = answeredIds.includes(skipId) ? answeredIds : [...answeredIds, skipId];
-    const defaultLabel = q.default_label || 'Usual choice (default)';
-    const nextLog = [...log, { q: q.question, a: defaultLabel, isDefault: true }];
-    setAnsweredIds(nextIds);
-    setLog(nextLog);
-    setFreeText('');
-    await callInterview(seedText.trim(), nextIds, history, structuredAnswers, 'Skip - use the usual choice.');
+  /** Back to an earlier question: what came after it depended on that answer, so it is asked again. */
+  const reopen = (i: number) => {
+    const old = turns[i];
+    const next = turns.slice(0, i);
+    setTurns(next);
+    setText(old.skipped ? '' : old.a);
+    setFinalBrief('');
+    void ask(brief, next);
+    window.setTimeout(() => inputRef.current?.focus(), 60);
   };
 
-  const answerOptional = async (q: InterviewQuestion, value: string, isDefault = false) => {
-    pushSnapshot();
-    const nextAnswers = isDefault ? structuredAnswers : { ...structuredAnswers, [q.id]: value };
-    const nextIds = answeredIds.includes(q.id) ? answeredIds : [...answeredIds, q.id];
-    const nextLog = [...log, { q: q.question, a: isDefault ? (q.default_label || 'Usual choice') : value, isDefault }];
-    setStructuredAnswers(nextAnswers);
-    setAnsweredIds(nextIds);
-    setLog(nextLog);
-    await callInterview(seedText.trim(), nextIds, history, nextAnswers, isDefault ? undefined : value);
+  const restart = () => {
+    seq.current++;
+    try {
+      sessionStorage.removeItem(KEEP);
+    } catch {
+      // nothing kept
+    }
+    setTurns([]);
+    setReply(null);
+    setFinalBrief('');
+    setText('');
+    setStarted(false);
+    setLoading(false);
   };
 
   if (!started) {
     return (
-      <Card padding="lg" className="space-y-4 bg-[var(--surface)] border border-[var(--border)]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-[#ECE7DD] flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#C6F35E]" />
-              AI Civil Architect Interview
-            </h3>
-            <p className="text-xs text-[#7A8B91]">
-              Start with any rough idea (or leave blank). Our architect assistant asks one question at a time. Progress stays in memory for this visit.
+      <section className="rounded-[12px] border border-line bg-surface p-5 sm:p-7">
+        <div className="max-w-[44rem] space-y-5">
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold text-ink-900">Talk it through with the architect</h2>
+            <p className="text-[15px] leading-relaxed text-[var(--text-2)]">
+              About ten questions, one at a time. Each one follows from what you just said, and you can change any answer. English or Roman Urdu.
             </p>
           </div>
-          <Badge tone="neutral">In-Memory Session</Badge>
-        </div>
-        <textarea
-          rows={4}
-          value={seedText}
-          onChange={(e) => setSeedText(e.target.value)}
-          placeholder="e.g. 5 marla house 25x45, 2 storey, for my parents and two kids..."
-          className="w-full rounded-[6px] border border-[var(--border)] bg-[#0E1113] p-3 text-sm text-[#ECE7DD] placeholder:text-[#7A8B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-        />
-        <div className="flex justify-end">
-          <Button variant="primary" loading={loading} onClick={startInterview} leftIcon={<Sparkles className="h-4 w-4" />}>
-            {seedText.trim() ? 'Start Interview' : 'Start Without Description'}
+          <div className="space-y-2">
+            <label htmlFor="iv-start" className="block text-sm font-medium text-ink-900">Tell me what you have in mind</label>
+            <textarea
+              id="iv-start"
+              rows={4}
+              value={brief}
+              onChange={(e) => setBrief(e.target.value)}
+              placeholder="For example: we have a 10 marla plot in DHA Lahore. My parents will live with us and we have three children."
+              className="w-full rounded-[8px] border border-[var(--field-border)] bg-[var(--bg)] p-3.5 text-base text-ink-900 placeholder:text-[var(--muted-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+            <p className="text-sm text-[var(--muted)]">You can also leave this empty and start with the first question.</p>
+          </div>
+          <Button
+            size="lg"
+            onClick={() => {
+              setStarted(true);
+              setTurns([]);
+              void ask(brief, []);
+            }}
+            rightIcon={<ArrowRight className="h-4 w-4" />}
+          >
+            Start the interview
           </Button>
         </div>
-      </Card>
+      </section>
     );
   }
 
-  const pct = currentQ
-    ? Math.min(100, Math.round((Math.max(1, progress.current) / Math.max(1, progress.total)) * 100))
-    : ready
-      ? 100
-      : 0;
-
   return (
-    <div className="grid lg:grid-cols-12 gap-4">
-      <Card padding="lg" className="lg:col-span-8 space-y-5 bg-[var(--surface)] border border-[var(--border)]">
-        <div className="space-y-2 border-b border-[var(--border)] pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <Badge tone="accent">
-                {currentQ
-                  ? `Question ${Math.max(1, progress.current)} of ${Math.max(1, progress.total)}`
-                  : ready
-                    ? 'Complete'
-                    : `Question 1 of ${Math.max(1, progress.total)}`}
-              </Badge>
-              {loading && <span className="text-[11px] text-[#7A8B91] animate-pulse">Architect is thinking...</span>}
-              {ready && (
-                <Badge tone="success">
-                  <CheckCircle2 className="h-3 w-3" /> Ready for Prompt Review
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5">
-              {undoStack.length > 0 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={loading}
-                  onClick={handleGoBack}
-                  leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-                >
-                  Go back
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleRestart}
-                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-              >
-                Restart
-              </Button>
-            </div>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-[#0E1113] overflow-hidden">
-            <div
-              className="h-full bg-[#C6F35E] transition-all duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-
-        {error && (
-          <div role="alert" className="p-3 rounded-[6px] bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-center justify-between gap-2">
-            <span>{error}</span>
-            <Button variant="secondary" size="sm" onClick={() => callInterview(seedText.trim(), answeredIds, history, structuredAnswers)}>
-              Retry
-            </Button>
-          </div>
-        )}
-
-        {validationError && (
-          <div role="alert" className="p-3 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
-            <span>{validationError}</span>
-          </div>
-        )}
-
-        {currentQ ? (
-          <div className="space-y-4 animate-fade-rise">
-            <div className="p-4 rounded-[10px] bg-[#0E1113] border border-[var(--border)] space-y-1.5">
-              <p className="text-sm font-bold text-[#ECE7DD]">{currentQ.question}</p>
-              {currentQ.why && (
-                <p className="text-xs text-[#7A8B91]">
-                  <span className="font-semibold text-[#C6F35E]">Why we ask:</span> {currentQ.why}
-                </p>
-              )}
-            </div>
-
-            {Array.isArray(currentQ.options) && currentQ.options.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {currentQ.options.map((opt, idx) => {
-                  const label = typeof opt === 'string' ? opt : opt.label;
-                  const val = typeof opt === 'string' ? opt : opt.value || opt.label;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => submitAnswer(currentQ, val)}
-                      className="px-3 py-2 rounded-[6px] border border-[var(--border)] bg-[#0E1113] hover:border-[#C6F35E] hover:text-[#C6F35E] text-xs font-medium text-[#ECE7DD] transition-colors cursor-pointer"
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <section className="rounded-[12px] border border-line bg-surface" aria-label="Interview">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-6">
+          <p className="text-sm text-[var(--text-2)]" aria-live="polite">
+            {reply?.done ? 'Interview complete' : turns.length === 0 ? 'First question' : `${turns.length} answered, about ${Math.max(1, reply?.about_left || 1)} to go`}
+          </p>
+          <div className="flex gap-1">
+            {turns.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => reopen(turns.length - 1)} leftIcon={<Undo2 className="h-4 w-4" />}>Back</Button>
             )}
+            <Button variant="ghost" size="sm" onClick={restart} leftIcon={<RotateCcw className="h-4 w-4" />}>Start over</Button>
+          </div>
+        </header>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitAnswer(currentQ, freeText);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                value={freeText}
-                onChange={(e) => setFreeText(e.target.value)}
-                placeholder={currentQ.free_text?.placeholder || 'Type your answer...'}
-                className="flex-1 rounded-[6px] border border-[var(--border)] bg-[#0E1113] px-3 py-2 text-xs text-[#ECE7DD] placeholder:text-[#7A8B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-              />
-              <Button type="submit" variant="primary" size="sm" loading={loading} disabled={!freeText.trim()}>
-                Answer
-              </Button>
-            </form>
-
-            {!currentQ.required && (
-              <div className="flex items-center justify-between gap-2">
+        <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+          {turns.map((t, i) => (
+            <div key={`${t.id}-${i}`} className="space-y-3">
+              <Architect>
+                {t.reflection && <p>{t.reflection}</p>}
+                <p className="text-[var(--text-2)]">{t.q}</p>
+              </Architect>
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  disabled={loading}
-                  onClick={() => skipQuestion(currentQ)}
-                  className="text-xs text-[#7A8B91] hover:text-[#ECE7DD] underline cursor-pointer"
+                  onClick={() => reopen(i)}
+                  title="Change this answer"
+                  className="group inline-flex max-w-[85%] cursor-pointer items-start gap-2 rounded-[12px] rounded-br-[3px] border border-line bg-[var(--surface-2)] px-4 py-2.5 text-left text-[15px] text-ink-900 transition-colors hover:border-[var(--muted)]"
                 >
-                  Skip - use the usual choice
+                  <span className={t.skipped ? 'text-[var(--muted)]' : ''}>{t.skipped ? 'You choose for me' : t.a}</span>
+                  <Pencil className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--muted)] group-hover:text-ink-900" aria-hidden="true" />
                 </button>
-                {ready && (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => {
-                      setInterviewComplete(true);
-                      setEditablePrompt((p) => p || compiledPrompt);
-                    }}
-                    className="text-xs text-[#C6F35E] hover:underline cursor-pointer"
-                  >
-                    Finish now
-                  </button>
-                )}
               </div>
-            )}
-          </div>
-        ) : ready ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-[10px] border border-[#C6F35E]/30 bg-[#0E1113] space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#ECE7DD]">Design Prompt Summary</p>
-                <Badge tone="success">Ready</Badge>
-              </div>
-              {parsedSummary && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)]">
-                    <p className="text-[10px] text-[#7A8B91]">Plot</p>
-                    <p className="font-semibold text-[#ECE7DD]">
-                      {parsedSummary.plot_w && parsedSummary.plot_l
-                        ? `${parsedSummary.plot_w} × ${parsedSummary.plot_l} ft`
-                        : 'Auto'}
-                    </p>
-                  </div>
-                  <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)]">
-                    <p className="text-[10px] text-[#7A8B91]">Storeys</p>
-                    <p className="font-semibold text-[#ECE7DD]">{parsedSummary.floors ?? 'Architect decides'}</p>
-                  </div>
-                  <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)]">
-                    <p className="text-[10px] text-[#7A8B91]">Bedrooms</p>
-                    <p className="font-semibold text-[#ECE7DD]">{parsedSummary.bedrooms || 'Auto'}</p>
-                  </div>
-                  <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)]">
-                    <p className="text-[10px] text-[#7A8B91]">Style</p>
-                    <p className="font-semibold text-[#ECE7DD]">{parsedSummary.style || 'Modern'}</p>
-                  </div>
-                </div>
-              )}
-
-              <textarea
-                rows={4}
-                value={editablePrompt || compiledPrompt}
-                onChange={(e) => setEditablePrompt(e.target.value)}
-                aria-label="Final design prompt"
-                className="w-full p-3 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[#ECE7DD] leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
-              />
-
-              {Object.keys(notesForArchitect).length > 0 && (
-                <div className="p-2.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[#7A8B91] space-y-1">
-                  <p className="font-semibold text-[#ECE7DD]">Notes for the architect (not used by the generator):</p>
-                  <ul className="list-disc list-inside space-y-0.5">
-                    {Object.entries(notesForArchitect).map(([k, v]) => (
-                      <li key={k}>{k.replace(/_/g, ' ')}: {v}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {authorityNeedsConfirm && (
-                <div className="p-2.5 rounded-[6px] bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-200">
-                  <strong>Authority not set:</strong> please confirm your city or society (e.g. LDA, CDA, DHA, RDA, Bahria Town) before generating.
-                </div>
-              )}
-
-              {assumedDefaults.length > 0 && (
-                <div className="p-2.5 rounded-[6px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
-                  <p className="font-semibold">Usual choices assumed:</p>
-                  <ul className="list-disc list-inside space-y-0.5">
-                    {assumedDefaults.map((d) => (
-                      <li key={d.id}>{d.label}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
+          ))}
 
-            {optionalQuestions.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-[#ECE7DD]">
-                    Optional details (Round {roundNum} of {maxRounds} — skip anything you don&apos;t need)
-                  </p>
-                  {roundNum < maxRounds && (
+          {loading && (
+            <Architect>
+              <p className="flex items-center gap-2 text-[var(--text-2)]"><Loader2 className="h-4 w-4 animate-spin" /> Thinking about your answer</p>
+            </Architect>
+          )}
+
+          {error && !loading && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--edge-danger)] bg-[var(--tint-danger)] p-3 text-sm text-ink-900">
+              <span>{error}</span>
+              <Button variant="secondary" size="sm" onClick={() => void ask(brief, turns)}>Try again</Button>
+            </div>
+          )}
+
+          {!loading && !error && q && (
+            <div className="space-y-4">
+              <Architect>
+                {reply?.reflection && <p>{reply.reflection}</p>}
+                <p className="text-lg font-semibold leading-snug">{q.question}</p>
+                {q.why && <p className="text-sm text-[var(--muted)]">{q.why}</p>}
+              </Architect>
+
+              {q.options.length > 0 && (
+                <div className={`grid gap-2 sm:pl-11 ${q.options.some((o) => o.note) ? 'sm:grid-cols-2' : 'sm:flex sm:flex-wrap'}`}>
+                  {q.options.map((o) => (
                     <button
+                      key={o.label}
                       type="button"
-                      disabled={loading}
-                      onClick={() => {
-                        const next = roundNum + 1;
-                        setRoundNum(next);
-                        void callInterview(seedText.trim(), answeredIds, history, structuredAnswers, undefined, next);
-                      }}
-                      className="text-[11px] text-[#C6F35E] hover:underline cursor-pointer"
+                      onClick={() => answer(o.value)}
+                      className="min-h-11 cursor-pointer rounded-[8px] border border-[var(--field-border)] px-4 py-2 text-left text-[15px] text-ink-900 transition-colors hover:border-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      More optional details →
+                      <span className="block font-medium">{o.label}</span>
+                      {o.note && <span className="block text-sm text-[var(--muted)]">{o.note}</span>}
                     </button>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  {optionalQuestions.slice(0, 5).map((oq) => (
-                    <div key={oq.id} className="p-3 rounded-[8px] bg-[#0E1113] border border-[var(--border)] space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold text-[#ECE7DD]">{oq.question}</p>
-                          {oq.why && <p className="text-[11px] text-[#7A8B91]">{oq.why}</p>}
-                        </div>
-                        <button
-                          type="button"
-                          disabled={loading}
-                          onClick={() => answerOptional(oq, oq.default || '', true)}
-                          className="text-[11px] text-[#7A8B91] hover:text-[#ECE7DD] underline shrink-0 cursor-pointer"
-                        >
-                          Skip
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(oq.options || []).map((opt, idx) => {
-                          const label = typeof opt === 'string' ? opt : opt.label;
-                          const val = typeof opt === 'string' ? opt : opt.value || opt.label;
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              disabled={loading}
-                              onClick={() => answerOptional(oq, val, false)}
-                              className="px-2.5 py-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface)] hover:border-[#C6F35E] hover:text-[#C6F35E] text-[11px] text-[#ECE7DD] transition-colors cursor-pointer"
-                            >
-                              {label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-2">
-              {undoStack.length > 0 && (
-                <Button variant="secondary" size="sm" onClick={handleGoBack} leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}>
-                  Go back &amp; edit
-                </Button>
               )}
-              <Button
-                variant="accent"
-                loading={busy}
-                disabled={!ready}
-                onClick={() => onComplete((editablePrompt || compiledPrompt).trim())}
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-              >
-                Prepare Design Prompt
-              </Button>
+
+              <form className="space-y-2 sm:pl-11" onSubmit={(e) => { e.preventDefault(); answer(text); }}>
+                <label htmlFor="iv-answer" className="sr-only">Your answer</label>
+                <div className="flex items-end gap-2">
+                  <textarea
+                    id="iv-answer"
+                    ref={inputRef}
+                    rows={1}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        answer(text);
+                      }
+                    }}
+                    placeholder={q.placeholder || 'Or type your answer'}
+                    className="min-h-11 flex-1 resize-none rounded-[8px] border border-[var(--field-border)] bg-[var(--bg)] px-3.5 py-2.5 text-base text-ink-900 placeholder:text-[var(--muted-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  />
+                  <Button type="submit" size="lg" disabled={!text.trim()}>Answer</Button>
+                </div>
+                <div className="flex flex-wrap gap-x-5 text-sm">
+                  {!q.required && (
+                    <button type="button" onClick={() => answer('', true)} className="min-h-10 cursor-pointer text-[var(--text-2)] underline underline-offset-4 hover:text-ink-900">You choose for me</button>
+                  )}
+                  {reply?.can_finish && turns.length >= 3 && (
+                    <button type="button" onClick={() => void ask(brief, turns, true)} className="min-h-10 cursor-pointer text-[var(--text-2)] underline underline-offset-4 hover:text-ink-900">That is enough, write the brief</button>
+                  )}
+                </div>
+              </form>
             </div>
-          </div>
-        ) : (
-          <div className="p-4 rounded-[8px] border border-[var(--border)] bg-[#0E1113] text-xs text-[#7A8B91]">
-            Still gathering your plot size. Click Retry or Restart to continue.
-          </div>
-        )}
-
-        {currentQ && ready && (
-          <div className="pt-3 border-t border-[var(--border)] flex justify-end">
-            <Button
-              variant="accent"
-              size="sm"
-              loading={busy}
-              onClick={() => onComplete(compiledPrompt)}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-            >
-              Proceed to Prompt Review
-            </Button>
-          </div>
-        )}
-      </Card>
-
-      {/* Session Memory Side Panel */}
-      <Card padding="md" className="lg:col-span-4 space-y-3 bg-[var(--surface)] border border-[var(--border)]">
-        <p className="text-xs font-bold text-[#ECE7DD] uppercase tracking-wider">Session Memory</p>
-        {understood && <p className="text-xs text-[#C6F35E] font-medium">{understood}</p>}
-        <div className="space-y-2 max-h-64 overflow-y-auto">
-          {log.length === 0 ? (
-            <p className="text-xs text-[#7A8B91]">Answers will appear here as you reply.</p>
-          ) : (
-            log.map((entry, idx) => (
-              <div key={idx} className="p-2.5 rounded-[6px] bg-[#0E1113] border border-[var(--border)] text-[11px] space-y-0.5">
-                <p className="text-[#7A8B91]">{entry.q}</p>
-                <p className={entry.isDefault ? 'font-medium text-amber-200' : 'font-semibold text-[#ECE7DD]'}>
-                  {entry.a}
-                </p>
-              </div>
-            ))
           )}
+
+          {!loading && !error && reply?.done && (
+            <div className="space-y-4">
+              <Architect>
+                {reply.reflection && <p>{reply.reflection}</p>}
+                <p className="text-lg font-semibold leading-snug">This is the brief I would work from. Correct anything that is not right.</p>
+              </Architect>
+              <div className="space-y-4 sm:pl-11">
+                <textarea
+                  rows={5}
+                  aria-label="Final design brief"
+                  value={finalBrief}
+                  onChange={(e) => setFinalBrief(e.target.value)}
+                  className="w-full rounded-[8px] border border-[var(--field-border)] bg-[var(--bg)] p-3.5 text-base leading-relaxed text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
+                {Boolean(reply.assumed?.length) && (
+                  <p className="rounded-[8px] border border-[var(--edge-warning)] bg-[var(--tint-warning)] p-3 text-sm text-ink-900">
+                    You did not say, so I assumed: {reply.assumed!.join('; ')}.
+                  </p>
+                )}
+                {Boolean(reply.notes?.length) && (
+                  <div className="space-y-1 text-sm text-[var(--text-2)]">
+                    <p className="font-medium text-ink-900">Also noted for whoever builds it</p>
+                    <ul className="list-disc space-y-1 pl-5">{reply.notes!.map((n) => <li key={n}>{n}</li>)}</ul>
+                  </div>
+                )}
+                <Button size="lg" loading={busy} disabled={!finalBrief.trim()} onClick={() => onComplete(finalBrief.trim())} rightIcon={<ArrowRight className="h-4 w-4" />}>
+                  Continue to layouts
+                </Button>
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
         </div>
-      </Card>
+      </section>
+
+      <aside className="rounded-[12px] border border-line bg-surface p-5 lg:sticky lg:top-20" aria-label="What I know so far">
+        <h3 className="text-base font-semibold text-ink-900">What I know so far</h3>
+        {reply?.summary?.length ? (
+          <dl className="mt-3 divide-y divide-[var(--border)] text-sm">
+            {reply.summary.map((r) => (
+              <div key={r.label} className="grid grid-cols-[5.5rem_1fr] gap-3 py-2.5">
+                <dt className="text-[var(--muted)]">{r.label}</dt>
+                <dd className="text-ink-900">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--muted)]">Your answers collect here.</p>
+        )}
+      </aside>
     </div>
   );
 };

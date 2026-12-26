@@ -10,12 +10,12 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
-  // Night Studio: lime is the main action; text on lime is always the dark ink (#0E1113)
+  // Night Studio: lime is the main action; text on lime is always the dark ink (#0C1115)
   primary: 'bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] border border-transparent',
   accent: 'bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] border border-transparent',
   secondary: 'bg-transparent text-[var(--text)] border border-[var(--border)] hover:border-[var(--muted)] hover:bg-[var(--surface-2)]',
   ghost: 'bg-transparent text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] border border-transparent',
-  danger: 'bg-[var(--danger)] text-[#0E1113] hover:brightness-95 border border-transparent',
+  danger: 'bg-[var(--danger)] text-[#0C1115] hover:brightness-95 border border-transparent',
 };
 
 const sizeStyles: Record<NonNullable<ButtonProps['size']>, string> = {

@@ -613,7 +613,7 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
               itemStyle="plain"
               hoverEffect="glide"
               indicator="pill"
-              highlightColor="#C6F35E"
+              highlightColor="#C2E76B"
               collapse="auto"
               theme={themeMode === 'light' ? 'light' : 'dark'}
               aria-label="Workspace sections"
@@ -631,7 +631,7 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('rag')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1B2127] text-[#C6F35E] border border-[#C6F35E]/35 hover:bg-[#262E36] cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1B2127] text-[#C2E76B] border border-[#C2E76B]/35 hover:bg-[#262E36] cursor-pointer"
                   title="Open Rules applied in How This Design Was Made"
                 >
                   {rulesReport.authority_name || rulesReport.authority || 'Bylaw'} rules - {verifiedN} of {rulesReport.items.length} verified

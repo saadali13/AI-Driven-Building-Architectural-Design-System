@@ -176,7 +176,7 @@ export const ArchitectDocumentsPage: React.FC = () => {
           role="status"
           className={`rounded-[10px] border px-4 py-2.5 text-xs flex items-center justify-between ${
             toast.type === 'success'
-              ? 'border-[#C6F35E]/40 bg-[#C6F35E]/10 text-[var(--ink)]'
+              ? 'border-[#C2E76B]/40 bg-[#C2E76B]/10 text-[var(--ink)]'
               : 'border-red-500/40 bg-red-500/10 text-red-300'
           }`}
         >
@@ -269,7 +269,7 @@ export const ArchitectDocumentsPage: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] bg-[#C6F35E] text-[#11150C] text-xs font-semibold cursor-pointer hover:brightness-95">
+                  <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] bg-[#C2E76B] text-[#11150C] text-xs font-semibold cursor-pointer hover:brightness-95">
                     <Upload className="h-3.5 w-3.5" />
                     <span>{uploadingFor === d.project_id ? 'Uploading…' : 'Upload to Vault'}</span>
                     <input
@@ -306,7 +306,7 @@ export const ArchitectDocumentsPage: React.FC = () => {
                                 className="h-10 w-10 rounded object-cover border border-[var(--border)] shrink-0"
                               />
                             ) : isDxf ? (
-                              <div className="h-10 w-10 rounded bg-[#C6F35E]/15 text-[#C6F35E] grid place-items-center shrink-0">
+                              <div className="h-10 w-10 rounded bg-[#C2E76B]/15 text-[#C2E76B] grid place-items-center shrink-0">
                                 <FileCode2 className="h-5 w-5" />
                               </div>
                             ) : (
@@ -326,7 +326,7 @@ export const ArchitectDocumentsPage: React.FC = () => {
                               href={f.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C6F35E] hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2E76B] hover:underline"
                             >
                               Open <ExternalLink className="h-3 w-3" />
                             </a>

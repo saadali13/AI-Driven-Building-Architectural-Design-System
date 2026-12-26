@@ -35,8 +35,8 @@ export interface AccordionGalleryProps {
 const AccordionGallery: React.FC<AccordionGalleryProps> = ({
   items = [],
   defaultIndex = 2,
-  accentColor = '#C6F35E',
-  overlayColor = '#0E1113',
+  accentColor = '#C2E76B',
+  overlayColor = '#0C1115',
   textColor = '#ffffff',
   height = 460,
   gap = 10,

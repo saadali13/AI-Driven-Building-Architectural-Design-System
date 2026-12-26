@@ -239,7 +239,7 @@ export const RulesAppliedPanel: React.FC<RulesAppliedPanelProps> = ({
                       {isAdmin && item.rule_id && (
                         <Link
                           to={`/admin/regulations?q=${encodeURIComponent(item.rule_id)}${report.authority ? `&authority=${encodeURIComponent(report.authority)}` : ''}`}
-                          className="text-[#C6F35E] font-semibold hover:underline"
+                          className="text-[#C2E76B] font-semibold hover:underline"
                         >
                           Open in admin console
                         </Link>

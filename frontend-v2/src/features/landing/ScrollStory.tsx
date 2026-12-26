@@ -94,7 +94,7 @@ const ElevationVisual: React.FC = () => (
         height={1156}
         loading="lazy"
         decoding="async"
-        className="w-full h-[108%] object-cover object-top"
+        className="w-full h-full object-cover"
       />
     </figure>
   </div>
@@ -105,7 +105,7 @@ const CostVisual: React.FC = () => {
   return (
     <div className="rounded-[12px] border border-line bg-surface p-6 space-y-5 w-full max-w-md">
       <div className="space-y-1">
-        <p className="text-xs text-slate-500">Concept estimate, {HERO_HOUSE.plot}</p>
+        <p className="text-xs text-slate-500">Estimate, {HERO_HOUSE.plot}</p>
         <p className="font-display text-4xl text-accent tabular-nums">{formatPkr(HERO_COST.grandTotal)}</p>
       </div>
       <ul className="space-y-3">

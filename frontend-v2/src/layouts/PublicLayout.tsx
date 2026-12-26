@@ -126,7 +126,7 @@ export const PublicLayout: React.FC = () => {
             secondaryCta={secondaryCta}
             cta={{ label: 'Start designing', href: ctaHref }}
             theme={themeMode === 'light' ? 'light' : 'dark'}
-            accentColor="#C6F35E"
+            accentColor="#C2E76B"
             openOn="click"
             linkComponent={RouterCardLink}
             ariaLabel="Primary"
@@ -142,7 +142,7 @@ export const PublicLayout: React.FC = () => {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-6 gap-10">
           <div className="col-span-2 space-y-3">
             <ArchiCraftLogo />
-            <p className="text-sm text-slate-500 leading-relaxed max-w-xs">Concept plans, not construction drawings.</p>
+            <p className="text-sm text-slate-500 leading-relaxed max-w-xs">House design for Pakistani plots. Your architect and engineer stamp the set before you build.</p>
           </div>
           {FOOTER_GROUPS.map((g) => (
             <div key={g.title} className="space-y-3">

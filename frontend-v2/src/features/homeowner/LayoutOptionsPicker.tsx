@@ -1,12 +1,13 @@
 import React from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import type { LayoutOptionItem } from '../../services/apiService';
+import { MiniPlan } from './MiniPlan';
 
 const CONCEPT_LABELS: Record<string, string> = {
-  classic: 'Classic',
+  classic: 'Classic band plan',
   front_court: 'Front courtyard',
   rear_court: 'Rear courtyard',
-  twin_court: 'Twin courtyard',
+  twin_court: 'Courtyard house',
   l_shape: 'L-shaped courtyard',
   u_shape: 'U-shaped courtyard',
 };
@@ -14,7 +15,7 @@ const CONCEPT_LABELS: Record<string, string> = {
 export function formatConceptLabel(
   concept: LayoutOptionItem['concept'] | string | undefined | null
 ): string {
-  if (!concept) return 'Classic';
+  if (!concept) return 'Classic band plan';
   const rawId = typeof concept === 'string' ? concept : concept.id || '';
   const key = rawId.trim().toLowerCase();
   if (key && CONCEPT_LABELS[key]) {
@@ -207,22 +208,19 @@ export const LayoutOptionsPicker: React.FC<LayoutOptionsPickerProps> = ({
   onRetry,
   compact = false,
   disabled = false,
-  title = 'Layout preview',
-  subtitle = 'One validated layout concept for your prompt.',
+  title = 'Choose your layout',
+  subtitle = 'Each is a finished plan that passed the setback and room checks. We build the one you pick.',
 }) => {
   if (loading && options.length === 0) {
     return (
-      <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-ink-700">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-          Generating your layout, about 10 seconds...
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="rounded-[12px] border border-line bg-surface p-5 space-y-4" aria-busy="true">
+        <p className="flex items-center gap-2 text-sm text-ink-900">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          Planning different layouts for your plot. This takes about 20 seconds.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((idx) => (
-            <div
-              key={idx}
-              className="h-36 rounded-lg border border-line bg-surface-2 animate-pulse"
-            />
+            <div key={idx} className="h-80 animate-pulse rounded-[10px] border border-line bg-[var(--surface-2)]" />
           ))}
         </div>
       </div>
@@ -253,88 +251,78 @@ export const LayoutOptionsPicker: React.FC<LayoutOptionsPickerProps> = ({
   if (options.length === 0) return null;
 
   return (
-    <div
-      className={
-        compact
-          ? 'rounded-xl border border-line bg-surface p-3 space-y-2.5'
-          : 'rounded-xl border border-line bg-surface p-4 space-y-3'
-      }
-      data-testid="layout-options-picker"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-        <div>
-          <h3 className="text-sm font-semibold text-ink-900">{title}</h3>
-          {!compact && <p className="text-xs text-ink-600">{subtitle}</p>}
+    <section className="rounded-[12px] border border-line bg-surface p-4 sm:p-5 space-y-4" data-testid="layout-options-picker" aria-label={title}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold text-ink-900">{title}</h3>
+          {!compact && <p className="max-w-[60ch] text-sm text-[var(--text-2)]">{subtitle}</p>}
         </div>
         {loading && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-500">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            Refreshing...
+          <span className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)]">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Planning more
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {options.map((opt) => {
-          const isSelected = opt.variant_index === selectedVariant;
-          const conceptTitle = formatConceptLabel(opt.concept);
+          const on = opt.variant_index === selectedVariant;
           return (
-            <button
-              key={opt.variant_index}
-              type="button"
-              disabled={disabled}
-              aria-pressed={isSelected}
-              data-testid={`layout-option-${opt.variant_index}`}
-              onClick={() => onSelectVariant(opt.variant_index)}
-              className={[
-                'text-left rounded-lg border p-3 transition-all flex flex-col gap-2',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                isSelected
-                  ? 'border-accent bg-accent-soft/20 ring-1 ring-accent'
-                  : 'border-line bg-surface-2/50 hover:border-ink-500 hover:bg-surface-2',
-                disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer',
-              ].join(' ')}
+            <article
+              key={opt.option_id || opt.variant_index}
+              className={`flex flex-col gap-3 rounded-[10px] border p-3 transition-colors ${on ? 'border-accent bg-accent-soft' : 'border-line bg-[var(--surface-2)] hover:border-[var(--muted)]'}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-md bg-surface-2 border border-line px-2 py-0.5 text-[11px] font-semibold text-ink-800">
-                  {opt.label || `Layout ${String.fromCharCode(65 + opt.variant_index)}`}
-                </span>
-                {isSelected && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
-                    <Check className="h-3.5 w-3.5" />
-                    Selected
+              <header className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-base font-semibold text-ink-900">{opt.label || `Layout ${String.fromCharCode(65 + opt.variant_index)}`}</p>
+                  <p className="text-sm text-[var(--text-2)]">{formatConceptLabel(opt.concept)}</p>
+                </div>
+                {opt.front && (
+                  <span className="flex shrink-0 overflow-hidden rounded-full border border-line" title={`Front: ${opt.front.label}`} aria-label={`Front colours: ${opt.front.label}`}>
+                    {[opt.front.wall, opt.front.base, opt.front.accent].map((c, i) => (
+                      <span key={i} className="h-5 w-5" style={{ background: c }} />
+                    ))}
                   </span>
                 )}
-              </div>
+              </header>
 
-              <div className="text-sm font-semibold text-ink-900 leading-snug">
-                {conceptTitle}
-              </div>
-
-              <MiniPlanThumbnail
-                fingerprint={opt.rooms_fingerprint}
-                selected={isSelected}
-              />
-
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-ink-600">
-                <span>
-                  {typeof opt.room_count === 'number'
-                    ? `${opt.room_count} spaces`
-                    : 'Validated plan'}
-                </span>
-                {opt.porch && (
-                  <span className="truncate">Porch: {opt.porch}</span>
-                )}
-              </div>
-              {opt.corridor_fallback && (
-                <div className="text-[10px] text-ink-500">
-                  Uses compact corridor access
-                </div>
+              {opt.plan?.length && opt.plot ? (
+                <MiniPlan floors={opt.plan} plot={opt.plot} label={opt.label} />
+              ) : (
+                <MiniPlanThumbnail fingerprint={opt.rooms_fingerprint} selected={on} />
               )}
-            </button>
+
+              {opt.points && opt.points.length > 0 && (
+                <ul className="space-y-1 text-sm text-ink-900">
+                  {opt.points.map((t) => <li key={t}>{t}</li>)}
+                </ul>
+              )}
+              {opt.facts && (
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-2 text-sm">
+                  <dt className="text-[var(--muted)]">Covered area</dt>
+                  <dd className="text-right tabular-nums text-ink-900">{opt.facts.covered_sqft.toLocaleString('en-PK')} sq ft</dd>
+                  {opt.facts.lounge && (<><dt className="text-[var(--muted)]">Lounge</dt><dd className="text-right tabular-nums text-ink-900">{opt.facts.lounge}</dd></>)}
+                  {opt.facts.largest_bedroom && (<><dt className="text-[var(--muted)]">Main bedroom</dt><dd className="text-right tabular-nums text-ink-900">{opt.facts.largest_bedroom}</dd></>)}
+                </dl>
+              )}
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={on}
+                data-testid={`layout-option-${opt.variant_index}`}
+                onClick={() => onSelectVariant(opt.variant_index)}
+                className={`mt-auto inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60 ${
+                  on ? 'border-transparent bg-accent text-[var(--on-accent)]' : 'border-line text-ink-900 hover:border-accent'
+                }`}
+              >
+                {on && <Check className="h-4 w-4" />}
+                {on ? 'Selected' : 'Choose this layout'}
+              </button>
+            </article>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };

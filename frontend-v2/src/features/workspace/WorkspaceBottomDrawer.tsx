@@ -99,7 +99,7 @@ export const WorkspaceBottomDrawer: React.FC<WorkspaceBottomDrawerProps> = ({
               <div className="p-2.5 rounded-[8px] bg-amber-50 border border-amber-200 text-ink-900 flex items-start gap-2">
                 <Info className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                 <span>
-                  Concept design for discussion. Approval and construction drawings must be prepared and signed by a PCATP-registered architect/engineer.
+                  Before construction, a PCATP-registered architect and a structural engineer must check, complete and stamp these drawings.
                 </span>
               </div>
 
@@ -274,7 +274,7 @@ export const WorkspaceBottomDrawer: React.FC<WorkspaceBottomDrawerProps> = ({
           className="text-[11px] text-slate-500 hover:text-ink-900 shrink-0 hidden md:inline-flex items-center gap-1 cursor-pointer"
         >
           <Info className="h-3.5 w-3.5" />
-          <span>Concept design — not for construction</span>
+          <span>For your architect and engineer to check and stamp before construction</span>
         </button>
       </div>
     </div>

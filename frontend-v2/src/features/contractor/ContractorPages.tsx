@@ -399,7 +399,7 @@ export const ContractorBoqPage: React.FC = () => {
         title="Bill of Quantities (BOQ)"
         description="Quantity-measured materials, labour, and sourced PKR rates for shared designs."
         badge={<Badge tone="neutral">View only</Badge>}
-        actions={<Badge tone="warning">Concept estimate — not a quotation</Badge>}
+        actions={<Badge tone="warning">Estimate, not a contractor's quotation</Badge>}
       />
 
       {loading && <Skeleton className="h-64 w-full" />}
@@ -490,7 +490,7 @@ export const ContractorBoqPage: React.FC = () => {
                     />
                   </div>
                   <span className="text-xs text-[var(--text-2)]">
-                    {costItem.boq?.length || 0} line items · Concept estimate — not a quotation
+                    {costItem.boq?.length || 0} line items · Estimate, not a contractor's quotation
                   </span>
                 </div>
 
@@ -628,7 +628,7 @@ export const ContractorMaterialsPage: React.FC = () => {
         title="Material Estimation"
         description="Material quantities, per-floor breakdowns, and finish areas measured from shared plans."
         badge={<Badge tone="neutral">View only</Badge>}
-        actions={<Badge tone="warning">Concept estimate — not a quotation</Badge>}
+        actions={<Badge tone="warning">Estimate, not a contractor's quotation</Badge>}
       />
 
       {loading && <Skeleton className="h-64 w-full" />}
@@ -779,7 +779,7 @@ export const ContractorLabourPage: React.FC = () => {
         title="Labour Estimation"
         description="Labour breakdown, share of total construction cost, and phase schedule."
         badge={<Badge tone="neutral">View only</Badge>}
-        actions={<Badge tone="warning">Concept estimate — not a quotation</Badge>}
+        actions={<Badge tone="warning">Estimate, not a contractor's quotation</Badge>}
       />
 
       {loading && <Skeleton className="h-64 w-full" />}

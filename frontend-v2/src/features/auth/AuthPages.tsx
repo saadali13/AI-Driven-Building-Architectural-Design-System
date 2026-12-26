@@ -74,7 +74,7 @@ export function evaluatePasswordStrength(pw: string, minLength = 8): PasswordStr
       level: 'weak',
       label: 'Weak',
       score: 0,
-      color: 'bg-[#2A2F33]',
+      color: 'bg-[#2B353C]',
       rules: { minLength: false, hasNumber: false, notCommon: false },
     };
   }
@@ -100,7 +100,7 @@ export function evaluatePasswordStrength(pw: string, minLength = 8): PasswordStr
     level: 'strong',
     label: 'Strong',
     score: 3,
-    color: 'bg-[#C6F35E]',
+    color: 'bg-[#C2E76B]',
     rules: { minLength: minOk, hasNumber, notCommon },
   };
 }
@@ -128,9 +128,9 @@ const PillInput: React.FC<PillInputProps> = ({
   return (
     <div className="space-y-1.5">
       {(label || labelRight) && (
-        <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center justify-between gap-2">
           {label && (
-            <label htmlFor={inputId} className="block text-xs font-medium text-[var(--ink)]">
+            <label htmlFor={inputId} className="block text-sm font-medium text-[var(--ink)]">
               {label}
               {rest.required && <span className="text-[var(--danger)] ml-0.5" aria-hidden="true">*</span>}
             </label>
@@ -143,8 +143,8 @@ const PillInput: React.FC<PillInputProps> = ({
           id={inputId}
           aria-invalid={!!error || undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`h-12 w-full rounded-full border bg-[#0E1113] px-4 text-base text-white placeholder:text-[var(--muted)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] focus-visible:border-[#C6F35E] disabled:opacity-60 ${
-            error ? 'border-[var(--danger)] focus-visible:ring-[var(--danger)]' : 'border-[#2A2F33]'
+          className={`h-12 w-full rounded-[10px] border bg-[var(--surface-1)] px-4 text-base text-ink-900 placeholder:text-[var(--muted)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] focus-visible:border-[#C2E76B] disabled:opacity-60 ${
+            error ? 'border-[var(--danger)] focus-visible:ring-[var(--danger)]' : 'border-[#2B353C]'
           } ${rightAdornment ? 'pr-12' : ''} ${className}`}
           {...rest}
         />
@@ -169,7 +169,7 @@ const PillSubmitButton: React.FC<{
   <button
     type="submit"
     disabled={disabled || loading}
-    className="h-12 w-full rounded-full bg-[#C6F35E] text-[#0E1113] hover:bg-[#d2f77a] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#15191C]"
+    className="h-12 w-full rounded-[10px] bg-[#C2E76B] text-[#0C1115] hover:bg-[#D0F07F] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#131A1F]"
   >
     {loading ? (
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -251,7 +251,7 @@ export const TwoFactorCodeBoxes: React.FC<{
             onPaste={handlePaste}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             autoFocus={idx === 0}
-            className="h-12 w-12 rounded-full border border-[#2A2F33] bg-[#0E1113] text-center font-mono text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] focus-visible:border-[#C6F35E]"
+            className="h-12 w-12 rounded-full border border-[#2B353C] bg-[#0C1115] text-center font-mono text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] focus-visible:border-[#C2E76B]"
           />
         ))}
       </div>
@@ -411,7 +411,7 @@ export const LoginPage: React.FC = () => {
     return (
       <div className="space-y-5">
         <div className="space-y-1.5">
-          <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Verification code</h1>
+          <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Verification code</h1>
           <p className="text-sm text-[var(--muted)]">
             Enter or paste the 6-digit code from your authenticator app.
           </p>
@@ -455,7 +455,7 @@ export const LoginPage: React.FC = () => {
 
         <button
           type="button"
-          className="inline-flex items-center min-h-8 text-xs font-semibold underline text-[var(--muted)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded"
+          className="inline-flex items-center min-h-8 text-xs font-semibold underline text-[var(--muted)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded"
           onClick={() => {
             setChallenge(null);
             setCode('');
@@ -471,13 +471,13 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
-        <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Log in</h1>
+        <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Log in</h1>
         {publicConfig?.signups_open !== false && (
           <p className="text-sm text-[var(--muted)]">
             Don&apos;t have an account?{' '}
             <Link
               to="/signup"
-              className="font-semibold text-white underline underline-offset-4 decoration-[#C6F35E]/60 hover:decoration-[#C6F35E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded"
+              className="font-semibold text-white underline underline-offset-4 decoration-[#C2E76B]/60 hover:decoration-[#C2E76B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded"
             >
               Create an account
             </Link>
@@ -534,7 +534,7 @@ export const LoginPage: React.FC = () => {
             labelRight={
               <Link
                 to="/forgot-password"
-                className="text-xs font-medium text-[var(--ink)] underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C6F35E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded"
+                className="text-xs font-medium text-[var(--ink)] underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C2E76B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded"
               >
                 Forgot password?
               </Link>
@@ -555,7 +555,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded-full"
+                className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded-full"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -574,7 +574,7 @@ export const LoginPage: React.FC = () => {
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-            className="h-4 w-4 rounded border-[#2A2F33] accent-[#C6F35E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+            className="h-4 w-4 rounded border-[#2B353C] accent-[#C2E76B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
           />
           <span>Keep me signed in</span>
         </label>
@@ -688,7 +688,7 @@ export const SignUpPage: React.FC = () => {
   if (publicConfig?.signups_open === false) {
     return (
       <div className="space-y-4 text-center">
-        <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">New signups are closed</h1>
+        <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">New signups are closed</h1>
         <p className="text-sm text-[var(--muted)]">
           Registration is temporarily paused by the administrator. Please check back later or sign in to an existing account.
         </p>
@@ -723,18 +723,18 @@ export const SignUpPage: React.FC = () => {
   if (createdUser) {
     return (
       <div className="space-y-5">
-        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#C6F35E]/15 text-[#C6F35E]">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#C2E76B]/15 text-[#C2E76B]">
           <Mail className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Check your email</h1>
+          <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Check your email</h1>
           <p className="text-sm text-[var(--muted)] leading-relaxed">
             We sent a confirmation link to <span className="font-semibold text-white">{createdUser.email || email}</span>.
           </p>
         </div>
 
         {resendMessage && (
-          <p role="status" className="text-xs text-[#C6F35E] font-medium">
+          <p role="status" className="text-xs text-[#C2E76B] font-medium">
             {resendMessage}
           </p>
         )}
@@ -765,7 +765,7 @@ export const SignUpPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate(getRoleHomeRoute(createdUser.role), { replace: true })}
-          className="h-12 w-full rounded-full bg-[#C6F35E] text-[#0E1113] hover:bg-[#d2f77a] font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+          className="h-12 w-full rounded-[10px] bg-[#C2E76B] text-[#0C1115] hover:bg-[#D0F07F] font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
         >
           <span>Continue to workspace</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -839,12 +839,12 @@ export const SignUpPage: React.FC = () => {
     <div className="space-y-4">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Create an account</h1>
+          <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Create an account</h1>
           <Badge tone="neutral">Step {step + 1} of 2</Badge>
         </div>
         <p className="text-sm text-[var(--muted)]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-white underline underline-offset-4 decoration-[#C6F35E]/60 hover:decoration-[#C6F35E]">
+          <Link to="/login" className="font-semibold text-white underline underline-offset-4 decoration-[#C2E76B]/60 hover:decoration-[#C2E76B]">
             Log in
           </Link>
         </p>
@@ -880,30 +880,30 @@ export const SignUpPage: React.FC = () => {
                   trigger={selected ? 'always' : 'hover'}
                   noFocus
                   introDelay={idx * 80}
-                  colors={themeMode === 'light' ? ['#4D7C0F', '#65A30D', '#84CC16'] : ['#C6F35E', '#AEE03D', '#E2F9A6']}
-                  glowColor={themeMode === 'light' ? '#65A30D' : '#C6F35E'}
+                  colors={themeMode === 'light' ? ['#4D7C0F', '#65A30D', '#84CC16'] : ['#C2E76B', '#AEE03D', '#E2F9A6']}
+                  glowColor={themeMode === 'light' ? '#65A30D' : '#C2E76B'}
                   opacity={0.35}
                   fade={0.7}
                   radius={18}
                   theme={themeMode === 'light' ? 'light' : 'dark'}
-                  className={selected ? 'ring-1 ring-[#C6F35E]' : ''}
+                  className={selected ? 'ring-1 ring-[#C2E76B]' : ''}
                 >
                   <button
                     type="button"
                     onClick={() => setRole(c.id)}
                     aria-pressed={selected}
-                    className={`w-full p-3.5 rounded-[18px] border text-left transition-colors cursor-pointer flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] ${
+                    className={`w-full p-3.5 rounded-[18px] border text-left transition-colors cursor-pointer flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] ${
                       selected
-                        ? 'border-[#C6F35E] bg-[#C6F35E]/10'
-                        : 'border-[#2A2F33] bg-[#0E1113]/85 hover:border-[var(--muted)]'
+                        ? 'border-[#C2E76B] bg-[#C2E76B]/10'
+                        : 'border-[#2B353C] bg-[#0C1115]/85 hover:border-[var(--muted)]'
                     }`}
                   >
-                    <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${selected ? 'text-[#C6F35E]' : 'text-[var(--muted)]'}`} aria-hidden="true" />
+                    <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${selected ? 'text-[#C2E76B]' : 'text-[var(--muted)]'}`} aria-hidden="true" />
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-bold text-white">{c.label}</p>
                         {c.note && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#15191C] border border-[#2A2F33] text-[var(--muted)]">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#131A1F] border border-[#2B353C] text-[var(--muted)]">
                             {c.note}
                           </span>
                         )}
@@ -918,7 +918,7 @@ export const SignUpPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStep(1)}
-            className="h-12 w-full rounded-full bg-[#C6F35E] text-[#0E1113] hover:bg-[#d2f77a] font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+            className="h-12 w-full rounded-[10px] bg-[#C2E76B] text-[#0C1115] hover:bg-[#D0F07F] font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
           >
             <span>Continue</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -970,7 +970,7 @@ export const SignUpPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded-full"
+                  className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded-full"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -982,7 +982,7 @@ export const SignUpPage: React.FC = () => {
                 {[1, 2, 3].map((bar) => {
                   const active = strength.score >= bar;
                   return (
-                    <div key={bar} className="h-1.5 rounded-full bg-[#0E1113] overflow-hidden">
+                    <div key={bar} className="h-1.5 rounded-full bg-[#0C1115] overflow-hidden">
                       <motion.div
                         initial={false}
                         animate={{ scaleX: active ? 1 : 0 }}
@@ -1005,7 +1005,7 @@ export const SignUpPage: React.FC = () => {
                   { ok: strength.rules.hasNumber, text: 'A number' },
                   { ok: strength.rules.notCommon, text: 'Not a common password' },
                 ].map((rule) => (
-                  <li key={rule.text} className={`inline-flex items-center gap-1 ${rule.ok ? 'text-[#C6F35E]' : 'text-[var(--muted)]'}`}>
+                  <li key={rule.text} className={`inline-flex items-center gap-1 ${rule.ok ? 'text-[#C2E76B]' : 'text-[var(--muted)]'}`}>
                     <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{rule.text}</span>
                   </li>
@@ -1026,13 +1026,13 @@ export const SignUpPage: React.FC = () => {
               rightAdornment={
                 <div className="flex items-center gap-1">
                   {passwordsMatch && (
-                    <CheckCircle2 className="h-4 w-4 text-[#C6F35E]" aria-label="Passwords match" />
+                    <CheckCircle2 className="h-4 w-4 text-[#C2E76B]" aria-label="Passwords match" />
                   )}
                   <button
                     type="button"
                     onClick={() => setShowConfirm(!showConfirm)}
                     aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                    className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded-full"
+                    className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded-full"
                   >
                     {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -1051,7 +1051,7 @@ export const SignUpPage: React.FC = () => {
               onClick={() => setStep(0)}
               disabled={loading}
               aria-label="Back to role selection"
-              className="h-12 px-4 rounded-full border border-[#2A2F33] text-xs font-medium text-[var(--ink)] hover:border-[#C6F35E]/60 inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+              className="h-12 px-4 rounded-full border border-[#2B353C] text-xs font-medium text-[var(--ink)] hover:border-[#C2E76B]/60 inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back</span>
@@ -1070,7 +1070,7 @@ export const SignUpPage: React.FC = () => {
               required
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#2A2F33] accent-[#C6F35E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#2B353C] accent-[#C2E76B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
             />
             <span>
               I agree to the{' '}
@@ -1078,7 +1078,7 @@ export const SignUpPage: React.FC = () => {
                 to="/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-white underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C6F35E]"
+                className="text-white underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C2E76B]"
               >
                 Terms
               </Link>{' '}
@@ -1087,7 +1087,7 @@ export const SignUpPage: React.FC = () => {
                 to="/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-white underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C6F35E]"
+                className="text-white underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C2E76B]"
               >
                 Privacy Policy
               </Link>
@@ -1113,9 +1113,9 @@ export const ForgotPasswordPage: React.FC = () => {
     e.preventDefault();
     if (loading) return;
     setError(null);
-    setSuccessMsg(null);
     const emailCheck = normalizeEmail(email);
     if (!emailCheck.ok) {
+      setSuccessMsg(null);
       setError(emailCheck.error || 'Enter the email address of your account.');
       document.getElementById('forgot-email')?.focus();
       return;
@@ -1144,28 +1144,49 @@ export const ForgotPasswordPage: React.FC = () => {
     }
   };
 
+  const errorBox = error && (
+    <div role="alert" className="rounded-[10px] border border-[var(--edge-danger)] bg-[var(--tint-danger)] p-3.5 text-sm text-ink-900">
+      {error}
+    </div>
+  );
+
+  if (successMsg) {
+    return (
+      <div className="space-y-6">
+        <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-[12px] bg-accent text-[var(--on-accent)]"><Mail className="h-6 w-6" /></span>
+        <div className="space-y-2">
+          <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Check your email</h1>
+          <p role="status" className="text-base leading-relaxed text-[var(--text-2)]">{successMsg}</p>
+          <p className="text-base text-ink-900 [overflow-wrap:anywhere]">{email.trim().toLowerCase()}</p>
+        </div>
+        <ol className="space-y-3 text-[15px] text-ink-900">
+          {['Open the email from ArchiCraft. Look in spam if it is not there in two minutes.', 'Press the button in it. It opens a page only you can use.', 'Choose a new password. Every other device is signed out.'].map((t, i) => (
+            <li key={t} className="flex gap-3">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[var(--field-border)] text-sm tabular-nums">{i + 1}</span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ol>
+        {errorBox}
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 border-t border-line pt-5">
+          <HumanCheck onChange={setHuman} />
+          <Button type="submit" size="lg" variant="secondary" loading={loading} className="w-full">Send reset link again</Button>
+        </form>
+        <div className="flex flex-wrap justify-between gap-3 text-sm">
+          <button type="button" onClick={() => { setSuccessMsg(null); setError(null); }} className="min-h-10 cursor-pointer text-[var(--text-2)] underline underline-offset-4 hover:text-ink-900">Use another email</button>
+          <Link to="/login" className="inline-flex min-h-10 items-center text-[var(--text-2)] underline underline-offset-4 hover:text-ink-900">Back to log in</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Forgot password</h1>
-        <p className="text-sm text-[var(--muted)] leading-relaxed">
-          Enter your account email and we will send a one-time reset link if an account matches.
-        </p>
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Forgot password</h1>
+        <p className="text-base leading-relaxed text-[var(--text-2)]">Enter the email of your account. We send a link to set a new password. It works once and for 30 minutes.</p>
       </div>
-
-      <div aria-live="polite" className="space-y-2">
-        {error && (
-          <div role="alert" className="p-3 rounded-[14px] bg-red-950/40 border border-red-500/40 text-xs text-red-200 font-medium">
-            {error}
-          </div>
-        )}
-        {successMsg && (
-          <div role="status" className="p-3 rounded-[14px] bg-emerald-950/40 border border-emerald-500/40 text-xs text-emerald-200 font-medium">
-            {successMsg}
-          </div>
-        )}
-      </div>
-
+      <div aria-live="polite">{errorBox}</div>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <PillInput
           id="forgot-email"
@@ -1180,18 +1201,13 @@ export const ForgotPasswordPage: React.FC = () => {
           autoComplete="email"
           required
         />
-
         <HumanCheck onChange={setHuman} />
-        <PillSubmitButton loading={loading}>
-          Send reset link
-        </PillSubmitButton>
+        <PillSubmitButton loading={loading}>Send reset link</PillSubmitButton>
       </form>
-
-      <div className="pt-2 text-center">
-        <Link to="/login" className="text-xs text-[var(--ink)] underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C6F35E]">
-          Back to log in
-        </Link>
-      </div>
+      <p className="text-sm text-[var(--text-2)]">
+        Remembered it?{' '}
+        <Link to="/login" className="text-ink-900 underline underline-offset-4">Back to log in</Link>
+      </p>
     </div>
   );
 };
@@ -1281,13 +1297,13 @@ export const ResetPasswordPage: React.FC = () => {
   if (!token) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Reset password</h1>
+        <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Reset password</h1>
         <div role="alert" className="p-3 rounded-[14px] bg-red-950/40 border border-red-500/40 text-xs text-red-200 font-medium">
           This password reset link is invalid or expired.
         </div>
         <Link
           to="/forgot-password"
-          className="h-12 w-full rounded-full bg-[#C6F35E] text-[#0E1113] hover:bg-[#d2f77a] font-semibold text-sm inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E]"
+          className="h-12 w-full rounded-[10px] bg-[#C2E76B] text-[#0C1115] hover:bg-[#D0F07F] font-semibold text-sm inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B]"
         >
           <span>Request a new reset link</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1299,7 +1315,7 @@ export const ResetPasswordPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
-        <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Reset password</h1>
+        <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Reset password</h1>
         <p className="text-sm text-[var(--muted)]">Choose a new password for your account.</p>
       </div>
 
@@ -1308,7 +1324,7 @@ export const ResetPasswordPage: React.FC = () => {
           <div role="alert" className="p-3 rounded-[14px] bg-red-950/40 border border-red-500/40 text-xs text-red-200 font-medium space-y-1.5">
             <p>{error}</p>
             {tokenInvalid && (
-              <Link to="/forgot-password" className="inline-block underline text-[#C6F35E] font-semibold">
+              <Link to="/forgot-password" className="inline-block underline text-[#C2E76B] font-semibold">
                 Request a new reset link
               </Link>
             )}
@@ -1334,7 +1350,7 @@ export const ResetPasswordPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded-full"
+                className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded-full"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -1346,7 +1362,7 @@ export const ResetPasswordPage: React.FC = () => {
               {[1, 2, 3].map((bar) => {
                 const active = strength.score >= bar;
                 return (
-                  <div key={bar} className="h-1.5 rounded-full bg-[#0E1113] overflow-hidden">
+                  <div key={bar} className="h-1.5 rounded-full bg-[#0C1115] overflow-hidden">
                     <motion.div
                       initial={false}
                       animate={{ scaleX: active ? 1 : 0 }}
@@ -1369,7 +1385,7 @@ export const ResetPasswordPage: React.FC = () => {
                 { ok: strength.rules.hasNumber, text: 'A number' },
                 { ok: strength.rules.notCommon, text: 'Not a common password' },
               ].map((rule) => (
-                <li key={rule.text} className={`inline-flex items-center gap-1 ${rule.ok ? 'text-[#C6F35E]' : 'text-[var(--muted)]'}`}>
+                <li key={rule.text} className={`inline-flex items-center gap-1 ${rule.ok ? 'text-[#C2E76B]' : 'text-[var(--muted)]'}`}>
                   <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{rule.text}</span>
                 </li>
@@ -1390,13 +1406,13 @@ export const ResetPasswordPage: React.FC = () => {
             rightAdornment={
               <div className="flex items-center gap-1">
                 {passwordsMatch && (
-                  <CheckCircle2 className="h-4 w-4 text-[#C6F35E]" aria-label="Passwords match" />
+                  <CheckCircle2 className="h-4 w-4 text-[#C2E76B]" aria-label="Passwords match" />
                 )}
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
                   aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                  className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] rounded-full"
+                  className="p-1.5 text-[var(--muted)] hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] rounded-full"
                 >
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -1414,7 +1430,7 @@ export const ResetPasswordPage: React.FC = () => {
       </form>
 
       <div className="pt-2 text-center">
-        <Link to="/login" className="text-xs text-[var(--ink)] underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C6F35E]">
+        <Link to="/login" className="text-xs text-[var(--ink)] underline underline-offset-4 decoration-[var(--muted)] hover:decoration-[#C2E76B]">
           Back to log in
         </Link>
       </div>
@@ -1456,7 +1472,7 @@ export const VerifyEmailPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Verification code</h1>
+      <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Verification code</h1>
       <div aria-live="polite" className="text-sm text-[var(--muted)] space-y-3">
         {!token && <p>Open the link in the email we sent you. You need a confirmed email before you can pay for anything.</p>}
         {token && authReady && !isAuthenticated && (
@@ -1468,7 +1484,7 @@ export const VerifyEmailPage: React.FC = () => {
           </>
         )}
         {token && isAuthenticated && state === 'idle' && <p>Confirming…</p>}
-        {state === 'done' && <p role="status" className="text-[#C6F35E]">Your email is confirmed.</p>}
+        {state === 'done' && <p role="status" className="text-[#C2E76B]">Your email is confirmed.</p>}
         {state === 'error' && <p role="alert" className="text-red-300">{message}</p>}
       </div>
     </div>
@@ -1479,7 +1495,7 @@ export const PendingVerificationPage: React.FC = () => {
   const { logout } = useAuth();
   return (
     <div className="space-y-4 text-center">
-      <h1 className="font-display text-[36px] sm:text-[44px] text-white leading-[1.05]">Account active</h1>
+      <h1 className="text-[1.9rem] sm:text-[2.25rem] font-semibold tracking-[-0.02em] text-ink-900 leading-[1.1]">Account active</h1>
       <p className="text-sm text-[var(--muted)]">
         Your account is ready to use. Log in to open your workspace.
       </p>

@@ -1,4 +1,5 @@
 import type { BriefReading } from './BriefReviewGate';
+import { getStyle } from './briefText';
 import { formatDimensionsFtIn } from '../../domain/units';
 
 export interface BriefChipItem {
@@ -111,9 +112,10 @@ export function buildLiveBriefChips(
   const bedConflict = findConflict(/bed|kamr/i);
   const beds = matchCount(combined, /(\d+)\s*(?:bed(?:room)?s?|kamr(?:ay|e|a))/i);
 
-  // 6. Baths
-  const baths = matchCount(combined, /(\d+)\s*(?:bath(?:room)?s?|washroom)/i)
-    || (/attached bath/i.test(combined) && beds ? `${beds} attached` : null);
+  // 6. Baths: only what the person wrote. The server's reading always lists a bath, and showing "1 baths" as
+  // understood on a 4-bedroom brief was wrong.
+  const baths = matchCount(prompt, /(\d+)\s*(?:bath(?:room)?s?|washroom)/i)
+    || (/attached bath/i.test(prompt) && beds ? `${beds} attached` : null);
 
   // 7. Cars
   const cars = matchCount(combined, /(\d+)[\s-]*(?:car\s*porch|cars?|garage)/i)
@@ -139,8 +141,10 @@ export function buildLiveBriefChips(
 
   // 9. Style
   const promptStyleMatch = combined.match(/\b(modern|contemporary|spanish|classical|traditional|minimalist|mediterranean|victorian|colonial)\b/i);
-  const styleVal =
-    reading?.style && reading.style !== 'auto'
+  const picked = getStyle(prompt);
+  const styleVal = picked && picked.id !== 'boxframe'
+    ? picked.label
+    : reading?.style && reading.style !== 'auto'
       ? reading.style
       : promptStyleMatch
       ? `${promptStyleMatch[1][0].toUpperCase()}${promptStyleMatch[1].slice(1).toLowerCase()}`
@@ -180,7 +184,7 @@ export function buildLiveBriefChips(
     {
       id: 'bedrooms',
       label: 'Bedrooms',
-      value: beds ? `${beds} bedrooms` : undefined,
+      value: beds ? `${beds} ${beds === '1' ? 'bedroom' : 'bedrooms'}` : undefined,
       status: bedConflict ? 'conflict' : beds ? 'found' : 'missing',
       reason: bedConflict || undefined,
       placeholder: 'e.g. 4 bedrooms',
@@ -188,7 +192,7 @@ export function buildLiveBriefChips(
     {
       id: 'baths',
       label: 'Baths',
-      value: baths ? `${baths} baths` : undefined,
+      value: baths ? `${baths} ${baths === '1' ? 'bath' : 'baths'}` : undefined,
       status: baths ? 'found' : 'missing',
       placeholder: 'e.g. 4 baths',
     },

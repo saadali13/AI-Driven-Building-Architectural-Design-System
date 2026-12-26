@@ -1,7 +1,7 @@
 .pixel-card {
   --pixel-card-surface: var(--surface-1, #14171b);
   --pixel-card-edge: var(--border, rgba(255, 255, 255, 0.08));
-  --pixel-card-edge-active: rgba(198, 243, 94, 0.55);
+  --pixel-card-edge-active: rgba(194, 231, 107, 0.55);
   --pixel-card-highlight: rgba(255, 255, 255, 0.05);
   --pixel-card-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.65);
   position: relative;

@@ -31,8 +31,8 @@ const VARIANTS = {
   default: {
     gap: 6,
     speed: 35,
-    colors: { dark: ['#C6F35E', '#AEE03D', '#E2F9A6'], light: ['#4D7C0F', '#65A30D', '#84CC16'] },
-    glow: { dark: '#C6F35E', light: '#65A30D' },
+    colors: { dark: ['#C2E76B', '#AEE03D', '#E2F9A6'], light: ['#4D7C0F', '#65A30D', '#84CC16'] },
+    glow: { dark: '#C2E76B', light: '#65A30D' },
     noFocus: false,
   },
   blue: {
@@ -79,14 +79,14 @@ const toList = (value?: string | string[]) =>
 const toRgb = (() => {
   let context: CanvasRenderingContext2D | null = null;
   return (color: string): [number, number, number] => {
-    if (typeof document === 'undefined') return [198, 243, 94];
+    if (typeof document === 'undefined') return [194, 231, 107];
     if (!context) {
       const canvas = document.createElement('canvas');
       canvas.width = 1;
       canvas.height = 1;
       context = canvas.getContext('2d', { willReadFrequently: true });
     }
-    if (!context) return [198, 243, 94];
+    if (!context) return [194, 231, 107];
     context.clearRect(0, 0, 1, 1);
     context.fillStyle = '#fff';
     context.fillStyle = color;

@@ -289,7 +289,7 @@ export const ContractorTeamPage: React.FC = () => {
           role="status"
           className={`rounded-[10px] border px-4 py-2.5 text-xs flex items-center justify-between ${
             toast.type === 'success'
-              ? 'border-[#C6F35E]/40 bg-[#C6F35E]/10 text-[var(--ink)]'
+              ? 'border-[#C2E76B]/40 bg-[#C2E76B]/10 text-[var(--ink)]'
               : 'border-red-500/40 bg-red-500/10 text-red-300'
           }`}
         >
@@ -320,7 +320,7 @@ export const ContractorTeamPage: React.FC = () => {
             </Card>
             <Card padding="md" className="bg-[var(--surface-1)] border-[var(--border)]">
               <p className="text-xs text-[var(--muted)]">Active Daily Cost</p>
-              <p className="font-display text-3xl text-[#C6F35E] tabular-nums mt-1">
+              <p className="font-display text-3xl text-[#C2E76B] tabular-nums mt-1">
                 {formatPkr(teamSummary.daily_cost_pkr)}
               </p>
             </Card>
@@ -521,7 +521,7 @@ export const ContractorTeamPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card padding="md" className="bg-[var(--surface-1)] border-[var(--border)]">
               <p className="text-xs text-[var(--muted)]">Available</p>
-              <p className="font-display text-3xl text-[#C6F35E] tabular-nums mt-1">{eqSummary.available ?? 0}</p>
+              <p className="font-display text-3xl text-[#C2E76B] tabular-nums mt-1">{eqSummary.available ?? 0}</p>
             </Card>
             <Card padding="md" className="bg-[var(--surface-1)] border-[var(--border)]">
               <p className="text-xs text-[var(--muted)]">On Site</p>

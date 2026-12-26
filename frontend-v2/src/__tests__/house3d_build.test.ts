@@ -48,9 +48,21 @@ describe('buildHouse (F2)', () => {
     const built = buildHouse(mockScene);
     // Level 0 ceiling has only its 3 slabs (no pitched roof cap)
     expect(built.ceilings[0].children.length).toBe(3);
-    // Level 1 (Spanish top main terrace) has 2 slabs + 1 sloped eave band group + 2 water tank meshes (stand + tank)
-    expect(built.ceilings[1].children.length).toBe(5);
+    // Level 1 (Spanish top main terrace) has 2 slabs + 1 sloped eave band group; the tank comes from the engine (scene.tank)
+    expect(built.ceilings[1].children.length).toBe(3);
     // Level 2 (mumty) ceiling has 1 slab + 1 hip roof group (with overhang + ridge cap)
     expect(built.ceilings[2].children.length).toBe(2);
+
+    // the engine's tank, spiral stair and terrace roof are drawn; a door in an outside wall can be hidden for walking
+    const full = buildHouse({
+      ...mockScene,
+      tank: { x0: 5, y0: 30, x1: 8.8, y1: 33.8, z0: 26.5, z1: 30.5, stand: true, base: 21.5 },
+      spiral: { x: 20, y: 28, r: 2.25, side: 'right', z0: 21.5, z1: 26.5 },
+      covers: [{ level: 1, x0: 2, y0: 45, x1: 12, y1: 52, z0: 11.5, z: 19.9, t: 0.45, posts: [[2.4, 51.6]] }],
+      leaves: [{ level: 0, z0: 1.5, hinge: [5, 10], tip: [8, 10], h: 7, ext: true } as never],
+    });
+    expect(full.ceilings[2].children.length).toBeGreaterThan(20);
+    expect(full.ceilings[1].children.length).toBe(6);
+    expect(full.extLeaves).toHaveLength(1);
   });
 });

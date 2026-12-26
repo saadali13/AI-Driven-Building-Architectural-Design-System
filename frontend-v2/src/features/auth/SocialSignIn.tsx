@@ -93,7 +93,7 @@ export const SocialSignIn: React.FC<{
       disabled={going !== null}
       onClick={() => go(p.id)}
       aria-label={`Continue with ${p.label}`}
-      className="h-12 w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-[#2A2F33] bg-transparent text-sm font-medium text-white transition-[background-color,border-color,transform] duration-150 hover:bg-white/5 hover:border-[#C6F35E]/60 active:scale-[0.985] disabled:opacity-60 disabled:cursor-wait cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F35E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#15191C]"
+      className="h-12 w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-[#2B353C] bg-transparent text-sm font-medium text-white transition-[background-color,border-color,transform] duration-150 hover:bg-white/5 hover:border-[#C2E76B]/60 active:scale-[0.985] disabled:opacity-60 disabled:cursor-wait cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#131A1F]"
     >
       <ProviderLogo id={p.id} />
       <span>{going === p.id ? `Opening ${p.label}…` : compact ? p.label : `Continue with ${p.label}`}</span>
@@ -102,9 +102,9 @@ export const SocialSignIn: React.FC<{
 
   const divider = (
     <div className="flex items-center gap-3 text-xs text-[var(--muted)]" aria-hidden="true">
-      <span className="h-px flex-1 bg-[#2A2F33]" />
+      <span className="h-px flex-1 bg-[#2B353C]" />
       <span>{dividerLabel}</span>
-      <span className="h-px flex-1 bg-[#2A2F33]" />
+      <span className="h-px flex-1 bg-[#2B353C]" />
     </div>
   );
 

@@ -99,7 +99,7 @@ export const ContractorReportsPage: React.FC = () => {
           role="status"
           className={`print:hidden rounded-[10px] border px-4 py-2.5 text-xs flex items-center justify-between ${
             toast.type === 'success'
-              ? 'border-[#C6F35E]/40 bg-[#C6F35E]/10 text-[var(--ink)]'
+              ? 'border-[#C2E76B]/40 bg-[#C2E76B]/10 text-[var(--ink)]'
               : 'border-red-500/40 bg-red-500/10 text-red-300'
           }`}
         >
@@ -189,7 +189,7 @@ export const ContractorReportsPage: React.FC = () => {
                   </div>
                   <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
                     <p className="text-[11px] text-[var(--muted)]">Approved amount</p>
-                    <p className="text-lg font-bold text-[#C6F35E] font-mono tabular-nums mt-0.5">
+                    <p className="text-lg font-bold text-[#C2E76B] font-mono tabular-nums mt-0.5">
                       {formatPkr(prog.approved_amount_pkr ?? 0)}
                     </p>
                   </div>

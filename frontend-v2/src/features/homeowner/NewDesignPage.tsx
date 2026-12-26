@@ -3,8 +3,6 @@ import { BILLING_ENABLED } from '../../config/billing';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   Sparkles,
-  AlertTriangle,
-  XCircle,
   CheckCircle2,
   ArrowRight,
   Trash2,
@@ -15,20 +13,22 @@ import {
   Share2,
   ChevronDown,
   ImagePlus,
-  Plus,
   Check,
 } from 'lucide-react';
-import { Button, Card, Badge, PageHeader, Skeleton } from '../../design-system';
-import { useAuth } from '../../auth/useAuth';
+import { Button, Card, Badge } from '../../design-system';
 import { buildLiveBriefChips } from './liveBriefChips';
 import { apiService, LayoutOptionItem } from '../../services/apiService';
 import { formatDimensionsFtIn, REFERENCE_PLOT_PRESETS } from '../../domain/units';
 import { formatPKRWithUnit } from '../../domain/currency';
-import { parsePlotInput, trimInput } from '../../utils/postel';
+import { trimInput } from '../../utils/postel';
+import { BriefBuilder } from './BriefBuilder';
+import { PlotPreview } from './PlotPreview';
+import { BriefChecklist } from './BriefChecklist';
 import { GuidedFormMethod } from './GuidedFormMethod';
 import { InterviewMethod } from './InterviewMethod';
 import { BriefReviewGate, BriefReading } from './BriefReviewGate';
-import { LayoutOptionsPicker, formatConceptLabel } from './LayoutOptionsPicker';
+import { LayoutOptionsPicker } from './LayoutOptionsPicker';
+import { DesignResultView } from './DesignResultView';
 import { GenerationProgressCard, resolveGenerationStageIndex } from './GenerationProgressCard';
 import { PlotImageCard, PlotImageDetails } from './PlotImageCard';
 import { PromptImprovePanel, ImprovePromptResult } from './PromptImprovePanel';
@@ -73,7 +73,6 @@ const EXAMPLE_CHIPS = [
 ];
 
 export const NewDesignPage: React.FC = () => {
-  const { designsToday, dailyLimit } = useAuth();
   const [searchParams] = useSearchParams();
   const presetParam = searchParams.get('preset');
   const projectIdParam = searchParams.get('projectId');
@@ -101,9 +100,9 @@ export const NewDesignPage: React.FC = () => {
   const [layoutOptions, setLayoutOptions] = useState<LayoutOptionItem[]>([]);
   const [layoutOptionsLoading, setLayoutOptionsLoading] = useState(false);
   const [layoutOptionsError, setLayoutOptionsError] = useState<string | null>(null);
-  const [allConceptsShown, setAllConceptsShown] = useState(false);
   const layoutOptionsPromptRef = useRef<string>('');
-  const shownConceptsRef = useRef<string[]>([]);
+  const layoutSeqRef = useRef(0);
+  const shownKeysRef = useRef<string[]>([]);
 
   // Extraction / Brief reading & Improve prompt
   const [analyzing, setAnalyzing] = useState(false);
@@ -114,13 +113,10 @@ export const NewDesignPage: React.FC = () => {
   const [liveReadingLoading, setLiveReadingLoading] = useState(false);
   const [liveReadingError, setLiveReadingError] = useState<string | null>(null);
   const [showPlotDropzone, setShowPlotDropzone] = useState(false);
-  const [plotQuickInput, setPlotQuickInput] = useState('');
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [authorityOverride, setAuthorityOverride] = useState('');
   const [facingOverride, setFacingOverride] = useState('');
   const [setbackOverride, setSetbackOverride] = useState('');
-  const [activeChipInput, setActiveChipInput] = useState<string | null>(null);
-  const [chipInputValue, setChipInputValue] = useState('');
   const [prepareValidationMsg, setPrepareValidationMsg] = useState<string | null>(null);
   const liveReadSeqRef = useRef(0);
   const [improving, setImproving] = useState(false);
@@ -430,38 +426,35 @@ export const NewDesignPage: React.FC = () => {
     ].filter(Boolean);
     const finalPrompt = extras.length > 0 ? `${trimInput(compiledPrompt)}, ${extras.join(', ')}` : trimInput(compiledPrompt);
     setPromptText(finalPrompt);
-    const reading = await runBriefRead(compiledPrompt);
+    const reading = await runBriefRead(finalPrompt);
     if (reading) {
       setStage('brief_review');
     }
   };
 
   const fetchLayoutOptionsForPrompt = useCallback(
-    async (
-      rawPrompt: string,
-      readingOverride?: BriefReading | null,
-      opts?: { excludeConcepts?: string[]; append?: boolean; maxOptions?: number }
-    ) => {
+    async (rawPrompt: string, readingOverride?: BriefReading | null, opts?: { fresh?: boolean }) => {
       const trimmed = rawPrompt.trim();
       if (!trimmed) return;
-      const isExpand = Boolean(opts?.append && opts?.excludeConcepts?.length);
-      if (!isExpand && layoutOptionsPromptRef.current === trimmed && layoutOptions.length > 0) return;
+      const fresh = Boolean(opts?.fresh);
+      if (!fresh && layoutOptionsPromptRef.current === trimmed) return;
+      if (layoutOptionsPromptRef.current !== trimmed) shownKeysRef.current = [];
       layoutOptionsPromptRef.current = trimmed;
+      const mine = ++layoutSeqRef.current;
       setLayoutOptionsLoading(true);
       setLayoutOptionsError(null);
-      if (!isExpand) {
-        setAllConceptsShown(false);
-        shownConceptsRef.current = [];
+      if (!fresh) {
+        setLayoutOptions([]);
+        setVariantIndex(0);
       }
-      let timedOut = false;
       const timeoutId = window.setTimeout(() => {
-        timedOut = true;
+        if (mine !== layoutSeqRef.current) return;
+        layoutSeqRef.current++;
         setLayoutOptionsLoading(false);
         setLayoutOptionsError('Layout options are taking longer than usual');
-      }, 45000);
+      }, 75000);
       try {
         const r = readingOverride ?? briefReadingRef.current;
-        const excludeList = opts?.excludeConcepts?.length ? opts.excludeConcepts : undefined;
         const res = await apiService.getLayoutOptions({
           prompt: trimmed,
           plot_width: r?.plot?.width_ft,
@@ -469,53 +462,26 @@ export const NewDesignPage: React.FC = () => {
           floors: r?.storeys || undefined,
           authority: r?.authority || undefined,
           style: r?.style,
-          max_options: opts?.maxOptions ?? 1,
-          ...(excludeList ? { exclude_concepts: excludeList } : {}),
+          max_options: 3,
+          ...(shownKeysRef.current.length ? { exclude_keys: shownKeysRef.current } : {}),
         });
-        if (timedOut) return;
+        if (mine !== layoutSeqRef.current) return;
         const incoming = Array.isArray(res?.options) ? res.options : [];
-        const extractCid = (o: LayoutOptionItem) =>
-          (typeof o.concept === 'string' ? o.concept : o.concept?.id || '').trim().toLowerCase();
         if (incoming.length > 0) {
-          if (isExpand) {
-            setLayoutOptions((prev) => {
-              const seen = new Set(prev.map(extractCid).filter(Boolean));
-              const fresh = incoming.filter((o) => {
-                const cid = extractCid(o);
-                return cid && !seen.has(cid);
-              });
-              const merged = [...prev, ...fresh].map((item, idx) => ({
-                ...item,
-                variant_index: item.variant_index ?? idx,
-              }));
-              shownConceptsRef.current = Array.from(new Set(merged.map(extractCid).filter(Boolean)));
-              if (fresh.length === 0 || shownConceptsRef.current.length >= 4) {
-                setAllConceptsShown(true);
-              }
-              return merged;
-            });
-          } else {
-            shownConceptsRef.current = Array.from(new Set(incoming.map(extractCid).filter(Boolean)));
-            setLayoutOptions(incoming);
-            setAllConceptsShown(shownConceptsRef.current.length >= 4);
-          }
-        } else if (isExpand) {
-          setAllConceptsShown(true);
+          shownKeysRef.current = [...shownKeysRef.current, ...incoming.map((o) => o.key || '').filter(Boolean)].slice(-40);
+          setLayoutOptions(incoming);
+          setVariantIndex(incoming[0].variant_index);
         } else {
           setLayoutOptionsError('No layout variations found; you can still approve and generate.');
         }
       } catch {
-        if (!timedOut) {
-          setLayoutOptionsError('Layout options are taking longer than usual');
-        }
+        if (mine === layoutSeqRef.current) setLayoutOptionsError('Layout options are taking longer than usual');
       } finally {
         window.clearTimeout(timeoutId);
-        if (!timedOut) {
-          setLayoutOptionsLoading(false);
-        }
+        if (mine === layoutSeqRef.current) setLayoutOptionsLoading(false);
       }
     },
-    [layoutOptions.length]
+    []
   );
 
   useEffect(() => {
@@ -554,6 +520,7 @@ export const NewDesignPage: React.FC = () => {
       budget_tier: budgetTier,
       currency: 'PKR',
       variant_index: chosenVariant,
+      layout_option_id: layoutOptions.find((o) => o.variant_index === chosenVariant)?.option_id,
     };
 
     try {
@@ -640,7 +607,7 @@ export const NewDesignPage: React.FC = () => {
       designResult?.status === 'NEEDS_USER_CHOICE' ||
       designResult?.status === 'NO_VALID_DESIGN');
   const activeStep = stage === 'input' ? 1 : stage === 'brief_review' || needsDecisionOrFix ? 2 : 3;
-  const { chips: liveChips, authority: detectedAuthority } = buildLiveBriefChips(promptText, briefReading);
+  const { chips: liveChips } = buildLiveBriefChips(promptText, briefReading);
 
   const appendPhraseToPrompt = (phrase: string) => {
     const clean = phrase.trim();
@@ -648,8 +615,6 @@ export const NewDesignPage: React.FC = () => {
     setPromptText((prev) =>
       prev.trim() ? `${prev.trim().replace(/[,\s]+$/, '')}, ${clean}` : clean
     );
-    setActiveChipInput(null);
-    setChipInputValue('');
   };
 
   return (
@@ -657,8 +622,8 @@ export const NewDesignPage: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl text-[var(--ink)] tracking-tight">New Design</h1>
-          <p className="text-xs text-[var(--muted)] mt-1">
-            Describe your house, review the extracted brief, then generate synchronised 2D, 3D, elevation, and PKR cost outputs.
+          <p className="text-sm text-[var(--muted)] mt-1">
+            Pick the plot, rooms and style, or write it in your own words. You check the brief before anything is drawn.
           </p>
         </div>
 
@@ -700,11 +665,6 @@ export const NewDesignPage: React.FC = () => {
             })}
           </ol>
 
-          {typeof designsToday === 'number' && typeof dailyLimit === 'number' && (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[var(--surface-2)] border border-[var(--border)] text-[var(--muted)]">
-              {designsToday}/{dailyLimit} today
-            </span>
-          )}
         </div>
       </div>
 
@@ -714,7 +674,7 @@ export const NewDesignPage: React.FC = () => {
           {method === 'prompt' ? (
             <div className="grid lg:grid-cols-12 gap-5 items-start">
               {/* LEFT COLUMN: Method tabs -> Prompt box -> Plot image toggle -> Examples -> Primary CTA */}
-              <div className="lg:col-span-7 space-y-4">
+              <div className="lg:col-span-7 xl:col-span-8 space-y-4 min-w-0">
                 <div
                   role="tablist"
                   aria-label="Design input method"
@@ -739,7 +699,7 @@ export const NewDesignPage: React.FC = () => {
                     >
                       <span>{tab.label}</span>
                       {tab.recommended && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
+                        <span className="hidden sm:inline px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
                           Recommended
                         </span>
                       )}
@@ -747,14 +707,21 @@ export const NewDesignPage: React.FC = () => {
                   ))}
                 </div>
 
-                <Card padding="lg" className="space-y-3.5 bg-[var(--surface-1)] border-[var(--border)]">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="design-prompt-input" className="text-xs font-bold text-[var(--ink)]">
+                <BriefBuilder
+                  value={promptText}
+                  onChange={(next) => {
+                    setPromptText(next);
+                    setPrepareValidationMsg(null);
+                  }}
+                />
+
+                <Card padding="lg" className="space-y-3.5 bg-[var(--surface-1)] border-[var(--border)] !rounded-[14px]">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <label htmlFor="design-prompt-input" className="text-base font-semibold text-[var(--ink)]">
                       Describe your home
                     </label>
-                    <div className="flex items-center gap-3 text-[11px] text-[var(--muted)]">
-                      <span className="hidden sm:inline font-mono">Ctrl+Enter to prepare</span>
-                      <span className="tabular-nums">{promptText.length} chars</span>
+                    <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
+                      <span>Your picks are written here. Edit or add anything, in English or Roman Urdu.</span>
                       {promptText && (
                         <button
                           type="button"
@@ -774,7 +741,7 @@ export const NewDesignPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="relative rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
+                  <div className="relative rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:border-[var(--accent)]">
                     <textarea
                       id="design-prompt-input"
                       rows={6}
@@ -795,7 +762,7 @@ export const NewDesignPage: React.FC = () => {
                         }
                       }}
                       placeholder="e.g. 10 marla house 35x65, CDA Islamabad, 2 storey, 4 bedrooms, drawing, dining, TV lounge, 2-car porch, modern style"
-                      className="w-full bg-transparent p-3.5 pb-12 text-sm text-[var(--ink)] placeholder:text-[var(--muted-2)] leading-relaxed focus:outline-none resize-y min-h-[144px]"
+                      className="w-full bg-transparent p-3.5 pb-12 text-base sm:text-[15px] text-[var(--ink)] placeholder:text-[var(--muted-2)] leading-relaxed !outline-none resize-y min-h-[144px]"
                     />
                     <div className="absolute right-2.5 bottom-2.5 flex items-center gap-2">
                       <Button
@@ -812,10 +779,6 @@ export const NewDesignPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-[var(--muted)]">
-                    English or Roman Urdu. Mention plot size, city/society, storeys, bedrooms, cars, style.
-                  </p>
-
                   {improveResult && (
                     <PromptImproveBox
                       data={improveResult as any}
@@ -828,93 +791,47 @@ export const NewDesignPage: React.FC = () => {
                     />
                   )}
 
-                  <div className="space-y-1.5 pt-1">
-                    <label htmlFor="postel-plot-input" className="block text-xs font-semibold text-[var(--ink)]">
-                      Plot size <span className="font-normal text-[var(--muted)]">(any format: 40x68, 40 by 68, 12 marla, 1 kanal)</span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="postel-plot-input"
-                        type="text"
-                        value={plotQuickInput}
-                        onChange={(e) => setPlotQuickInput(e.target.value)}
-                        onBlur={() => setPlotQuickInput((v) => trimInput(v))}
-                        placeholder="e.g. 40x68, 40'x68', 12 marla, 1 kanal"
-                        className="flex-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted-2)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                      />
-                      {plotQuickInput.trim() && parsePlotInput(plotQuickInput).ok && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            const parsed = parsePlotInput(plotQuickInput);
-                            if (parsed.ok && parsed.normalized) {
-                              appendPhraseToPrompt(`${parsed.normalized} plot`);
-                            }
-                          }}
-                        >
-                          Use in brief
-                        </Button>
-                      )}
-                    </div>
-                    {plotQuickInput.trim() && (() => {
-                      const parsed = parsePlotInput(plotQuickInput);
-                      return parsed.ok ? (
-                        <p className="text-[11px] text-emerald-400" data-testid="plot-understood">
-                          Understood: {parsed.summary}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] text-amber-300" role="alert">
-                          {parsed.error}
-                        </p>
-                      );
-                    })()}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-[var(--muted)]">Try an example:</span>
+                    {EXAMPLE_CHIPS.map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        title={chip.text}
+                        onClick={() => {
+                          setPromptText(chip.text);
+                          setPrepareValidationMsg(null);
+                        }}
+                        className="min-h-9 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-2)] hover:border-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setShowPlotDropzone((v) => !v)}
-                        leftIcon={<ImagePlus className="h-3.5 w-3.5" />}
-                      >
-                        {showPlotDropzone ? 'Hide plot image' : 'Add plot image (optional)'}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => setMoreOptionsOpen((o) => !o)}
-                        aria-expanded={moreOptionsOpen}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
-                      >
-                        <span>More options</span>
-                        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOptionsOpen ? 'rotate-180' : ''}`} />
-                      </button>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3.5">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowPlotDropzone((v) => !v)}
+                      leftIcon={<ImagePlus className="h-3.5 w-3.5" />}
+                    >
+                      {showPlotDropzone ? 'Hide plot image' : 'Read my plot from a picture'}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setMoreOptionsOpen((o) => !o)}
+                      aria-expanded={moreOptionsOpen}
+                      className="inline-flex min-h-9 items-center gap-1 px-2.5 rounded-[6px] text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
+                    >
+                      <span>Facing and setbacks</span>
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOptionsOpen ? 'rotate-180' : ''}`} />
+                    </button>
                   </div>
 
                   {moreOptionsOpen && (
-                    <div className="p-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/60 grid sm:grid-cols-3 gap-2.5">
-                      <div>
-                        <label htmlFor="adv-authority" className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
-                          Authority override
-                        </label>
-                        <select
-                          id="adv-authority"
-                          value={authorityOverride}
-                          onChange={(e) => setAuthorityOverride(e.target.value)}
-                          className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
-                        >
-                          <option value="">Auto-detect from brief</option>
-                          <option value="CDA">CDA (Islamabad)</option>
-                          <option value="LDA">LDA (Lahore)</option>
-                          <option value="DHA">DHA</option>
-                          <option value="RDA">RDA (Rawalpindi)</option>
-                          <option value="Bahria Town">Bahria Town</option>
-                        </select>
-                      </div>
+                    <div className="p-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)]/60 grid sm:grid-cols-2 gap-2.5">
                       <div>
                         <label htmlFor="adv-facing" className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                           Plot facing
@@ -963,69 +880,21 @@ export const NewDesignPage: React.FC = () => {
                     </div>
                   )}
 
-                  {analyzeError && (
-                    <div role="alert" className="p-3 rounded-[6px] bg-red-500/10 border border-red-500/30 text-xs text-danger">
-                      {analyzeError}
-                    </div>
-                  )}
-
-                  <div className="pt-3 border-t border-[var(--border)] space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <Button
-                        variant="primary"
-                        loading={analyzing}
-                        onClick={() => {
-                          if (promptText.trim().length < 20) {
-                            setPrepareValidationMsg('Add a few more details first (at least 20 characters: plot size, storeys, and rooms).');
-                            return;
-                          }
-                          void handleCompileAndOpenReview(promptText);
-                        }}
-                        rightIcon={<ArrowRight className="h-4 w-4" />}
-                      >
-                        Prepare design brief
-                      </Button>
-                    </div>
-                    <p className="text-[11px] text-[var(--muted)]">
-                      Takes about a minute. The floor plan appears first.
-                    </p>
-                  </div>
                 </Card>
-
-                {/* Example prompt cards */}
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[var(--muted)]">Example prompts</p>
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    {EXAMPLE_CHIPS.map((chip) => (
-                      <button
-                        key={chip.label}
-                        type="button"
-                        onClick={() => {
-                          setPromptText(chip.text);
-                          setPrepareValidationMsg(null);
-                        }}
-                        className="text-left p-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-1)] hover:border-[var(--accent)]/60 hover:bg-[var(--surface-2)] transition-colors cursor-pointer space-y-1"
-                      >
-                        <span className="block text-xs font-bold text-[var(--ink)]">{chip.label}</span>
-                        <span className="block text-[11px] text-[var(--muted)] line-clamp-1">{chip.text}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* RIGHT COLUMN: Live "What we understood" panel */}
               <Card
                 padding="lg"
                 aria-live="polite"
-                className="lg:col-span-5 space-y-4 bg-[var(--surface-1)] border-[var(--border)] lg:sticky lg:top-6"
+                className="lg:col-span-5 xl:col-span-4 space-y-4 bg-[var(--surface-1)] border-[var(--border)] !rounded-[14px] lg:sticky lg:top-4"
               >
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-3 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <h2 className="text-sm font-bold text-[var(--ink)]">
                       {rightPanelMode === 'improve' && improveResult
                         ? 'Prompt Improvement'
-                        : 'What we understood'}
+                        : 'Your brief so far'}
                     </h2>
                     {liveReadingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />}
                   </div>
@@ -1091,109 +960,40 @@ export const NewDesignPage: React.FC = () => {
                       </div>
                     )}
 
-                    {promptText.trim().length < 20 ? (
-                      <div className="p-3 rounded-[8px] bg-[var(--surface-2)]/60 border border-[var(--border)] text-[var(--muted)] leading-relaxed">
-                        Start typing (20+ characters) or click an example prompt. We automatically read plot size, authority bylaws, storeys, rooms, and conflicts as you type.
+                    <PlotPreview prompt={promptText} reading={briefReading} />
+
+                    <BriefChecklist
+                      chips={liveChips}
+                      idle={promptText.trim().length < 20}
+                      loading={liveReadingLoading && !briefReading}
+                      onAdd={appendPhraseToPrompt}
+                    />
+
+                    {analyzeError && (
+                      <div role="alert" className="p-3 rounded-[8px] bg-red-500/10 border border-red-500/30 text-danger">
+                        {analyzeError}
                       </div>
-                    ) : liveReadingLoading && !briefReading ? (
-                      <div className="space-y-2" aria-busy="true">
-                        <Skeleton className="h-8 w-full rounded-[6px]" />
-                        <Skeleton className="h-8 w-5/6 rounded-[6px]" />
-                        <Skeleton className="h-8 w-4/6 rounded-[6px]" />
-                      </div>
-                    ) : (
-                      <>
-                        {detectedAuthority && (
-                          <div className="p-2.5 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Bylaws: {detectedAuthority} - setbacks will be checked</span>
-                          </div>
-                        )}
-
-                        <div className="space-y-2">
-                          {liveChips.map((chip) => {
-                            const isEditing = activeChipInput === chip.id;
-                            const badgeStyle =
-                              chip.status === 'found'
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                : chip.status === 'conflict'
-                                ? 'bg-red-500/10 border-red-500/30 text-danger'
-                                : 'bg-amber-500/10 border-amber-500/30 text-amber-300';
-
-                            const conflictLabel =
-                              chip.status === 'conflict' && /coverage|ground floor/i.test(chip.reason || '')
-                                ? 'Too much on the ground floor'
-                                : 'Conflict detected';
-
-                            return (
-                              <div
-                                key={chip.id}
-                                className={`p-2.5 rounded-[8px] border ${badgeStyle} space-y-1.5`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    {chip.status === 'found' ? (
-                                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                                    ) : chip.status === 'conflict' ? (
-                                      <XCircle className="h-3.5 w-3.5 shrink-0" />
-                                    ) : (
-                                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                    )}
-                                    <span className="font-semibold">{chip.label}:</span>
-                                    <span className="min-w-0 break-words">
-                                      {chip.status === 'found'
-                                        ? chip.value
-                                        : chip.status === 'conflict'
-                                        ? conflictLabel
-                                        : 'Missing'}
-                                    </span>
-                                  </div>
-                                  {chip.status === 'missing' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveChipInput(isEditing ? null : chip.id);
-                                        setChipInputValue('');
-                                      }}
-                                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold underline shrink-0 cursor-pointer"
-                                    >
-                                      <Plus className="h-3 w-3" /> add it
-                                    </button>
-                                  )}
-                                </div>
-                                {chip.status === 'conflict' && chip.reason && (
-                                  <p className="text-[11px] opacity-90 leading-snug break-words">
-                                    {chip.reason}
-                                  </p>
-                                )}
-
-                                {isEditing && (
-                                  <form
-                                    onSubmit={(e) => {
-                                      e.preventDefault();
-                                      appendPhraseToPrompt(chipInputValue);
-                                    }}
-                                    className="flex items-center gap-1.5 pt-1"
-                                  >
-                                    <input
-                                      type="text"
-                                      value={chipInputValue}
-                                      onChange={(e) => setChipInputValue(e.target.value)}
-                                      placeholder={chip.placeholder}
-                                      autoFocus
-                                      className="flex-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-1 text-xs text-[var(--ink)] placeholder:text-[var(--muted-2)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
-                                    />
-                                    <Button type="submit" variant="secondary" size="sm">
-                                      Add
-                                    </Button>
-                                  </form>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
                     )}
+
+                    <div className="space-y-2">
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        className="w-full"
+                        loading={analyzing}
+                        onClick={() => {
+                          if (promptText.trim().length < 20) {
+                            setPrepareValidationMsg('Pick a plot size and the rooms first, or write at least a short sentence.');
+                            return;
+                          }
+                          void handleCompileAndOpenReview(promptText);
+                        }}
+                        rightIcon={<ArrowRight className="h-4 w-4" />}
+                      >
+                        Prepare design brief
+                      </Button>
+                      <p className="text-center text-xs text-[var(--muted)]">Next you review the brief. Drawing takes a minute or two.</p>
+                    </div>
                   </div>
                 )}
               </Card>
@@ -1224,7 +1024,7 @@ export const NewDesignPage: React.FC = () => {
                   >
                     <span>{tab.label}</span>
                     {tab.recommended && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
+                      <span className="hidden sm:inline px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
                         Recommended
                       </span>
                     )}
@@ -1481,305 +1281,57 @@ export const NewDesignPage: React.FC = () => {
             designResult.status !== 'NO_VALID_DESIGN' && (() => {
               const pid = designResult.root_project_id || designResult.project_id || 'active';
               const isReadOnly = Boolean(designResult.read_only);
-              const plotW = designResult.plot?.width_ft || designResult.plot_width_ft;
-              const plotL = designResult.plot?.length_ft || designResult.plot_length_ft;
-              const marlaLabel = designResult.plot?.marla ? `${designResult.plot.marla} Marla` : '';
-              const costTotal = designResult.design_cost?.summary?.grand_total_pkr;
-              const img3d = designResult.images?.view3d || designResult.images?.perspective_3d;
-              const imgElev = designResult.images?.elevation || designResult.front_elevation;
-              const designNotes: string[] = [
-                'Concept design for discussion. Approval and construction drawings must be prepared and signed by a PCATP-registered architect/engineer.',
-                ...(designResult.exterior_summary ? [String(designResult.exterior_summary)] : []),
-                ...(Array.isArray(designResult.notices) ? designResult.notices.map(String) : []),
-                ...(Array.isArray(designResult.quality_gate?.warnings)
-                  ? designResult.quality_gate.warnings.map((w: any) => (typeof w === 'string' ? w : w?.message || '')).filter(Boolean)
-                  : []),
-              ];
-              const authorityNote =
-                designResult.authority_assumed ||
-                designResult.authority_note ||
-                (designResult.bylaws_authority ? `Authority assumed: ${designResult.bylaws_authority}` : null);
-
               return (
-                <div className="space-y-4">
-                  {/* The client's brief, above the plans and 3D */}
+                <div className="space-y-6">
                   <BriefBanner
                     brief={designResult.brief || designResult.prompt || promptText}
                     latestRequest={designResult.change_request}
                     version={designResult.version || 1}
                     onEditBrief={isReadOnly ? undefined : () => setStage('input')}
                   />
-                  {/* Top Summary Card */}
-                  <Card padding="md" className="space-y-3 bg-white">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-bold text-ink-900">
-                            {designResult.title || designResult.name || `${designResult.style || 'Residential'} Design`}
-                          </h2>
-                          <Badge tone={designResult.status === 'PASS' ? 'success' : 'warning'}>
-                            <CheckCircle2 className="h-3 w-3" />
-                            {designResult.status === 'PASS' ? 'Design ready' : designResult.status || 'Design ready'}
-                          </Badge>
-                          <Badge tone="ink">Version {designResult.version || 1}</Badge>
-                          {designResult.concept && (
-                            <Badge tone="ink" data-testid="result-concept-badge">
-                              {formatConceptLabel(designResult.concept)}
-                            </Badge>
-                          )}
-                          {isReadOnly && <Badge tone="warning">Shared with you — view only</Badge>}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                          {(marlaLabel || (plotW && plotL)) && (
-                            <span className="font-mono text-ink-700">
-                              {[marlaLabel, plotW && plotL ? formatDimensionsFtIn(plotW, plotL) : ''].filter(Boolean).join(' · ')}
-                            </span>
-                          )}
-                          {(designResult.storeys || designResult.floors) && (
-                            <span>
-                              {(() => {
-                                // "floors" counts the roof level too; storeys are the built levels below it
-                                const s = Number(designResult.storeys || designResult.layout_json?.storeys) || Math.max(1, Number(designResult.floors) - 1);
-                                return `${s} ${s === 1 ? 'storey' : 'storeys'} + roof`;
-                              })()}
-                            </span>
-                          )}
-                          {(designResult.bedrooms || designResult.bathrooms) && (
-                            <span>
-                              {designResult.bedrooms || 0} Bed · {designResult.bathrooms || 0} Bath
-                            </span>
-                          )}
-                          {designResult.style && <span>{designResult.style}</span>}
-                          {costTotal && (
-                            <Link
-                              to={`/app/homeowner/workspace/${encodeURIComponent(pid)}?tab=cost`}
-                              className="font-mono font-semibold text-accent hover:underline"
-                            >
-                              Est. {formatPKRWithUnit(costTotal)} →
-                            </Link>
-                          )}
-                        </div>
-                        {authorityNote && (
-                          <p className="text-[11px] text-slate-500">{authorityNote}</p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {!isReadOnly && (
-                          <>
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              disabled={refineBusy}
-                              onClick={() => {
-                                setRefineError(null);
-                                setRefineOpen(true);
-                              }}
-                              leftIcon={<Wand2 className="h-3.5 w-3.5" />}
-                            >
-                              {refineBusy ? 'Updating…' : 'Refine design'}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={refineBusy}
-                              onClick={() => setNewVarOpen(true)}
-                              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                            >
-                              New variation
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => setShareOpen(true)}
-                              leftIcon={<Share2 className="h-3.5 w-3.5" />}
-                            >
-                              Share
-                            </Button>
-                          </>
-                        )}
-                        <Link to={`/app/homeowner/workspace/${encodeURIComponent(pid)}`}>
-                          <Button variant="secondary" size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
-                            Open full workspace
-                          </Button>
-                        </Link>
-                      </div>
-                    </div>
-
-                    {!isReadOnly && (layoutOptionsLoading || layoutOptions.length > 0 || layoutOptionsError) && (() => {
-                      const activeConceptId =
-                        typeof designResult.concept === 'string'
-                          ? designResult.concept
-                          : designResult.concept?.id;
-                      const matchedByConcept = activeConceptId
-                        ? layoutOptions.find((o) => {
-                            const oId = typeof o.concept === 'string' ? o.concept : o.concept?.id;
-                            return oId === activeConceptId;
-                          })
-                        : undefined;
-                      const activeVariant = matchedByConcept
-                        ? matchedByConcept.variant_index
-                        : typeof designResult.variant_index === 'number'
-                          ? designResult.variant_index
-                          : variantIndex;
-                      return (
-                        <div className="space-y-2">
-                          <LayoutOptionsPicker
-                            compact
-                            title="Layout concepts"
-                            subtitle="Each card shows a distinct room arrangement labelled by type."
-                            options={layoutOptions}
-                            selectedVariant={activeVariant}
-                            onSelectVariant={(idx) => {
-                              if (idx !== activeVariant) {
-                                handleApproveAndGenerate(idx);
-                              }
-                            }}
-                            loading={layoutOptionsLoading}
-                            error={layoutOptionsError}
-                            onRetry={() => {
-                              layoutOptionsPromptRef.current = '';
-                              void fetchLayoutOptionsForPrompt(
-                                (designResult?.brief || designResult?.prompt || promptText || '').trim()
-                              );
-                            }}
-                            disabled={refineBusy}
-                          />
-                          {allConceptsShown ? (
-                            <p className="text-[11px] text-ink-500">
-                              All 4 layout concepts have been shown (Classic, Front courtyard, Rear courtyard, Twin courtyard).
-                            </p>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={layoutOptionsLoading || refineBusy}
-                              onClick={() => {
-                                const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
-                                void fetchLayoutOptionsForPrompt(active, undefined, {
-                                  excludeConcepts: shownConceptsRef.current,
-                                  append: true,
-                                  maxOptions: 3,
-                                });
-                              }}
-                              className="text-xs font-medium text-accent hover:underline cursor-pointer disabled:opacity-50"
-                            >
-                              Show more layout concepts
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    {/* Collapsible Design Notes */}
-                    <div className="pt-2 border-t border-line">
-                      <button
-                        type="button"
-                        onClick={() => setNotesOpen((o) => !o)}
-                        aria-expanded={notesOpen}
-                        className="text-xs font-medium text-ink-700 hover:text-ink-900 inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${notesOpen ? 'rotate-180' : ''}`}
+                  <DesignResultView
+                    key={`${pid}-${designResult.version || 1}`}
+                    design={designResult}
+                    projectId={pid}
+                    readOnly={isReadOnly}
+                    busy={refineBusy}
+                    onRefine={() => {
+                      setRefineError(null);
+                      setRefineOpen(true);
+                    }}
+                    onNewVariation={() => setNewVarOpen(true)}
+                    onShare={() => setShareOpen(true)}
+                  >
+                    {!isReadOnly && (layoutOptionsLoading || layoutOptions.length > 0 || layoutOptionsError) && (
+                      <div className="space-y-3">
+                        <LayoutOptionsPicker
+                          title="Other layouts for this brief"
+                          subtitle="Pick one and it is built as a new design. This one stays in My Projects."
+                          options={layoutOptions}
+                          selectedVariant={-1}
+                          onSelectVariant={(idx) => handleApproveAndGenerate(idx)}
+                          loading={layoutOptionsLoading}
+                          error={layoutOptionsError}
+                          onRetry={() => {
+                            layoutOptionsPromptRef.current = '';
+                            void fetchLayoutOptionsForPrompt((designResult?.brief || designResult?.prompt || promptText || '').trim());
+                          }}
+                          disabled={refineBusy}
                         />
-                        <span>Design notes ({designNotes.length})</span>
-                      </button>
-                      {notesOpen && (
-                        <ul className="mt-2 space-y-1 text-xs text-slate-600 pl-4 list-disc">
-                          {designNotes.map((n, i) => (
-                            <li key={i}>{n}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </Card>
-
-                  {/* Main: PlanViewer (~70%) + Right Thumbnails & Cost */}
-                  <div className="grid lg:grid-cols-12 gap-4 items-start">
-                    <div className="lg:col-span-8">
-                      <PlanViewer
-                        projectId={pid}
-                        design={designResult}
-                        version={designResult.version || 1}
-                        readOnly={isReadOnly}
-                        updatingOverlay={refineBusy}
-                      />
-                    </div>
-
-                    <div className="lg:col-span-4 space-y-4">
-                      <Card padding="md" className="space-y-3 bg-white">
-                        <h3 className="text-xs font-bold text-ink-900">Synchronised Views</h3>
-                        <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
-                          <Link
-                            to={`/app/homeowner/workspace/${encodeURIComponent(pid)}?tab=3d`}
-                            className="block rounded-[8px] border border-line overflow-hidden hover:border-accent transition-colors"
-                          >
-                            {img3d ? (
-                              <img src={img3d} alt="3D View" className="w-full h-36 object-cover bg-ink-900" />
-                            ) : (
-                              <div className="h-24 bg-[#FAF8F5] flex items-center justify-center text-xs text-accent font-semibold">
-                                Open 3D Model &amp; Walk →
-                              </div>
-                            )}
-                            <div className="px-2.5 py-1.5 bg-[#FAF8F5] text-[11px] font-semibold text-ink-900">
-                              3D View →
-                            </div>
-                          </Link>
-
-                          <Link
-                            to={`/app/homeowner/workspace/${encodeURIComponent(pid)}?tab=elevation`}
-                            className="block rounded-[8px] border border-line overflow-hidden hover:border-accent transition-colors"
-                          >
-                            {imgElev ? (
-                              <img src={imgElev} alt="Front Elevation" className="w-full h-36 object-cover bg-white" />
-                            ) : (
-                              <div className="h-24 bg-[#FAF8F5] flex items-center justify-center text-xs text-accent font-semibold">
-                                Open Front Elevation →
-                              </div>
-                            )}
-                            <div className="px-2.5 py-1.5 bg-[#FAF8F5] text-[11px] font-semibold text-ink-900">
-                              Front Elevation →
-                            </div>
-                          </Link>
-                        </div>
-                      </Card>
-
-                      <Card padding="md" className="space-y-3 bg-white">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-ink-900">Design Cost Summary</h3>
-                          <Link
-                            to={`/app/homeowner/workspace/${encodeURIComponent(pid)}?tab=cost`}
-                            className="text-[11px] font-semibold text-accent hover:underline"
-                          >
-                            Breakdown →
-                          </Link>
-                        </div>
-                        {designResult.design_cost?.summary ? (
-                          <div className="space-y-2 text-xs">
-                            <div className="p-2.5 rounded-[6px] bg-paper border border-line">
-                              <span className="text-slate-500 block text-[11px]">Grand Total Estimate</span>
-                              <strong className="text-base font-mono text-accent tabular-nums">
-                                {formatPKRWithUnit(designResult.design_cost.summary.grand_total_pkr)}
-                              </strong>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Covered Area</span>
-                              <span className="font-mono font-semibold tabular-nums">
-                                {designResult.design_cost.summary.covered_sqft} sq ft
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Per sq ft</span>
-                              <span className="font-mono font-semibold tabular-nums">
-                                Rs {designResult.design_cost.summary.per_sqft_pkr?.toLocaleString('en-IN') || '—'}
-                              </span>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-slate-500">Cost summary not included.</p>
-                        )}
-                      </Card>
-                    </div>
-                  </div>
+                        <Button
+                          variant="secondary"
+                          disabled={layoutOptionsLoading || refineBusy}
+                          onClick={() => {
+                            const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
+                            void fetchLayoutOptionsForPrompt(active, undefined, { fresh: true });
+                          }}
+                          leftIcon={<RotateCcw className="h-4 w-4" />}
+                        >
+                          Show different layouts
+                        </Button>
+                      </div>
+                    )}
+                  </DesignResultView>
 
                   <ShareProjectModal
                     open={shareOpen}
@@ -1890,26 +1442,10 @@ export const NewDesignPage: React.FC = () => {
                       setNewVarOpen(false);
                       setRefineError(null);
                       setRefineOpen(true);
-                      if (!allConceptsShown && shownConceptsRef.current.length > 0) {
-                        const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
-                        void fetchLayoutOptionsForPrompt(active, undefined, {
-                          excludeConcepts: shownConceptsRef.current,
-                          append: true,
-                          maxOptions: 3,
-                        });
-                      }
                     }}
                     busy={refineBusy}
                     onConfirm={async () => {
                       const prevVer = designResult.version || 1;
-                      const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
-                      if (!allConceptsShown && shownConceptsRef.current.length > 0) {
-                        void fetchLayoutOptionsForPrompt(active, undefined, {
-                          excludeConcepts: shownConceptsRef.current,
-                          append: true,
-                          maxOptions: 3,
-                        });
-                      }
                       setRefineBusy(true);
                       try {
                         const res = await apiService.regenerateWithImprovement({

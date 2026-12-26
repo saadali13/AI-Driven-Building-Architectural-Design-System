@@ -177,7 +177,7 @@ export const DesignGallerySection: React.FC = () => {
                   onError={(e) => {
                     if (item.photo3d && e.currentTarget.src !== item.view3d) e.currentTarget.src = item.view3d;
                   }}
-                  className="absolute inset-0 w-full h-[108%] object-cover object-[center_40%] opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
+                  className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
                 />
                 <div
                   aria-hidden="true"
@@ -273,11 +273,11 @@ export const DesignGallerySection: React.FC = () => {
                 className={
                   activeView === 'plan' || activeView === 'plan_first'
                     ? 'max-h-full max-w-full object-contain transition-opacity duration-300'
-                    : 'w-full h-[108%] object-cover object-[center_40%] transition-opacity duration-300'
+                    : 'w-full h-full object-cover transition-opacity duration-300'
                 }
               />
               {activeIsAi && (
-                <span className="absolute top-3 left-3 rounded-full bg-[#0E1113]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                <span className="absolute top-3 left-3 rounded-full bg-[#0C1115]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
                   AI visualisation
                 </span>
               )}

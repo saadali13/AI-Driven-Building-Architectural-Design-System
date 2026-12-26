@@ -183,7 +183,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         </div>
 
         {/* Mobile "⋯" Menu */}
-        <div className="relative sm:hidden shrink-0">
+        <div className="relative xl:hidden shrink-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
@@ -299,7 +299,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
+        <div className="hidden xl:flex items-center gap-2 shrink-0">
           {readOnly ? (
             <Badge tone="warning">Shared with you — view only</Badge>
           ) : (
@@ -402,7 +402,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                   </a>
                 )}
                 <div className="px-3 py-2 border-t border-line bg-paper text-[10px] text-slate-500 leading-snug">
-                  Concept design for discussion. Approval and construction drawings must be prepared and signed by a PCATP-registered architect/engineer.
+                  Before construction, a PCATP-registered architect and a structural engineer must check, complete and stamp these drawings.
                 </div>
               </div>
             )}

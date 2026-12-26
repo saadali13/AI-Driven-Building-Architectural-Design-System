@@ -34,7 +34,7 @@ export const NotEnabledState: React.FC<{
 
 export const TwoFactorRequiredState: React.FC = () => (
   <Card padding="lg" className="rounded-[12px] border-[var(--border)] bg-[var(--surface)] max-w-xl mx-auto text-center space-y-3 my-6">
-    <div className="mx-auto h-11 w-11 rounded-full bg-[#C6F35E]/15 border border-[#C6F35E]/35 flex items-center justify-center text-[#C6F35E]">
+    <div className="mx-auto h-11 w-11 rounded-full bg-[#C2E76B]/15 border border-[#C2E76B]/35 flex items-center justify-center text-[#C2E76B]">
       <ShieldAlert className="h-5 w-5" aria-hidden="true" />
     </div>
     <div className="space-y-1.5">
@@ -46,7 +46,7 @@ export const TwoFactorRequiredState: React.FC = () => (
     <div className="pt-1">
       <Link
         to="/admin/security"
-        className="inline-flex items-center justify-center rounded-lg bg-[#C6F35E] px-3.5 py-2 text-xs font-semibold text-[#0E1113] hover:brightness-95 transition"
+        className="inline-flex items-center justify-center rounded-lg bg-[#C2E76B] px-3.5 py-2 text-xs font-semibold text-[#0C1115] hover:brightness-95 transition"
       >
         Open Settings &gt; Security
       </Link>

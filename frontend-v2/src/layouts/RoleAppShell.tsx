@@ -157,7 +157,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
         className={({ isActive }) =>
           `relative flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
             item.locked ? 'opacity-55 ' : ''
-          }${isActive ? 'text-[#0E1113] font-semibold' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'}`
+          }${isActive ? 'text-[#0C1115] font-semibold' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'}`
         }
         title={effectiveCollapsed && !isMobile ? item.label : undefined}
       >
@@ -178,7 +178,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
                 <span className="flex items-center gap-1 shrink-0">
                   {((typeof item.badge === 'number' && item.badge > 0) ||
                     (typeof item.badge === 'string' && item.badge.length > 0)) && (
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${isActive ? 'bg-[#0E1113]/15 text-[#0E1113]' : 'bg-[var(--surface-2)] text-[var(--text-2)]'}`}>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono leading-none ${isActive ? 'bg-[#0C1115]/15 text-[#0C1115]' : 'bg-[var(--surface-2)] text-[var(--text-2)]'}`}>
                       {item.badge}
                     </span>
                   )}
@@ -206,7 +206,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
       <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
         <Link to="/" className="flex items-center gap-2.5 min-w-0">
           <div className="h-8 w-8 rounded-[6px] bg-[var(--accent)] flex items-center justify-center shrink-0">
-            <Compass className="h-4 w-4 text-[#0E1113]" />
+            <Compass className="h-4 w-4 text-[#0C1115]" />
           </div>
           {(!effectiveCollapsed || isMobile) && (
             <div className="truncate">
@@ -399,9 +399,9 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
               {breadcrumbs.map((crumb, i) => (
                 <React.Fragment key={`${crumb}-${i}`}>
-                  {i > 0 && <span aria-hidden="true">/</span>}
+                  {i > 0 && <span aria-hidden="true" className="hidden sm:inline">/</span>}
                   <span
-                    className={`capitalize truncate ${
+                    className={`capitalize truncate ${i < breadcrumbs.length - 1 ? 'hidden sm:inline' : 'text-sm sm:text-xs'} ${
                       i === breadcrumbs.length - 1 ? 'text-ink-900 font-semibold' : ''
                     }`}
                   >
@@ -411,9 +411,9 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
               ))}
             </nav>
             {typeof designsToday === 'number' && typeof dailyLimit === 'number' && (
-              <Badge tone="neutral">
-                {designsToday}/{dailyLimit} today
-              </Badge>
+              <span className="hidden whitespace-nowrap lg:inline-flex">
+                <Badge tone="neutral">{designsToday} of {dailyLimit} designs today</Badge>
+              </span>
             )}
           </div>
 
@@ -454,7 +454,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
                   >
                     <Bell className="h-4 w-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-[#0E1113] font-bold text-[10px] font-mono flex items-center justify-center">
+                      <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-[#0C1115] font-bold text-[10px] font-mono flex items-center justify-center">
                         {unreadCount}
                       </span>
                     )}
@@ -530,7 +530,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
                   aria-label="Account menu"
                   className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] hover:bg-[var(--surface-2)] text-xs font-medium text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer"
                 >
-                  <Avatar.Root className="h-6 w-6 rounded-full bg-[var(--accent)] text-[#0E1113] text-[11px] font-bold flex items-center justify-center overflow-hidden">
+                  <Avatar.Root className="h-6 w-6 rounded-full bg-[var(--accent)] text-[#0C1115] text-[11px] font-bold flex items-center justify-center overflow-hidden">
                     <Avatar.Fallback delayMs={0}>
                       {user?.name?.charAt(0).toUpperCase() || 'U'}
                     </Avatar.Fallback>

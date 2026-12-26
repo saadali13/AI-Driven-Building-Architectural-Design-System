@@ -103,7 +103,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         key={item.to}
                         value={`${item.label} ${item.group}`}
                         onSelect={() => go(item.to)}
-                        className="flex items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0E1113] cursor-pointer"
+                        className="flex items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0C1115] cursor-pointer"
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -127,7 +127,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           key={pid}
                           value={`project ${title} ${pid}`}
                           onSelect={() => go(`/app/homeowner/workspace/${encodeURIComponent(pid)}`)}
-                          className="flex items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0E1113] cursor-pointer"
+                          className="flex items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0C1115] cursor-pointer"
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
                             <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -149,7 +149,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       onToggleTheme();
                       onOpenChange(false);
                     }}
-                    className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0E1113] cursor-pointer"
+                    className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs text-[var(--text)] aria-selected:bg-[var(--accent)] aria-selected:text-[#0C1115] cursor-pointer"
                   >
                     {themeMode === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
                     <span>Switch to {themeMode === 'dark' ? 'light' : 'dark'} theme</span>

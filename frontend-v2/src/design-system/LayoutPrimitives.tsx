@@ -115,7 +115,7 @@ export const StatCard: React.FC<{
   return (
     <SpotlightCard
       theme={resolved}
-      spotlightColor={resolved === 'dark' ? 'rgba(198, 243, 94, 0.10)' : 'rgba(15, 118, 110, 0.16)'}
+      spotlightColor={resolved === 'dark' ? 'rgba(194, 231, 107, 0.10)' : 'rgba(15, 118, 110, 0.16)'}
       intensity={0.16}
       borderGlow={0.45}
       className="!rounded-[10px] !p-4 border border-line bg-surface transition-transform duration-[120ms] ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

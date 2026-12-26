@@ -73,7 +73,7 @@ const AvatarProgressRing: React.FC<{
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#C6F35E" />
+            <stop offset="0%" stopColor="#C2E76B" />
             <stop offset="100%" stopColor="#4ADE80" />
           </linearGradient>
         </defs>

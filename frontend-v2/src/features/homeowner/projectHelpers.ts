@@ -49,8 +49,10 @@ export function getProject3DImage(p: BackendProjectItem): string | undefined {
 export function getProjectDate(p: BackendProjectItem): string | undefined {
   const raw = p.updated_at || p.updatedAt || p.created_at || p.createdAt || p.timestamp;
   if (!raw) return undefined;
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleDateString();
+  // the server sends seconds for some lists and an ISO date for others
+  const n = Number(raw);
+  const d = new Date(Number.isFinite(n) && n > 0 && n < 1e11 ? n * 1000 : raw);
+  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function isDesignReady(p: BackendProjectItem): boolean {

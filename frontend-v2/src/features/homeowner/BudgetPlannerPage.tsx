@@ -335,7 +335,7 @@ export const BudgetPlannerPage: React.FC = () => {
                       </div>
                       <div className="h-2 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
                         <div
-                          className={`h-full transition-all ${c.over_budget ? 'bg-red-500' : 'bg-[#C6F35E]'}`}
+                          className={`h-full transition-all ${c.over_budget ? 'bg-red-500' : 'bg-[#C2E76B]'}`}
                           style={{ width: `${c.over_budget ? 100 : pct}%` }}
                         />
                       </div>
@@ -347,7 +347,7 @@ export const BudgetPlannerPage: React.FC = () => {
           )}
 
           {(adding || editingId !== null) && (
-            <Card padding="md" className="bg-[var(--surface-1)] border-[#C6F35E]/40">
+            <Card padding="md" className="bg-[var(--surface-1)] border-[#C2E76B]/40">
               <form onSubmit={(e) => void handleSave(e)} className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
                 <div>
                   <label className="block text-[11px] text-[var(--muted)] mb-1">Category</label>

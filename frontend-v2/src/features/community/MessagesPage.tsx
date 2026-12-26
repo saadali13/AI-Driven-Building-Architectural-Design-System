@@ -303,7 +303,7 @@ export const MessagesPage: React.FC<{ embedded?: boolean; onFindPros?: () => voi
                       onClick={() => selectConversation(c.id)}
                       className={`w-full text-left p-3.5 text-xs hover:bg-[var(--surface-2)] cursor-pointer transition-colors min-w-0 flex items-start gap-3 ${
                         isSelected
-                          ? 'bg-[#C6F35E]/15 border-l-2 border-l-[#C6F35E]'
+                          ? 'bg-[#C2E76B]/15 border-l-2 border-l-[#C2E76B]'
                           : 'bg-[var(--surface)]'
                       }`}
                     >

@@ -280,7 +280,7 @@ export const MyProjectsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="My Projects"
-        description="Manage saved architectural projects from backend storage."
+        description="Open, rename or share the houses you have designed."
         actions={
           <Link to="/app/homeowner/new-design">
             <Button variant="primary" leftIcon={<PlusCircle className="h-4 w-4" />}>

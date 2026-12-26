@@ -130,10 +130,10 @@ export const ConstructionTrackerPage: React.FC = () => {
                     <span className="text-[var(--muted)]">
                       Milestones ({prog.milestones_approved ?? 0} of {prog.milestones_total ?? milestones.length} approved)
                     </span>
-                    <span className="font-mono font-bold text-[#C6F35E]">{pct}%</span>
+                    <span className="font-mono font-bold text-[#C2E76B]">{pct}%</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
-                    <div className="h-full bg-[#C6F35E] transition-all" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-[#C2E76B] transition-all" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
 

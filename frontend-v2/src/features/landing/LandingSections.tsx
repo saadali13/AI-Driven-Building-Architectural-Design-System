@@ -114,7 +114,7 @@ export const ProductBento: React.FC = () => (
             height={1156}
             loading="lazy"
             decoding="async"
-            className="w-full h-[108%] object-cover object-top"
+            className="w-full h-full object-cover"
           />
         </div>
         <figcaption className="sm:col-span-2 p-6 space-y-2 self-center">
@@ -263,7 +263,7 @@ export const HouseGallery: React.FC<{ asPage?: boolean }> = ({ asPage = false })
         <AccordionGallery
           items={accordionItems}
           defaultIndex={Math.min(2, Math.max(0, accordionItems.length - 1))}
-          accentColor="#C6F35E"
+          accentColor="#C2E76B"
           grayscale
           trigger="hover"
           height={460}
@@ -286,10 +286,10 @@ export const HouseGallery: React.FC<{ asPage?: boolean }> = ({ asPage = false })
                     onError={(e) => {
                       if (it.photo3d && e.currentTarget.src !== it.view3d) e.currentTarget.src = it.view3d;
                     }}
-                    className="w-full h-[108%] object-cover object-top"
+                    className="w-full h-full object-cover"
                   />
                   {it.photo3d && (
-                    <span className="absolute top-3 left-3 rounded-full bg-[#0E1113]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                    <span className="absolute top-3 left-3 rounded-full bg-[#0C1115]/80 border border-white/20 px-2.5 py-0.5 text-[10px] font-medium text-white">
                       AI visualisation
                     </span>
                   )}
@@ -469,7 +469,7 @@ const PRICING_FAQS: Array<{ q: string; a: React.ReactNode }> = [
     q: 'Is it a real architect drawing?',
     a: (
       <>
-        No — ArchiCraft produces concept designs and planning aids, not construction drawings or structural designs. Before building, a licensed architect (PCATP) and engineer must check and sign your plans. See{' '}
+        Not straight away. You get a complete design set: floor plans, elevation, 3D model, CAD file and bill of quantities. Before building, a licensed architect (PCATP) and a structural engineer must check it, add the structural design and stamp it for your authority. See{' '}
         <Link to="/terms#important-concept-designs-only" className="text-[var(--accent)] underline underline-offset-2">
           Terms section 4
         </Link>.
@@ -558,7 +558,7 @@ export const PricingSection: React.FC<{ asPage?: boolean }> = ({ asPage = false 
                 }`}
               >
                 <span>Yearly</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${billing === 'yearly' ? 'bg-[#0E1113]/15 text-[#0E1113]' : 'bg-[var(--accent-soft)] text-[var(--accent)]'}`}>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${billing === 'yearly' ? 'bg-[#0C1115]/15 text-[#0C1115]' : 'bg-[var(--accent-soft)] text-[var(--accent)]'}`}>
                   2 months free
                 </span>
               </button>
@@ -724,7 +724,7 @@ export const FinalCta: React.FC<{ startPath: string }> = ({ startPath }) => {
             size="lg"
             lineColor="#ffffff"
             baseColor="#9DC942"
-            tint="#C6F35E"
+            tint="#C2E76B"
             tintOpacity={0.9}
             textColor="var(--on-accent)"
             onClick={() => navigate(startPath)}

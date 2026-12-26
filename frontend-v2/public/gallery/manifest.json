@@ -12,9 +12,7 @@
       "source_project": "gallery_5m",
       "summary": "Islamabad (CDA) \u00b7 2 storey \u00b7 3 bed",
       "plan_first": "/gallery/5m/plan_first.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/5m/photo_3d.webp",
-      "photo_elevation": "/gallery/5m/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "plot": "7 Marla",
@@ -28,9 +26,7 @@
       "source_project": "gallery_7m",
       "summary": "Lahore (LDA) \u00b7 2 storey \u00b7 4 bed",
       "plan_first": "/gallery/7m/plan_first.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/7m/photo_3d.webp",
-      "photo_elevation": "/gallery/7m/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "id": "8_marla",
@@ -44,9 +40,7 @@
       "elevation": "/gallery/8m/elevation.webp",
       "view3d": "/gallery/8m/3d_front_right.webp",
       "view3d_alt": "/gallery/8m/3d_front_left.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/8m/photo_3d.webp",
-      "photo_elevation": "/gallery/8m/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "plot": "10 Marla",
@@ -60,9 +54,7 @@
       "source_project": "gallery_10m",
       "summary": "DHA Islamabad \u00b7 2 storey \u00b7 4 bed",
       "plan_first": "/gallery/10m/plan_first.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/10m/photo_3d.webp",
-      "photo_elevation": "/gallery/10m/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "id": "12_marla",
@@ -76,9 +68,7 @@
       "elevation": "/gallery/12m/elevation.webp",
       "view3d": "/gallery/12m/3d_front_right.webp",
       "view3d_alt": "/gallery/12m/3d_front_left.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/12m/photo_3d.webp",
-      "photo_elevation": "/gallery/12m/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "plot": "1 Kanal",
@@ -92,9 +82,7 @@
       "source_project": "gallery_1k",
       "summary": "Islamabad (CDA) \u00b7 2 storey \u00b7 5 bed",
       "plan_first": "/gallery/1k/plan_first.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/1k/photo_3d.webp",
-      "photo_elevation": "/gallery/1k/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "id": "1_kanal_classical",
@@ -108,9 +96,7 @@
       "elevation": "/gallery/1kc/elevation.webp",
       "view3d": "/gallery/1kc/3d_front_right.webp",
       "view3d_alt": "/gallery/1kc/3d_front_left.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/1kc/photo_3d.webp",
-      "photo_elevation": "/gallery/1kc/photo_elevation.webp"
+      "built": "2026-12-26"
     },
     {
       "id": "2_kanal",
@@ -124,9 +110,7 @@
       "elevation": "/gallery/2k/elevation.webp",
       "view3d": "/gallery/2k/3d_front_right.webp",
       "view3d_alt": "/gallery/2k/3d_front_left.webp",
-      "built": "2026-12-07",
-      "photo3d": "/gallery/2k/photo_3d.webp",
-      "photo_elevation": "/gallery/2k/photo_elevation.webp"
+      "built": "2026-12-26"
     }
   ]
 }

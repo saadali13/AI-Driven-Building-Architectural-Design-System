@@ -452,13 +452,13 @@ export const CostEstimationPage: React.FC = () => {
                         ]}
                         margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                       >
-                        <XAxis dataKey="name" tick={{ fill: '#A9B0B3', fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <XAxis dataKey="name" tick={{ fill: '#B6C0C6', fontSize: 11 }} axisLine={false} tickLine={false} />
                         <YAxis hide />
                         <Tooltip
                           formatter={(val) => formatPKRCurrency(Number(val ?? 0))}
-                          contentStyle={{ backgroundColor: '#14181B', borderColor: '#262D31', borderRadius: 8, color: '#ECE7DD', fontSize: 12 }}
+                          contentStyle={{ backgroundColor: '#121A1F', borderColor: '#29343B', borderRadius: 8, color: '#EFEBE3', fontSize: 12 }}
                         />
-                        <Bar dataKey="amount" fill="#C6F35E" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="amount" fill="#C2E76B" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

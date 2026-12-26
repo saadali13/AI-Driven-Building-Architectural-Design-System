@@ -134,7 +134,7 @@ export const ArchitectValidationPage: React.FC = () => {
           role="status"
           className={`rounded-[10px] border px-4 py-2.5 text-xs flex items-center justify-between ${
             toast.type === 'success'
-              ? 'border-[#C6F35E]/40 bg-[#C6F35E]/10 text-[var(--ink)]'
+              ? 'border-[#C2E76B]/40 bg-[#C2E76B]/10 text-[var(--ink)]'
               : 'border-red-500/40 bg-red-500/10 text-red-300'
           }`}
         >
@@ -192,7 +192,7 @@ export const ArchitectValidationPage: React.FC = () => {
                       onClick={() => row.available && setSelected(isSelected ? null : row)}
                       className={`transition-colors ${
                         row.available ? 'cursor-pointer hover:bg-[var(--surface-2)]' : 'opacity-80'
-                      } ${isSelected ? 'bg-[#C6F35E]/10' : ''}`}
+                      } ${isSelected ? 'bg-[#C2E76B]/10' : ''}`}
                     >
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
