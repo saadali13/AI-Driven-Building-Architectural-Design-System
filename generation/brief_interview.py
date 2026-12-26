@@ -192,17 +192,17 @@ QUESTION_BANK: List[Dict[str, Any]] = [
        default_label="Compact laundry area (usual default)"),
     _q("stair_position", 2, "intent",
        "Where would you prefer the staircase?",
-       "Front stairs suit separate portions; middle stairs keep corridors shorter.",
+       "Recorded as an architect note (front/middle/back gave identical stair coordinates on 10 marla solve).",
        ["No preference", "Front", "Middle", "Back"],
-       "stair_location", "affects_design", depends_on="storeys>=2",
-       default="no preference", default_label="Architect's choice (usual default)"),
+       "stair_location", "architect_note", depends_on="storeys>=2",
+       default="no preference", default_label="Architect's choice (architect note)"),
 
     _q("roof_use", 2, "intent",
        "How do you plan to use the roof?",
-       "Changes rooftop terrace and room allocation (water tank only vs open terrace).",
+       "Recorded as an architect note (changing raw text caused a side effect dropping drawing room without changing parsed roof fields).",
        ["Open terrace", "Covered room + terrace", "Water tank only, no terrace"],
-       "roof_terrace", "affects_design", default="open terrace",
-       default_label="Open roof terrace (usual default)"),
+       "roof_terrace", "architect_note", default="open terrace",
+       default_label="Open roof terrace (architect note)"),
     # Stage 3 — Architect questions A–G (explicitly marked architect_note unless generator uses it)
     # A. Site
     _q("authority_phase_block", 3, "site", "Which phase, sector, or block is the plot in (if applicable)?",
@@ -706,6 +706,30 @@ def _extract_authority_text(text: str) -> Optional[str]:
     return m.group(1).strip() if m else None
 
 
+def _fmt_plot_size(plot_size: Any) -> Optional[str]:
+    if not plot_size:
+        return None
+    m = re.match(r"^\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*$", str(plot_size))
+    if not m:
+        return str(plot_size)
+    w, l = float(m.group(1)), float(m.group(2))
+    fmt = lambda v: str(int(v)) if v.is_integer() else f"{v:g}"
+    area = w * l
+    # Standard Pakistan marla approximations (225 sq ft for 5-10M / 272.25 for 1K plots)
+    marla_label = ""
+    if abs(area - 4500) <= 150:
+        marla_label = "1 kanal"
+    elif abs(area - 9000) <= 300:
+        marla_label = "2 kanal"
+    else:
+        est = area / 225.0
+        if abs(est - round(est)) <= 0.15 and 1 <= round(est) <= 19:
+            marla_label = f"{int(round(est))} marla"
+        else:
+            marla_label = f"{est:.1f} marla"
+    return f"{marla_label} ({fmt(w)} x {fmt(l)} ft)"
+
+
 def build_final_prompt(
     requirements: Dict[str, Any],
     answers: Optional[Dict[str, str]] = None,
@@ -716,7 +740,10 @@ def build_final_prompt(
     ans = answers or {}
     sentences: List[str] = []
 
-    # (1) Opening sentence: floors, plot size/dims, position, authority
+    def _clean_opt(val: str) -> str:
+        return re.sub(r"^yes,\s*", "", str(val or "").strip(), flags=re.IGNORECASE)
+
+    # (1) Opening sentence: floors, plot size/dims (no .0, no doubled brackets), position, authority
     open_bits: List[str] = []
     storeys_raw = requirements.get("storeys")
     n_floors = 0
@@ -731,20 +758,19 @@ def build_final_prompt(
     else:
         open_bits.append("Design a residential house")
 
-    plot_size = requirements.get("plot_size")
-    if plot_size:
-        open_bits.append(f"on a {plot_size} ft plot")
+    plot_fmt = _fmt_plot_size(requirements.get("plot_size"))
+    if plot_fmt:
+        open_bits.append(f"on a {plot_fmt} plot")
     if ans.get("corner_plot"):
-        open_bits.append(f"({ans['corner_plot']})")
+        cp_clean = str(ans["corner_plot"]).replace("(", "").replace(")", "").strip()
+        open_bits.append(f", {cp_clean.lower()},")
     authority = requirements.get("authority")
     if authority:
         open_bits.append(f"in {authority}")
-    sentences.append(" ".join(open_bits) + ".")
+    opening = re.sub(r"\s+,", ",", " ".join(open_bits)).rstrip(",")
+    sentences.append(opening + ".")
 
-    # (2) Floor sentences: Ground floor, First floor, Second floor
-    def _clean_opt(val: str) -> str:
-        return re.sub(r"^yes,\s*", "", str(val or "").strip(), flags=re.IGNORECASE)
-
+    # (2) Total bedrooms (never split by floor unless user gave per-floor counts)
     beds_raw = requirements.get("bedrooms")
     beds = 0
     if isinstance(beds_raw, int) and not isinstance(beds_raw, bool):
@@ -753,54 +779,35 @@ def build_final_prompt(
         m_bd = re.search(r"\d+", str(beds_raw))
         if m_bd:
             beds = int(m_bd.group(0))
-    gf_items: List[str] = []
-    ff_items: List[str] = []
-    if ans.get("kitchen_type"):
-        gf_items.append(_clean_opt(ans["kitchen_type"]))
-    if ans.get("drawing_dining"):
-        gf_items.append(_clean_opt(ans["drawing_dining"]))
-    if ans.get("laundry_store"):
-        gf_items.append(_clean_opt(ans["laundry_store"]))
     if beds:
-        if n_floors <= 1:
-            gf_items.append(f"{beds} bedrooms")
-        else:
-            gf_beds = max(1, beds // n_floors)
-            ff_beds = max(0, beds - gf_beds)
-            gf_items.append(f"{gf_beds} bedroom" + ("s" if gf_beds != 1 else ""))
-            if ff_beds:
-                ff_items.append(f"{ff_beds} bedroom" + ("s" if ff_beds != 1 else ""))
-    if ans.get("study_room") and "no " not in ans["study_room"].lower():
-        (ff_items if n_floors >= 2 else gf_items).append(_clean_opt(ans["study_room"]))
-    if ans.get("prayer_room") and "no " not in ans["prayer_room"].lower():
-        gf_items.append(_clean_opt(ans["prayer_room"]))
-    if ans.get("servant_quarter") and "no " not in ans["servant_quarter"].lower():
-        gf_items.append(_clean_opt(ans["servant_quarter"]))
+        sentences.append(f"Include {beds} bedroom" + ("s" if beds != 1 else "") + " in total.")
+
+    # (3) Kitchens sentence (not under a floor)
+    if ans.get("kitchen_type"):
+        sentences.append(f"Kitchens: {_clean_opt(ans['kitchen_type'])}.")
+
+    # (4) Other rooms & special spaces
+    extras: List[str] = []
+    for qid in ("drawing_dining", "laundry_store", "study_room", "prayer_room", "servant_quarter"):
+        val = ans.get(qid)
+        if val and "no " not in val.lower():
+            extras.append(_clean_opt(val))
     if ans.get("separate_entrance") and "yes" in ans["separate_entrance"].lower():
-        ff_items.append("separate upper-floor entrance")
+        extras.append("a separate upper-floor entrance")
+    if extras:
+        sentences.append(f"Additional spaces: {', '.join(extras)}.")
 
-    if gf_items:
-        sentences.append(f"Ground floor: include {', '.join(gf_items)}.")
-    if n_floors >= 2 and ff_items:
-        sentences.append(f"First floor: include {', '.join(ff_items)}.")
-    if n_floors >= 3:
-        sentences.append("Second floor: allocate remaining bedrooms or flexible family lounge space.")
-
-    # (3) Parking, stairs, and roof sentence
+    # (5) Parking, stairs, and roof sentence
     psr: List[str] = []
     cars = requirements.get("cars_stated")
     if isinstance(cars, int) and not isinstance(cars, bool) and cars > 0:
         psr.append(f"a {cars}-car porch")
     elif cars is True:
         psr.append("a car porch")
-    if ans.get("stair_position"):
-        psr.append(f"staircase placement set to {ans['stair_position'].lower()}")
-    if ans.get("roof_use"):
-        psr.append(f"roof configured as {ans['roof_use'].lower()}")
     if psr:
         sentences.append(f"Provide {', '.join(psr)}.")
 
-    # (4) Style and finishing sentence
+    # (6) Style and finishing sentence
     sf: List[str] = []
     if requirements.get("style"):
         sf.append(f"a {requirements['style']} elevation")
@@ -813,7 +820,6 @@ def build_final_prompt(
     if defaults_txt:
         sentences.append("Usual defaults applied: " + "; ".join(defaults_txt) + ".")
 
-    # (5) Authority bylaw sentence
     if authority:
         sentences.append(f"Follow {authority} byelaws for setbacks and coverage.")
 

@@ -145,24 +145,44 @@ def test_finish_now_works_at_every_stage():
 def test_final_prompt_real_sentences_no_key_value_fragments():
     r = conduct_architect_interview(
         prompt="10 marla 35x65 DHA Lahore 2 storeys 4 bedrooms 2 car porch modern",
-        answers={"kitchen_type": "closed kitchen", "roof_use": "open terrace", "finishing_tier": "Premium (A-grade)"},
+        answers={"kitchen_type": "closed kitchen", "finishing_tier": "Premium (A-grade)"},
         llm_call_fn=None,
     )
     fp = r["final_prompt"]
-    assert "Design a 2-storey residential house on a 35.0x65.0 ft plot in DHA Lahore." in fp
-    assert "Ground floor: include" in fp
-    assert "First floor: include" in fp
-    assert "kitchen:" not in fp
+    assert "Design a 2-storey residential house on a 10 marla (35 x 65 ft) plot in DHA Lahore." in fp
+    assert "Include 4 bedrooms in total." in fp
+    assert "Ground floor:" not in fp  # Never split bedrooms unless user gave per-floor numbers
+    assert "First floor:" not in fp
+    assert "Kitchens: closed kitchen." in fp
     assert "parking:" not in fp
     assert "style:" not in fp
+    assert ".0" not in fp
     assert "Follow DHA Lahore byelaws for setbacks and coverage." in fp
+
+
+def test_ai_path_makes_at_most_one_call_per_turn():
+    calls = []
+
+    def counting_llm(prompt_text: str):
+        calls.append(prompt_text)
+        return {
+            "architect_reply": "Which city or authority is this plot in?",
+            "why": "Setbacks depend on the local authority.",
+            "placeholder": "e.g. LDA Lahore",
+            "options": ["LDA Lahore", "CDA Islamabad", "DHA Lahore"],
+            "topic": "location",
+            "compiled_brief": "5 marla (25x45 ft)",
+            "interview_complete": False,
+        }
+
+    conduct_architect_interview(prompt="5 marla 25x45", llm_call_fn=counting_llm)
+    assert len(calls) <= 1
 
 
 def test_all_02_architect_notes_present_in_bank():
     by_id = {q["id"]: q["effect"] for q in QUESTION_BANK}
-    for note_id in ("facing", "guest_room", "basement", "budget_range", "double_height_lounge", "authority_phase_block", "family_members", "elderly_person", "dressing_room", "attached_bath", "separate_portions"):
+    for note_id in ("facing", "guest_room", "basement", "budget_range", "double_height_lounge", "authority_phase_block", "family_members", "elderly_person", "dressing_room", "attached_bath", "separate_portions", "roof_use"):
         assert by_id.get(note_id) == "architect_note", f"{note_id} expected architect_note, got {by_id.get(note_id)}"
-    assert by_id.get("roof_use") == "affects_design"
 
 
 def test_notes_for_architect_never_reach_requirements_fields():
