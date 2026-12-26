@@ -543,6 +543,35 @@ _POOL: "queue.LifoQueue | None" = None
 _POOL_URL = ""
 _POOL_LOCK = threading.Lock()
 _POOL_MAX = int(os.environ.get("ARCHAI_DB_POOL", "10"))
+# Neon (and most hosted Postgres) closes idle connections and suspends the database after a few minutes. A pooled
+# connection that has rested longer than this is tested before it is used; one that died is replaced.
+_POOL_TEST_AFTER = float(os.environ.get("ARCHAI_DB_POOL_TEST_AFTER", "20"))
+
+
+def is_connection_error(e: BaseException) -> bool:
+    """True when the error means 'the database connection is gone', not a mistake in a query."""
+    try:
+        import psycopg
+    except ImportError:
+        return False
+    return isinstance(e, (psycopg.OperationalError, psycopg.InterfaceError))
+
+
+def _pooled_alive(raw) -> bool:
+    import time
+    if raw.closed or raw.broken:
+        return False
+    if time.monotonic() - getattr(raw, "_archi_last_used", 0.0) < _POOL_TEST_AFTER:
+        return True
+    try:
+        raw.execute("SELECT 1")
+        return True
+    except Exception:
+        try:
+            raw.close()
+        except Exception:
+            pass
+        return False
 
 
 def _pg_new_connection(url: str):
@@ -624,7 +653,9 @@ def _connect_pg():
                 cand = pool.get_nowait()
             except queue.Empty:
                 cand = _pg_new_connection(url)
-            if cand.closed or cand.broken:
+                raw = cand
+                break
+            if not _pooled_alive(cand):
                 continue
             raw = cand
         _pg_init(raw, url)
@@ -647,6 +678,11 @@ def _connect_pg():
         except Exception:
             reusable = False
         if reusable and pool.qsize() < _POOL_MAX:
+            try:
+                import time
+                raw._archi_last_used = time.monotonic()
+            except AttributeError:        # a connection class without a __dict__: it is tested every time
+                pass
             pool.put(raw)
         else:
             try:

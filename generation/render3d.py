@@ -9,34 +9,51 @@ module adds is the rendering:
 * perspective camera from the front-left / front-right street corner
 * sunlight with cast shadows (shadow map) + sky / ambient light
 * see-through glass (railings, windows, glass slot) blended over what is behind it
-* window and door frames, mullions, handrails; trees as trunks with rounded canopies
-* clean outline edges where faces fold or one object passes in front of another
-* street, footpath, side and rear boundary walls for context
+* window and door frames, mullions, handrails; trees with leafy canopies
+* materials computed from the world position, so they are to scale: 9 x 3 in bricks, 2 ft paving, clay tiles, timber
+  boards, ashlar, plaster, grass, asphalt; window glass that reflects the sky
+* light worked out in linear colour with a filmic tone curve, contact shading in corners, haze in the distance
+* street, footpath, side and rear boundary walls and the neighbouring open plots for context
 numpy + Pillow only.
 """
 from __future__ import annotations
 
 import math
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+from generation.material_colours import brick as _brick, clay as _clay, natural
 
 SUN = np.array([-0.55, -0.65, 0.78])
 SUN = SUN / np.linalg.norm(SUN)
 
 # role -> (albedo, material) for solids that carry no explicit colour
 _DEFAULT = {"wall": "#EDEAE3", "mumty": "#E4E1DA", "parapet": "#E4E1DA", "cap": "#9AA0A6", "slab": "#D9D6CF",
-            "plinth": "#9CA3AF", "paving": "#C9C5BD", "lawn": "#8DB86B", "column": "#E2E2E2", "rail": "#BFE3F5",
+            "plinth": "#A39E94", "paving": "#C9C5BD", "lawn": "#8DB86B", "column": "#E2E2E2", "rail": "#BFE3F5",
             "boundary_wall": "#E8E3D8", "gate": "#1F2937", "pier": "#374151", "coping": "#374151", "roof": "#D6D2CA",
             "hedge": "#4A7C3A", "water": "#7DD3FC", "terrace_floor": "#C9B79C", "tank": "#2F3337",
-            "mumty_rail": "#2B2F36"}
+            "mumty_rail": "#2B2F36", "cover": "#D9D6CF", "cover_post": "#3A4047"}
 _GLASS_ROLES = {"rail", "glass_slot"}
 _METAL_ROLES = {"gate", "frame", "fin", "pier", "coping", "pergola_post"}
 
 
+# materials (see _materials)
+PLAIN, PLASTER, BRICK, STONE, WOOD, TILE, PAVING, GRASS, ASPHALT, GLASS, LEAF, METAL, SCREED, WATER = range(14)
+_MAT_NAME = {"brick": BRICK, "stone": STONE, "travertine": STONE, "marble": STONE, "wood": WOOD, "timber": WOOD,
+             "clay_tile": TILE, "metal": METAL, "glass": GLASS, "plaster": PLASTER, "stucco": PLASTER,
+             "concrete": SCREED}
+_MAT_ROLE = {"wall": PLASTER, "mumty": PLASTER, "parapet": PLASTER, "boundary_wall": PLASTER, "column": PLASTER,
+             "pilaster": PLASTER, "slab": PLASTER, "cap": PLASTER, "plinth": STONE, "paving": PAVING,
+             "terrace_floor": PAVING, "lawn": GRASS, "hedge": LEAF, "gate": METAL, "gate_main": METAL,
+             "gate_wicket": METAL, "frame": METAL, "fin": METAL, "pier": STONE, "coping": SCREED, "tank": PLAIN,
+             "roof_tiles": TILE, "tile_eave": TILE, "water": WATER, "soffit": WOOD, "cover": PLASTER, "cover_post": METAL}
+
+
 def _hex(c: str) -> np.ndarray:
-    c = (c or "#CCCCCC").lstrip("#")
+    c = natural(c or "#CCCCCC").lstrip("#")
     if len(c) != 6:
         c = "CCCCCC"
     return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], dtype=np.float32) / 255.0
@@ -49,6 +66,9 @@ class _Mesh:
         self.face: List[int] = []             # face group id (quads share one): edges only between groups
         self.alpha: List[float] = []
         self.spec: List[float] = []
+        self.mat: List[int] = []
+        self.nrm: Dict[int, np.ndarray] = {}  # triangle index -> shading normal (leaves shade as a round crown)
+        self.cur = PLAIN                      # material given to everything added next
         self._fid = 0
 
     def quad(self, a, b, c, d, color, alpha=1.0, spec=0.0):
@@ -60,6 +80,7 @@ class _Mesh:
             self.face.append(self._fid)
             self.alpha.append(alpha)
             self.spec.append(spec)
+            self.mat.append(self.cur)
         self._fid += 1
 
     def tri(self, a, b, c, color, alpha=1.0, group=None):
@@ -68,6 +89,7 @@ class _Mesh:
         self.face.append(self._fid if group is None else group)
         self.alpha.append(alpha)
         self.spec.append(0.0)
+        self.mat.append(self.cur)
         if group is None:
             self._fid += 1
 
@@ -101,6 +123,43 @@ class _Mesh:
                 self.tri(a, d, c, jitter, group=g)
                 self.tri(a, c, b, jitter, group=g)
 
+    def crown(self, cx, cy, cz, r, color, rz=None, n=420, leaf=0.4, seed=1):
+        """A tree crown / shrub: small leaf clusters spread over a few overlapping lobes."""
+        rng = np.random.default_rng(abs(int(seed)) * 7919 + 13)
+        rz = rz or r * 0.85
+        base, was = _hex(color), self.cur
+        self.cur = LEAF
+        lobes = [(0.0, 0.0, 0.0, 0.78)]
+        k = 6
+        for i in range(k):
+            a = 2 * math.pi * i / k + rng.uniform(-0.3, 0.3)
+            lobes.append((math.cos(a) * 0.48, math.sin(a) * 0.48, rng.uniform(-0.25, 0.35), rng.uniform(0.42, 0.56)))
+        lobes.append((rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0.5, 0.5))
+        g = self.new_group()
+        weights = np.array([lb[3] ** 2 for lb in lobes])
+        weights /= weights.sum()
+        for i in range(n):
+            lx, ly, lz, lr = lobes[int(rng.choice(len(lobes), p=weights))]
+            d = rng.normal(size=3)
+            d /= np.linalg.norm(d) + 1e-9
+            rad = lr * rng.uniform(0.80, 1.03)
+            q = np.array([lx, ly, lz]) + d * rad
+            p = np.array([cx + q[0] * r, cy + q[1] * r, cz + q[2] * rz])
+            t1 = np.cross(d, rng.normal(size=3))
+            t1 /= np.linalg.norm(t1) + 1e-9
+            t2 = np.cross(d, t1) + d * rng.uniform(-0.5, 0.5)
+            s1, s2 = leaf * rng.uniform(0.6, 1.25), leaf * rng.uniform(0.5, 1.0)
+            tone = rng.uniform(0.72, 1.22) * (0.78 + 0.30 * float(np.clip((q[2] + 0.7) / 1.5, 0, 1)))
+            c = np.clip(base * tone * np.array([rng.uniform(0.9, 1.15), 1.0, rng.uniform(0.75, 1.0)]), 0, 1)
+            sn = d * 0.75 + q / (np.linalg.norm(q) + 1e-9) * 0.6 + np.array([0, 0, 0.25])
+            sn /= np.linalg.norm(sn)
+            a_, b_, c_ = p - t1 * s1, p + t2 * s2, p + t1 * s1
+            d_ = p - t2 * s2
+            for tri in ((a_, b_, c_), (a_, c_, d_)):
+                self.nrm[len(self.tris)] = sn
+                self.tri(*tri, c, group=g)
+        self.cur = was
+
     def hip(self, x0, y0, x1, y1, z0, h, color, ridge_dark=None):
         """Clay-tile hip roof over a rectangle: four sloped faces, ridge along the long side; course lines."""
         g = self.new_group()
@@ -124,17 +183,22 @@ class _Mesh:
             self.tri(D, R1, C, dark, group=g)
             self.tri(A, R0, R1, c * 0.93, group=g); self.tri(A, R1, D, c * 0.93, group=g)
             self.tri(B, C, R1, c * 0.93, group=g); self.tri(B, R1, R0, c * 0.93, group=g)
-        # tile courses on the front slope
-        n = max(3, int(h / 0.35))
-        for k in range(1, n):
-            t = k / n
-            zz = z0 + h * t
-            ya = y0 + (min(w, d) / 2) * t
-            xa, xb = x0 + (min(w, d) / 2) * t, x1 - (min(w, d) / 2) * t
-            self.quad((xa, ya - 0.02, zz + 0.02), (xb, ya - 0.02, zz + 0.02), (xb, ya + 0.06, zz + 0.04),
-                      (xa, ya + 0.06, zz + 0.04), c * 0.72)
 
-    def cylinder(self, cx, cy, z0, z1, r, color, seg=10):
+    def cone(self, cx, cy, z0, z1, r0, r1, color, seg=16):
+        g = self.new_group()
+        for j in range(seg):
+            a0, a1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+            p = lambda a, z, r: (cx + r * math.cos(a), cy + r * math.sin(a), z)  # noqa: E731
+            self.tri(p(a0, z0, r0), p(a1, z0, r0), p(a1, z1, r1), color, group=g)
+            self.tri(p(a0, z0, r0), p(a1, z1, r1), p(a0, z1, r1), color, group=g)
+
+    def cylinder(self, cx, cy, z0, z1, r, color, seg=10, cap=False):
+        if cap:
+            g_ = self.new_group()
+            for j in range(seg):
+                a0, a1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+                self.tri((cx, cy, z1), (cx + r * math.cos(a0), cy + r * math.sin(a0), z1),
+                         (cx + r * math.cos(a1), cy + r * math.sin(a1), z1), color, group=g_)
         g = self.new_group()
         for j in range(seg):
             a0 = 2 * math.pi * j / seg
@@ -148,14 +212,48 @@ class _Mesh:
 _ARCH = {"on": False}
 
 
+REVEAL_FT = 0.42       # how far the glass stands back in a 9 in wall
+
+
+def _wall_with_holes(mesh: _Mesh, s: Dict[str, Any], col, top=None):
+    """A wall box whose openings are real holes: the faces are cut round them and each hole gets its reveals."""
+    x0, y0, x1, y1, z0, z1 = s["x0"], s["y0"], s["x1"], s["y1"], s["z0"], s["z1"]
+    faces = {"front": (x0, x1), "back": (x0, x1), "left": (y0, y1), "right": (y0, y1)}
+    mesh.quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), top or col, 1.0, 0.05)
+    c_ = _hex(col) if isinstance(col, str) else col
+    for face, (a0, a1) in faces.items():
+        if face in ("front", "back"):
+            yy, dr = (y0, REVEAL_FT) if face == "front" else (y1, -REVEAL_FT)
+            pt = lambda u, z, d=0.0, yy=yy, dr=dr: (u, yy + dr * d, z)  # noqa: E731
+        else:
+            xx, dr = (x0, REVEAL_FT) if face == "left" else (x1, -REVEAL_FT)
+            pt = lambda u, z, d=0.0, xx=xx, dr=dr: (xx + dr * d, u, z)  # noqa: E731
+        holes = [(max(a0, o["a0"]), min(a1, o["a1"]), max(z0, o["z0"]), min(z1, o["z1"]))
+                 for o in s.get("open", []) if o["face"] == face]
+        holes = [h for h in holes if h[1] - h[0] > 0.1 and h[3] - h[2] > 0.1]
+        us = sorted({a0, a1, *[h[0] for h in holes], *[h[1] for h in holes]})
+        zs = sorted({z0, z1, *[h[2] for h in holes], *[h[3] for h in holes]})
+        g = mesh.new_group()
+        for ua, ub in zip(us, us[1:]):
+            for za, zb in zip(zs, zs[1:]):
+                um, zm = (ua + ub) / 2, (za + zb) / 2
+                if any(h[0] < um < h[1] and h[2] < zm < h[3] for h in holes):
+                    continue
+                mesh.tri(pt(ua, za), pt(ua, zb), pt(ub, zb), c_, group=g)
+                mesh.tri(pt(ua, za), pt(ub, zb), pt(ub, za), c_, group=g)
+        for (ha, hb, hz0, hz1) in holes:
+            for p_, q_ in (((ha, hz0), (ha, hz1)), ((hb, hz0), (hb, hz1)), ((ha, hz0), (hb, hz0)), ((ha, hz1), (hb, hz1))):
+                mesh.quad(pt(*p_), pt(*q_), pt(*q_, 1.0), pt(*p_, 1.0), c_ * 0.94)
+
+
 def _openings(mesh: _Mesh, s: Dict[str, Any], frame_c: str):
     for o in s.get("open", []):
         f = o["face"]
         a0, a1, z0, z1 = o["a0"], o["a1"], o["z0"], o["z1"]
         kind = o.get("kind", "window")
         is_door = kind in ("door", "main")
-        fill = "#7A4B2A" if kind == "main" else ("#8A5A36" if is_door else "#9CC9E4")
-        off, fo = 0.04, 0.07
+        fill = "#5F4330" if kind == "main" else ("#6E503A" if is_door else "#9CC9E4")
+        off, fo = (0.04, 0.07) if _ARCH["on"] and kind in ("window", "main") else (-REVEAL_FT + 0.02, -REVEAL_FT + 0.14)
         if f in ("front", "back"):
             y = s["y0"] - off if f == "front" else s["y1"] + off
             yf = s["y0"] - fo if f == "front" else s["y1"] + fo
@@ -169,14 +267,35 @@ def _openings(mesh: _Mesh, s: Dict[str, Any], frame_c: str):
             if f == "right":
                 q = lambda u0, u1, w0, w1, xx: ((xx, u0, w0), (xx, u1, w0), (xx, u1, w1), (xx, u0, w1))  # noqa: E731
             y, yf = x, xf
+        mesh.cur = WOOD if is_door else GLASS
         mesh.quad(*q(a0, a1, z0, z1, y), fill, 1.0, 0.0 if is_door else 0.55)
-        t = 0.22
-        for (u0, u1, w0, w1) in ((a0 - t, a1 + t, z1, z1 + t), (a0 - t, a0, z0, z1), (a1, a1 + t, z0, z1)) + \
-                (((a0 - t, a1 + t, z0 - t, z0),) if not is_door else ()):
+        mesh.cur = METAL
+        t = 0.17
+        for (u0, u1, w0, w1) in ((a0, a1, z1 - t, z1), (a0, a0 + t, z0, z1), (a1 - t, a1, z0, z1)) + \
+                (((a0, a1, z0, z0 + t),) if not is_door else ()):
             mesh.quad(*q(u0, u1, w0, w1, yf), frame_c)
         if not is_door and a1 - a0 > 2.4:
             m = (a0 + a1) / 2.0
             mesh.quad(*q(m - 0.06, m + 0.06, z0, z1, yf), frame_c)
+        if not is_door:                 # projecting stone sill
+            mesh.cur = SCREED
+            so = 0.28
+            if off < 0:             # the sill runs into the reveal
+                y0_, y1_, x0_s, x1_s = s["y0"] + REVEAL_FT, s["y1"] - REVEAL_FT, s["x0"] + REVEAL_FT, s["x1"] - REVEAL_FT
+            else:
+                y0_, y1_, x0_s, x1_s = s["y0"], s["y1"], s["x0"], s["x1"]
+            if f == "front":
+                mesh.box(a0 - 0.2, s["y0"] - so, a1 + 0.2, y0_, z0 - 0.2, z0 + 0.02, "#D8D3C8")
+            elif f == "back":
+                mesh.box(a0 - 0.2, y1_, a1 + 0.2, s["y1"] + so, z0 - 0.2, z0 + 0.02, "#D8D3C8")
+            elif f == "left":
+                mesh.box(s["x0"] - so, a0 - 0.2, x0_s, a1 + 0.2, z0 - 0.2, z0 + 0.02, "#D8D3C8")
+            else:
+                mesh.box(x1_s, a0 - 0.2, s["x1"] + so, a1 + 0.2, z0 - 0.2, z0 + 0.02, "#D8D3C8")
+        elif f in ("front", "left", "right"):   # door: a rail line and a handle so it reads as a door
+            for w_ in (z0 + (z1 - z0) * 0.36, z0 + (z1 - z0) * 0.70):
+                mesh.quad(*q(a0 + 0.3, a1 - 0.3, w_ - 0.03, w_ + 0.03, yf), "#4A3426")
+            mesh.quad(*q(a1 - 0.45, a1 - 0.35, z0 + 2.9, z0 + 3.7, yf), "#C9CDD0")
         if _ARCH["on"] and kind in ("window", "main") and a1 - a0 >= 2.0:
             # Spanish / classical arch over the opening: glass fan + stone surround
             rr = (a1 - a0) / 2.0
@@ -187,11 +306,110 @@ def _openings(mesh: _Mesh, s: Dict[str, Any], frame_c: str):
                 u0, w0 = m + rr * math.cos(t0), z1 + rr * 0.8 * math.sin(t0)
                 u1, w1 = m + rr * math.cos(t1), z1 + rr * 0.8 * math.sin(t1)
                 p = lambda u, w, yy: ((u, yy, w) if f in ("front", "back") else (yy, u, w))  # noqa: E731
+                mesh.cur = GLASS if not is_door else WOOD
                 mesh.tri(p(m, z1, y), p(u0, w0, y), p(u1, w1, y), _hex(fill), group=None)
+                mesh.cur = PLASTER
                 ro = rr + 0.35
                 v0, x0_ = m + ro * math.cos(t0), z1 + ro * 0.8 * math.sin(t0)
                 v1, x1_ = m + ro * math.cos(t1), z1 + ro * 0.8 * math.sin(t1)
                 mesh.quad(p(u0, w0, yf), p(v0, x0_, yf), p(v1, x1_, yf), p(u1, w1, yf), "#D9CBB2")
+
+
+def spiral_steps(s: Dict[str, Any]):
+    """[(angle0, angle1, z)] of the treads and the number of risers: about 7 1/2 in each, 27 degrees a tread,
+    ending at the wall it serves. The browser viewer uses the same numbers."""
+    n = max(6, int(round((s["z1"] - s["z0"]) / 0.64)))
+    end = {"right": 180.0, "left": 0.0, "back": 270.0, "front": 90.0}.get(s.get("side"), 180.0)   # where the mumty is
+    da = 27.0
+    return [(math.radians(end - (n - k) * da), math.radians(end - (n - k - 1) * da),
+             s["z0"] + (s["z1"] - s["z0"]) * (k + 1) / n) for k in range(n)]
+
+
+def _spiral(mesh: "_Mesh", s: Dict[str, Any]) -> None:
+    """Steel spiral stair: centre pole, wedge treads, balusters and a handrail."""
+    cx, cy, r = (s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2, (s["x1"] - s["x0"]) / 2
+    c, dark = "#3A4047", "#24282D"
+    mesh.cur = METAL
+    mesh.cylinder(cx, cy, s["z0"], s["z1"] + 3.0, 0.16, dark, seg=8)
+    prev = None
+    for a0, a1, z in spiral_steps(s):
+        P0 = (cx + 0.14 * math.cos(a0), cy + 0.14 * math.sin(a0))
+        P1 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
+        P2 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
+        g = mesh.new_group()
+        for zz, k in ((z, 1.15), (z - 0.12, 0.7)):
+            mesh.tri((*P0, zz), (*P1, zz), (*P2, zz), _hex(c) * k, group=g)
+        mesh.quad((*P0, z - 0.12), (*P1, z - 0.12), (*P1, z), (*P0, z), dark)
+        mesh.quad((*P1, z - 0.12), (*P2, z - 0.12), (*P2, z), (*P1, z), dark)
+        am = (a0 + a1) / 2
+        bx, by = cx + (r - 0.06) * math.cos(am), cy + (r - 0.06) * math.sin(am)
+        mesh.box(bx - 0.045, by - 0.045, bx + 0.045, by + 0.045, z, z + 3.0, dark)
+        if prev is not None:
+            (qx, qy, qz) = prev
+            mesh.quad((qx, qy, qz - 0.09), (bx, by, z + 2.91), (bx, by, z + 3.09), (qx, qy, qz + 0.09), dark)
+            mesh.quad((qx - 0.07, qy - 0.07, qz + 0.09), (bx - 0.07, by - 0.07, z + 3.09), (bx + 0.07, by + 0.07, z + 3.09),
+                      (qx + 0.07, qy + 0.07, qz + 0.09), dark)
+        prev = (bx, by, z + 3.0)
+
+
+# car paints: white, silver, graphite, deep red, navy, forest, champagne, sky blue
+CAR_PAINTS = ("#F3F4F4", "#B9BEC3", "#43484E", "#8E2A2A", "#27405F", "#2F4F43", "#C2AF92", "#6E92AE")
+_CAR_PARTS = ("#F3F4F4", "#1D252B", "#24272A", "#C8CCD0", "#1B1C1E", "#A9AEB3", "#A3262A", "#EDEFEF")
+_CARS: Dict[str, Any] = {}
+
+
+def _car(mesh: "_Mesh", item: Dict[str, Any], z: float, paint: str) -> None:
+    """The parked car of the plan's furniture list (generation/assets/cars.npz: triangles in 1/200 ft, front +x)."""
+    if not _CARS:
+        try:
+            with np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "cars.npz")) as f:
+                _CARS.update({k: f[k] for k in f.files})
+        except (OSError, ValueError):
+            _CARS["missing"] = True
+    kind = "suv" if "suv" in str(item.get("type")) else "sedan"
+    if kind + "_v" not in _CARS:
+        return
+    v = _CARS[kind + "_v"].astype(np.float64) / 200.0
+    parts = _CARS[kind + "_m"]
+    w, d = float(item["w_ft"]), float(item["l_ft"])
+    th = (-math.pi / 2 if d >= w else 0.0) + math.radians(float(item.get("rotation_deg", 0) or 0))
+    k = min(1.0, (max(w, d) - 0.35) / np.ptp(v[:, :, 0]), (min(w, d) - 0.1) / np.ptp(v[:, :, 2]))
+    x, y, zz = v[:, :, 0] * k, v[:, :, 1] * k, v[:, :, 2] * k
+    X = x * math.cos(th) + zz * math.sin(th) + float(item["x_ft"]) + w / 2
+    Y = -(-x * math.sin(th) + zz * math.cos(th)) + float(item["y_ft"]) + d / 2
+    T = np.stack([X, Y, y + z], axis=2)
+    cols = np.stack([_hex(c) for c in (paint, *_CAR_PARTS[1:])])
+    was = mesh.cur
+    gid = {int(p_): mesh.new_group() for p_ in np.unique(parts)}
+    for t, p_ in zip(T, parts):
+        mesh.cur = GLASS if p_ == 1 else METAL if p_ in (0, 3, 5) else PLAIN
+        mesh.tri(t[0], t[1], t[2], cols[p_], group=gid[int(p_)])
+    mesh.cur = was
+
+
+def _arcade(mesh: "_Mesh", s: Dict[str, Any], col) -> None:
+    """The stucco wall over a porch opening, cut to one wide arch."""
+    x0, x1, y0, y1, z0, z1 = s["x0"], s["x1"], s["y0"], s["y1"], s["z0"], s["z1"]
+    j, rise, n = s.get("jamb", 1.1), s.get("rise", 2.0), 22
+    c = _hex(col) if isinstance(col, str) else col
+    a, b = x0 + j, x1 - j
+    m, h = (a + b) / 2, (b - a) / 2
+    arc = [(m - h * math.cos(math.pi * k / n), z0 + rise * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    mesh.cur = PLASTER
+    for yy in (y0, y1):
+        g = mesh.new_group()
+        for (ua, za), (ub, zb) in zip(arc, arc[1:]):
+            mesh.tri((ua, yy, za), (ua, yy, z1), (ub, yy, z1), c, group=g)
+            mesh.tri((ua, yy, za), (ub, yy, z1), (ub, yy, zb), c, group=g)
+        for u0, u1 in ((x0, a), (b, x1)):
+            mesh.tri((u0, yy, z0), (u0, yy, z1), (u1, yy, z1), c, group=g)
+            mesh.tri((u0, yy, z0), (u1, yy, z1), (u1, yy, z0), c, group=g)
+    g = mesh.new_group()
+    for (ua, za), (ub, zb) in zip(arc, arc[1:]):
+        mesh.tri((ua, y0, za), (ub, y0, zb), (ub, y1, zb), c * 0.9, group=g)
+        mesh.tri((ua, y0, za), (ub, y1, zb), (ua, y1, za), c * 0.9, group=g)
+    for u in (x0, x1):
+        mesh.quad((u, y0, z0), (u, y1, z0), (u, y1, z1), (u, y0, z1), c)
 
 
 def _link_side(layout: Dict[str, Any]) -> Optional[str]:
@@ -291,31 +509,55 @@ def _seg_wall(mesh: "_Mesh", a, b, t: float, h: float, color: str, top: str = "#
 
 
 def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = None,
-                     style: Optional[str] = None) -> Tuple[_Mesh, Dict[str, Any]]:
+                     style: Optional[str] = None, elevation: bool = False) -> Tuple[_Mesh, Dict[str, Any]]:
+    """elevation=True leaves out the street, the boundary wall with its gates and the planting in front of it, so
+    the drawing shows the whole face of the house."""
     from generation.massing_render import build_massing
     m = build_massing(layout, style=style, front=front)
     W, L = m["W"], m["L"]
     mesh = _Mesh()
     frame_c = "#2B2F36"
     # ground: surroundings, street, footpath, plot
-    mesh.quad((-60, -40, -0.02), (W + 60, -40, -0.02), (W + 60, L + 40, -0.02), (-60, L + 40, -0.02), "#C3C7B6")
-    mesh.quad((-60, -16, -0.01), (W + 60, -16, -0.01), (W + 60, -4, -0.01), (-60, -4, -0.01), "#5B5F66")
-    mesh.quad((-60, -4, 0.0), (W + 60, -4, 0.0), (W + 60, 0, 0.0), (-60, 0, 0.0), "#C8C4BC")
+    # (laid in tiles so the renderer can drop the ones behind the camera; the far ones fade into the haze)
+    far, step = 1400.0, 100.0
+
+    def _strip(y0_, y1_, z_, c_, mat_):
+        mesh.cur = mat_
+        g_ = mesh.new_group()
+        x_ = -far
+        while x_ < W + far:
+            mesh.tri((x_, y0_, z_), (x_ + step, y0_, z_), (x_ + step, y1_, z_), c_, group=g_)
+            mesh.tri((x_, y0_, z_), (x_ + step, y1_, z_), (x_, y1_, z_), c_, group=g_)
+            x_ += step
+
+    y_ = -4.0 - 6 * step
+    while y_ < L + far:
+        _strip(y_, y_ + step, -0.03, "#7E8864", GRASS)
+        y_ += step
+    _strip(-24.0, -4.6, -0.01, "#5E6063", ASPHALT)          # carriageway
+    _strip(-4.6, -4.0, 0.18, "#C9C7C0", SCREED)             # kerbs
+    _strip(-24.6, -24.0, 0.18, "#C9C7C0", SCREED)
+    _strip(-4.0, 0.0, 0.0, "#BDB8AD", PAVING)               # footpath
+    mesh.cur = PAVING
     _poly = _plot_poly(layout, W, L)
     if _poly is None:
-        mesh.quad((0, 0, 0.01), (W, 0, 0.01), (W, L, 0.01), (0, L, 0.01), "#D3CFC7")
+        mesh.quad((0, 0.5, 0.01), (W, 0.5, 0.01), (W, L, 0.01), (0, L, 0.01), "#D3CFC7")
     else:
         _poly_top(mesh, _poly, 0.01, "#D3CFC7")      # only the plot itself; the rest is the neighbours' ground
-    for k in range(int(W // 2.5) + 1):     # lane marking
-        x = -55 + k * 6.0
-        if x < W + 55:
-            mesh.quad((x, -10.2, -0.005), (x + 3, -10.2, -0.005), (x + 3, -9.8, -0.005), (x, -9.8, -0.005), "#E5E2D8")
+    mesh.cur = PLAIN
+    x = -240.0
+    while x < W + 240.0:                    # lane marking
+        mesh.quad((x, -14.5, 0.0), (x + 6, -14.5, 0.0), (x + 6, -14.1, 0.0), (x, -14.1, 0.0), "#DAD8D0")
+        x += 14.0
+    mesh.cur = _MAT_NAME.get(str(m.get("facade_material") or "plaster"), PLASTER)
+    if mesh.cur == BRICK:
+        bw_col = "#A5694F"
     # side + rear boundary walls (the front one comes from the street-front spec / massing)
     bw_col = (front or {}).get("colours", {}).get("ground", "#E8E3D8")
     bw_col = "#" + "".join(f"{int(min(255, v * 255 * 1.04)):02x}" for v in _hex(bw_col))
     # just outside the plot line, as on site: never coplanar with a house wall built to the plot edge
     _link = _link_side(layout)
-    if _poly is not None:
+    if _poly is not None and not elevation:
         # irregular plot: the side and rear walls run along the plot's own edges (the front edge keeps the
         # street wall from the massing, cut to the plot's width at the road)
         _c = list(_poly.exterior.coords)[:-1]
@@ -324,7 +566,7 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             if abs(a_[1]) < 0.6 and abs(b_[1]) < 0.6:
                 continue
             _seg_wall(mesh, a_, b_, 0.75, 6.0, bw_col)
-    for (x0, y0, x1, y1) in () if _poly is not None else tuple(b_ for b_, sd in (((-0.75, 0.0, -0.02, L + 0.75), "left"),
+    for (x0, y0, x1, y1) in () if (_poly is not None or elevation) else tuple(b_ for b_, sd in (((-0.75, 0.0, -0.02, L + 0.75), "left"),
                                                      ((W + 0.02, 0.0, W + 0.75, L + 0.75), "right"),
                                                      ((-0.02, L + 0.02, W + 0.02, L + 0.75), "back"))
                                   if sd != _link):
@@ -343,27 +585,47 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
     # arches and tiled roofs follow the elevation's style recipe (the same flags the massing carries)
     _ARCH["on"] = bool(m.get("arched", spanish))
     tiled = bool(m.get("tiled_roof", spanish))
-    tile_c = m.get("tile_color") or (front or {}).get("colours", {}).get("tile") or "#B5532A"
-    _site_context(mesh, layout, W, L, front)
+    tile_c = _clay(m.get("tile_color") or (front or {}).get("colours", {}).get("tile") or "#B5532A")
+    if not elevation:
+        _site_context(mesh, layout, W, L, front)
     lamp_c = "#FFE3A3"
-    trees = list((front or {}).get("trees") or [])
+    trees = [] if elevation else list((front or {}).get("trees") or [])
     # terrace / roof parapets are built in the same plaster as the walls
     wall_c = next((s_.get("color") for s_ in m["solids"] if s_["role"] == "wall" and s_.get("color")), None)
     # street trees on the verge beside the plot (context, as on a real society street)
     for sx_, sd_ in ((-9.0, "left"), (W + 9.0, "right")):
-        if sd_ != _link:            # no street tree in the middle of the link road
+        if elevation:
+            trees.append({"x": sx_ * 0.55 if sx_ < 0 else W + 5.0, "y": L * 0.5, "r": 3.6, "trunk_h": 7.5})
+        elif sd_ != _link:          # no street tree in the middle of the link road
             trees.append({"x": sx_, "y": -2.0, "r": 3.4, "trunk_h": 7.0})
-    mesh.quad((-60, -4, 0.005), (-1.0, -4, 0.005), (-1.0, 0, 0.005), (-60, 0, 0.005), "#9DB07E")
-    mesh.quad((W + 1.0, -4, 0.005), (W + 60, -4, 0.005), (W + 60, 0, 0.005), (W + 1.0, 0, 0.005), "#9DB07E")
+    mesh.cur = GRASS                      # planted verge beside the plot
+    if _link != "left":
+        mesh.quad((-60, -4, 0.01), (-1.0, -4, 0.01), (-1.0, -1.2, 0.01), (-60, -1.2, 0.01), "#86985F")
+    if _link != "right":
+        mesh.quad((W + 1.0, -4, 0.01), (W + 60, -4, 0.01), (W + 60, -1.2, 0.01), (W + 1.0, -1.2, 0.01), "#86985F")
+    mesh.cur = PLAIN
+    facade = _MAT_NAME.get(str(m.get("facade_material") or "plaster"), PLASTER)
     from generation.massing_render import style_palette
     pal = style_palette(style or layout.get("style")) if front is None else {}
     if _poly is not None:
         from shapely.geometry import Point as _Pt, box as _box
         _front_xs = [x for x, y in list(_poly.exterior.coords) if abs(y) < 0.6]
         _fx0, _fx1 = (min(_front_xs), max(_front_xs)) if len(_front_xs) >= 2 else (0.0, W)
+    for fl_ in (layout.get("floors") or [])[:1]:       # the cars parked in the porch
+        porch_z = max(0.05, m["plinth"] - min(0.5, m["plinth"] * 0.33))
+        n_c = int(W * 7 + L * 3 + len(str(layout.get("style") or "")))
+        for i_c, it in enumerate(f_ for f_ in (fl_.get("furniture") or []) if "car" in str(f_.get("type"))):
+            _car(mesh, it, porch_z if elevation else 0.3, CAR_PAINTS[(n_c + i_c * 3) % len(CAR_PAINTS)])
     for s in m["solids"]:
         r = s["role"]
+        if elevation and (r in ("boundary_wall", "boundary_panel", "gate", "gate_main", "gate_wicket", "hedge", "lawn",
+                                "paving", "tree", "tree_trunk", "planter", "water")
+                          or (s["y1"] < 2.0 and s["z0"] < 7.0)):
+            continue
         x0, y0, x1, y1, z0, z1 = s["x0"], s["y0"], s["x1"], s["y1"], s["z0"], s["z1"]
+        mesh.cur = _MAT_NAME.get(str(s.get("material") or ""), _MAT_ROLE.get(r, PLASTER))
+        if r in ("wall", "mumty", "parapet", "boundary_wall") and facade != PLASTER:
+            mesh.cur = facade
         if _poly is not None and r in ("lawn", "paving", "water") and z1 < 1.0:
             # lawns / paving cut to the plot: nothing green outside the boundary
             _g = _poly.intersection(_box(x0, y0, x1, y1))
@@ -388,6 +650,12 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             continue
         col = s.get("color") or (pal[r][1] if r in pal else None) or \
             (wall_c if r in ("parapet", "mumty") and wall_c else None) or _DEFAULT.get(r, "#E5E2DB")
+        if mesh.cur == BRICK:          # fair-faced brick, whatever amber / red the style names
+            col = _brick(col)
+        elif mesh.cur == TILE:
+            col = _clay(col)
+        elif r == "lawn":
+            col = "#7E9A55"
         if r == "wall" and s.get("top_is_roof"):
             top = "#D6D2CA"           # light roof screed, not a dark slab
         elif r in ("slab",):
@@ -396,9 +664,17 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             top = None
         if r == "tank" and s.get("stand"):
             # the massing placed it on a steel stand on the roof terrace beside a tiled mumty (as the elevation)
-            for (px_, py_) in ((x0, y0), (x1 - 0.15, y0), (x0, y1 - 0.15), (x1 - 0.15, y1 - 0.15)):
-                mesh.box(px_, py_, px_ + 0.15, py_ + 0.15, z0 - 3.0, z0, "#2B2F36")
+            zb_ = s.get("base", z0 - 3.0)
+            for (px_, py_) in ((x0, y0), (x1 - 0.2, y0), (x0, y1 - 0.2), (x1 - 0.2, y1 - 0.2)):
+                mesh.box(px_, py_, px_ + 0.2, py_ + 0.2, zb_, z0, "#2B2F36")
             mesh.box(x0, y0, x1, y1, z0 - 0.2, z0, "#2B2F36")
+        if r == "hedge":
+            mesh.box(x0, y0, x1, y1, z0, z1 - 0.25, "#4B6A36")
+            n_h = max(1, int((x1 - x0) / 1.1))
+            for k in range(n_h):
+                mesh.crown(x0 + (k + 0.5) * (x1 - x0) / n_h, (y0 + y1) / 2, z1 - 0.45, 0.85, "#5B7C41", rz=0.6, n=46,
+                           leaf=0.24, seed=int(x0 * 10) + k)
+            continue
         if r == "bar_rail":        # the style's railing: top rail + bars / balusters / timber rails / jaali
             rc = s.get("color") or "#1C1917"
             kind = s.get("kind", "iron")
@@ -424,8 +700,17 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
                 u += step
             continue
         if r == "tile_eave":       # lean-to clay-tile eave sloping down to the street side
-            c_ = _hex(s.get("color") or tile_c)
+            c_ = _hex(_clay(s.get("color") or tile_c))
             g = mesh.new_group()
+            if s.get("down") in ("left", "right"):
+                lo, hi = (x0, x1) if s["down"] == "left" else (x1, x0)
+                A, B, C_, D = (lo, y0, z0), (lo, y1, z0), (hi, y1, z1), (hi, y0, z1)
+                mesh.tri(A, B, C_, c_, group=g)
+                mesh.tri(A, C_, D, c_, group=g)
+                mesh.tri(A, D, (hi, y0, z0), c_ * 0.85, group=g)
+                mesh.tri(B, (hi, y1, z0), C_, c_ * 0.85, group=g)
+                mesh.quad((hi, y0, z0), (hi, y1, z0), (hi, y1, z1), (hi, y0, z1), c_ * 0.8)
+                continue
             lo, hi = (y0, y1) if s.get("down", "front") == "front" else (y1, y0)
             A, B = (x0, lo, z0), (x1, lo, z0)
             C_, D = (x1, hi, z1), (x0, hi, z1)
@@ -433,12 +718,6 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             mesh.tri(A, C_, D, c_, group=g)
             mesh.tri(A, D, (x0, hi, z0), c_ * 0.85, group=g)
             mesh.tri(B, (x1, hi, z0), C_, c_ * 0.85, group=g)
-            n_ = max(2, int((z1 - z0) / 0.3))
-            for k in range(1, n_):          # tile courses
-                t_ = k / n_
-                yy, zz = lo + (hi - lo) * t_, z0 + (z1 - z0) * t_
-                mesh.quad((x0, yy, zz + 0.03), (x1, yy, zz + 0.03), (x1, yy + 0.06, zz + 0.05),
-                          (x0, yy + 0.06, zz + 0.05), c_ * 0.72)
             continue
         if r == "column" and s.get("round"):   # round (Tuscan) porch column with base and capital, as drawn
             cx_, cy_, rr_ = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
@@ -453,10 +732,27 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             mesh.box(x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2, z0 + 2.4, z0 + 2.7, cc)
             mesh.sphere((x0 + x1) / 2, (y0 + y1) / 2, z0 + 2.7, (x1 - x0) / 2, cc, rz=(z1 - z0 - 2.7), seg=12, rings=5)
             continue
-        if r == "tank":            # plastic overhead water tank: dark cylinder with a lid
+        if r == "tank":            # plastic overhead water tank: ribbed drum, domed top, screw lid
             cx_, cy_, rr_ = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
-            mesh.cylinder(cx_, cy_, z0, z1, rr_, "#2F3337", seg=16)
-            mesh.cylinder(cx_, cy_, z1, z1 + 0.35, rr_ * 0.45, "#1F2226", seg=12)
+            if not s.get("stand"):  # two concrete blocks under it
+                mesh.cur = SCREED
+                for sx_ in (-0.62, 0.62):
+                    mesh.box(cx_ + sx_ * rr_ - 0.35, cy_ - rr_ * 0.9, cx_ + sx_ * rr_ + 0.35, cy_ + rr_ * 0.9, z0 - 0.55, z0,
+                             "#A9A59C")
+                mesh.cur = PLAIN
+            h_, n_r = (z1 - z0) * 0.86, 5
+            for k in range(n_r):
+                za, zb = z0 + h_ * k / n_r, z0 + h_ * (k + 1) / n_r
+                mesh.cylinder(cx_, cy_, za, zb - 0.1, rr_, "#2C3136", seg=22)
+                mesh.cylinder(cx_, cy_, zb - 0.1, zb, rr_ * 0.965, "#22262A", seg=22)
+            mesh.cone(cx_, cy_, z0 + h_, z1, rr_, rr_ * 0.42, "#2F343A", seg=22)
+            mesh.cylinder(cx_, cy_, z1, z1 + 0.22, rr_ * 0.3, "#1B1E21", seg=14, cap=True)
+            continue
+        if r == "spiral":
+            _spiral(mesh, s)
+            continue
+        if r == "arcade":
+            _arcade(mesh, s, col)
             continue
         if r == "mumty_rail":      # steel railing: top rail and posts
             mesh.box(x0, y0, x1, y1, z1 - 0.15, z1, "#2B2F36", spec=0.35)
@@ -468,24 +764,15 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
         if r == "terrace_floor" and (x1 - x0) > 6 and (y1 - y0) > 4:
             for (px_, py_) in ((x0 + 1.0, y0 + 1.0), (x1 - 1.0, y0 + 1.0)):
                 mesh.cylinder(px_, py_, z1, z1 + 1.2, 0.55, "#A4573A", seg=10)
-                mesh.sphere(px_, py_, z1 + 1.9, 0.8, "#4F8A3A", rz=0.9, seg=8, rings=5)
+                mesh.crown(px_, py_, z1 + 1.95, 0.85, "#5B7F43", rz=0.95, n=60, leaf=0.26, seed=int(px_ * 7 + py_))
+                mesh.cur = PAVING
         if r == "terrace_floor":   # tiles: base plus a joint grid every 2 ft
             tile = s.get("color") or ("#C08A62" if "spanish" in str(style or layout.get("style") or "").lower()
                                       else "#C9C2B6")
             mesh.box(x0, y0, x1, y1, z0, z1, "#A79A88", top=tile)
-            j = "#8E8273"
-            gx = x0 + 2.0
-            while gx < x1 - 0.1:
-                mesh.quad((gx - 0.03, y0, z1 + 0.01), (gx + 0.03, y0, z1 + 0.01), (gx + 0.03, y1, z1 + 0.01),
-                          (gx - 0.03, y1, z1 + 0.01), j)
-                gx += 2.0
-            gy = y0 + 2.0
-            while gy < y1 - 0.1:
-                mesh.quad((x0, gy - 0.03, z1 + 0.01), (x1, gy - 0.03, z1 + 0.01), (x1, gy + 0.03, z1 + 0.01),
-                          (x0, gy + 0.03, z1 + 0.01), j)
-                gy += 2.0
             continue
         if r in _GLASS_ROLES:
+            mesh.cur = PLAIN if r == "rail" else GLASS
             mesh.box(x0, y0, x1, y1, z0, z1, "#A9D6EE" if r == "rail" else col, alpha=0.38 if r == "rail" else 0.85,
                      spec=0.6)
             if r == "rail":                              # handrail on top of the glass
@@ -495,16 +782,26 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
                                           for o_ in m["solids"]):
             # tiled style: hip roof on every roof block (stair mumty, servant quarter ...), as the elevation tiles them
             mesh.box(x0, y0, x1, y1, z0, z0 + 0.35, "#E9E1D2")
-            mesh.hip(x0 - 0.6, y0 - 0.6, x1 + 0.6, y1 + 0.6, z0 + 0.35, min(4.0, (min(x1 - x0, y1 - y0) + 1.2) * 0.45),
+            mesh.cur = TILE
+            mesh.hip(x0 - 0.6, y0 - 0.6, x1 + 0.6, y1 + 0.6, z0 + 0.35, min(2.8, (min(x1 - x0, y1 - y0) + 1.2) * 0.30),
                      tile_c)
             continue
-        mesh.box(x0, y0, x1, y1, z0, z1, col, top=top, spec=0.35 if r in _METAL_ROLES else 0.05)
+        if s.get("open") and not _ARCH["on"]:
+            _wall_with_holes(mesh, dict(s, x0=x0, x1=x1), col, top)
+        elif s.get("open"):
+            # arched openings stay on the wall face; doors and small vents are cut in
+            cut = [o for o in s["open"] if o.get("kind") not in ("window", "main")]
+            _wall_with_holes(mesh, dict(s, x0=x0, x1=x1, open=cut), col, top)
+        else:
+            mesh.box(x0, y0, x1, y1, z0, z1, col, top=top, spec=0.35 if r in _METAL_ROLES else 0.05,
+                     bottom=r in ("slab", "cover"))
         if s.get("open"):
             _openings(mesh, s, frame_c)
             # wall lanterns beside the main door and street-side doors
             for o in s["open"]:
                 if o.get("kind") in ("main", "door") and o["face"] == "front":
                     for lx in (o["a0"] - 0.9, o["a1"] + 0.6):
+                        mesh.cur = PLAIN
                         mesh.box(lx, y0 - 0.45, lx + 0.3, y0 - 0.05, o["z0"] + 5.6, o["z0"] + 6.4, lamp_c,
                                  top="#2B2F36")
         if r == "pier":
@@ -513,22 +810,27 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             mesh.box((x0 + x1) / 2 - 0.25, (y0 + y1) / 2 - 0.25, (x0 + x1) / 2 + 0.25, (y0 + y1) / 2 + 0.25,
                      z1 + 0.35, z1 + 1.2, lamp_c, top="#2B2F36")
         if r == "boundary_wall" and y0 < 1.0:
-            # planting bed behind the front wall: low shrubs and flowers
+            # planting bed behind the front wall: low shrubs, some in flower
             px_ = x0 + 1.0
             while px_ < x1 - 1.0:
-                mesh.sphere(px_, y1 + 1.0, 0.9, 0.85, "#4F7F33", rz=0.7, seg=8, rings=5)
+                mesh.crown(px_, y1 + 1.0, 0.9, 0.95, "#56763B", rz=0.75, n=50, leaf=0.26, seed=int(px_ * 11))
                 if int(px_) % 3 == 0:
-                    mesh.sphere(px_ + 0.4, y1 + 0.8, 1.5, 0.3, "#D9486E", seg=6, rings=4)
+                    mesh.crown(px_ + 0.3, y1 + 0.9, 1.35, 0.5, "#B4587A", rz=0.35, n=18, leaf=0.14, seed=int(px_ * 13))
                 px_ += 2.2
 
     for t in trees:
         if _poly is not None and 0.0 <= t["y"] <= L and not _poly.buffer(-0.5).contains(_Pt(t["x"], t["y"])):
             continue          # a garden tree that would stand outside the plot
         x, y, rr, th = t["x"], t["y"], t["r"], t.get("trunk_h", 6.5)
-        mesh.cylinder(x, y, 0, th + rr * 0.6, 0.32, "#6B4F3A")
-        mesh.sphere(x, y, th + rr * 0.85, rr, "#4E7F3E", rz=rr * 0.85)
-        mesh.sphere(x - rr * 0.45, y + rr * 0.2, th + rr * 1.35, rr * 0.7, "#5B8F48")
-        mesh.sphere(x + rr * 0.5, y - rr * 0.15, th + rr * 1.25, rr * 0.65, "#62984F")
+        mesh.cur = WOOD
+        mesh.cylinder(x, y, 0, th + rr * 0.4, 0.26, "#6E5644")
+        for k in range(4):                     # a few limbs into the crown
+            a_ = k * math.pi / 2 + 0.6
+            tx, ty = x + math.cos(a_) * rr * 0.5, y + math.sin(a_) * rr * 0.5
+            mesh.quad((x - 0.12, y, th - 0.8), (x + 0.12, y, th - 0.8), (tx + 0.05, ty, th + rr * 0.6),
+                      (tx - 0.05, ty, th + rr * 0.6), "#6E5644")
+        mesh.crown(x, y, th + rr * 0.95, rr * 1.12, "#5F7F42", rz=rr * 0.98, n=int(500 + 160 * rr), leaf=0.09 * rr + 0.10,
+                   seed=int(x * 3 + y * 5) + 11)
     return mesh, m
 
 
@@ -575,9 +877,10 @@ def _basis(az_deg: float, el_deg: float):
     return v, f, r, u
 
 
-def _prepare(layout, front, style):
+def _prepare(layout, front, style, elevation=False, sun=None):
     """Mesh arrays + the sun's shadow map: built once, shared by every camera."""
-    mesh, m = build_scene_mesh(layout, front, style)
+    SUN_ = SUN if sun is None else np.asarray(sun, dtype=np.float64) / np.linalg.norm(sun)
+    mesh, m = build_scene_mesh(layout, front, style, elevation)
     T = np.array(mesh.tris)
     col = np.array(mesh.col, dtype=np.float32)
     alpha = np.array(mesh.alpha, dtype=np.float32)
@@ -585,7 +888,7 @@ def _prepare(layout, front, style):
     nl = np.linalg.norm(nrm, axis=1)
     nrm[nl > 1e-9] /= nl[nl > 1e-9][:, None]
     W_, L_ = m["W"], m["L"]
-    lf = -SUN
+    lf = -SUN_
     lr = np.cross(lf, np.array([0.0, 0.0, 1.0]))
     lr /= np.linalg.norm(lr)
     lu = np.cross(lr, lf)
@@ -602,8 +905,9 @@ def _prepare(layout, front, style):
     _raster((LX - lminx) / lsc, (lmaxy - LY) / lsc, LD, S, S, sbuf, sid, caster, False)
     solid = [s_ for s_ in m["solids"] if s_["role"] not in ("lawn", "paving", "water")]
     bbox = (min(s_["y1"] for s_ in solid) if solid else L_, max(s_["y1"] for s_ in solid) if solid else L_)
-    return {"mesh": mesh, "m": m, "T": T, "col": col, "alpha": alpha, "nrm": nrm,
-            "shadow": (lf, lr, lu, lminx, lmaxy, lsc, sbuf, S), "house_back": bbox[1]}
+    return {"mesh": mesh, "m": m, "T": T, "col": col, "alpha": alpha, "nrm": nrm, "sun": SUN_,
+            "shadow": (lf, lr, lu, lminx, lmaxy, lsc, sbuf, S), "house_back": bbox[1],
+            "face_y": min([s_["y0"] for s_ in m["solids"] if s_["role"] == "wall"] or [0.0])}
 
 
 def render_views(layout: Dict[str, Any], paths: Dict[str, str], front: Optional[Dict[str, Any]] = None,
@@ -618,9 +922,155 @@ def render_views(layout: Dict[str, Any], paths: Dict[str, str], front: Optional[
     return out
 
 
+def _hash(i, j):
+    v = np.sin(i * 12.9898 + j * 78.233) * 43758.5453
+    return v - np.floor(v)
+
+
+def _vnoise(x, y):
+    """Smooth value noise in 0..1."""
+    xi, yi = np.floor(x), np.floor(y)
+    fx, fy = x - xi, y - yi
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = _hash(xi, yi), _hash(xi + 1, yi)
+    c, d = _hash(xi, yi + 1), _hash(xi + 1, yi + 1)
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def _materials(mats, P, N_, base):
+    """Albedo of every pixel from its material and its position in feet (so patterns are to scale), and its gloss."""
+    out = np.array(base, dtype=np.float32)
+    gloss = np.zeros(len(mats), dtype=np.float32)
+    flat = np.abs(N_[:, 2]) > 0.7
+    along_x = np.abs(N_[:, 1]) >= np.abs(N_[:, 0])
+    u = np.where(flat | along_x, P[:, 0], P[:, 1])
+    v = np.where(flat, P[:, 1], P[:, 2])
+
+    def pick(m_, wall_only=False):
+        k = mats == m_
+        if wall_only:
+            k &= ~flat
+        return np.nonzero(k)[0]
+
+    k = pick(PLASTER)
+    if len(k):
+        out[k] *= (0.965 + 0.05 * _vnoise(u[k] * 0.35, v[k] * 0.22) + 0.02 * _vnoise(u[k] * 6, v[k] * 6))[:, None]
+    k = pick(BRICK, True)
+    if len(k):
+        row = np.floor(v[k] / 0.25)
+        uu = u[k] / 0.75 + 0.5 * (row % 2)
+        c_ = np.floor(uu)
+        fu, fv = (uu - c_) * 0.75, v[k] - row * 0.25
+        joint = (fu < 0.035) | (fv < 0.035)
+        tone = 0.82 + 0.34 * _hash(c_, row)
+        brick = out[k] * tone[:, None] * (0.95 + 0.1 * _vnoise(u[k] * 9, v[k] * 9))[:, None]
+        brick[:, 0] *= 0.97 + 0.08 * _hash(row, c_)
+        out[k] = np.where(joint[:, None], np.array([0.70, 0.66, 0.60]), brick)
+    k = pick(STONE, True)
+    if len(k):
+        row = np.floor(v[k] / 0.9)
+        ln = 1.9
+        uu = u[k] / ln + _hash(row, row * 0 + 3.0)
+        c_ = np.floor(uu)
+        joint = ((uu - c_) * ln < 0.05) | (v[k] - row * 0.9 < 0.05)
+        tone = 0.86 + 0.24 * _hash(c_, row) + 0.08 * _vnoise(u[k] * 4, v[k] * 4)
+        out[k] *= np.where(joint, 0.62, tone)[:, None]
+    k = pick(WOOD)
+    if len(k):
+        pl = np.floor(v[k] / 0.45)
+        grain = _vnoise(u[k] * 1.3 + pl * 9.1, v[k] * 22)
+        out[k] *= (np.where(v[k] / 0.45 - pl < 0.06, 0.6, 1.0) * (0.84 + 0.24 * grain) * (0.93 + 0.14 * _hash(pl, pl)))[:, None]
+        gloss[k] = 0.10
+    k = pick(TILE)
+    if len(k):
+        course = P[k, 2] / 0.42
+        c_ = np.floor(course)
+        uu = np.where(along_x[k], P[k, 0], P[k, 1]) / 0.72
+        col_ = np.floor(uu)
+        barrel = np.sin((uu - col_) * math.pi)
+        tone = (0.60 + 0.46 * barrel) * np.where(course - c_ < 0.14, 0.62, 1.0) * (0.86 + 0.28 * _hash(col_, c_))
+        out[k] *= tone[:, None]
+    k = pick(PAVING)
+    if len(k):
+        iu, iv = np.floor(u[k] / 2.0), np.floor(v[k] / 2.0)
+        joint = (u[k] - iu * 2 < 0.05) | (v[k] - iv * 2 < 0.05)
+        out[k] *= (np.where(joint, 0.80, 0.94 + 0.09 * _hash(iu, iv)) * (0.97 + 0.05 * _vnoise(u[k] * 2, v[k] * 2)))[:, None]
+        gloss[k] = 0.05
+    k = pick(GRASS)
+    if len(k):
+        n1, n2 = _vnoise(u[k] * 0.12, v[k] * 0.12), _vnoise(u[k] * 0.9, v[k] * 0.9)
+        n3 = _vnoise(u[k] * 7.0, v[k] * 7.0)
+        out[k] *= (0.70 + 0.22 * n1 + 0.16 * n2 + 0.22 * n3)[:, None]
+        out[k, 0] *= 0.92 + 0.22 * n1
+    k = pick(ASPHALT)
+    if len(k):
+        out[k] *= (0.86 + 0.10 * _vnoise(u[k] * 0.3, v[k] * 0.5) + 0.14 * _vnoise(u[k] * 9, v[k] * 9))[:, None]
+    k = pick(SCREED)
+    if len(k):
+        out[k] *= (0.93 + 0.10 * _vnoise(u[k] * 0.5, v[k] * 0.5))[:, None]
+    k = pick(LEAF)
+    if len(k):
+        out[k] *= (0.85 + 0.3 * _vnoise(P[k, 0] * 3 + P[k, 2], P[k, 1] * 3 + P[k, 2] * 2))[:, None]
+    gloss[mats == METAL] = 0.35
+    gloss[mats == WATER] = 0.8
+    return out, gloss
+
+
+def _contact_shade(yy, xx, P, N_, H, W, px_per_ft):
+    """Screen-space ambient occlusion on a half-size grid: 12 samples in each of two radii (about 1 and 3.5 ft)."""
+    h, w = (H + 1) // 2, (W + 1) // 2
+    pos = np.full((h, w, 3), np.nan, dtype=np.float32)
+    nor = np.zeros((h, w, 3), dtype=np.float32)
+    pos[yy // 2, xx // 2] = P
+    nor[yy // 2, xx // 2] = N_
+    acc = np.zeros((h, w), dtype=np.float32)
+    n_s = 0
+    for rad, cnt, ph in ((1.0, 8, 0.2), (3.5, 10, 0.5)):
+        rp = max(1.0, rad * px_per_ft / 2.0)
+        for k in range(cnt):
+            a = 2 * math.pi * (k + ph) / cnt
+            m_ = rp * (0.55 + 0.45 * ((k * 5) % cnt) / cnt)
+            dx, dy = int(round(math.cos(a) * m_)), int(round(math.sin(a) * m_))
+            y0, y1, x0, x1 = max(0, -dy), min(h, h - dy), max(0, -dx), min(w, w - dx)
+            d = pos[y0 + dy:y1 + dy, x0 + dx:x1 + dx] - pos[y0:y1, x0:x1]
+            ln = np.sqrt((d * d).sum(-1)) + 1e-4
+            c = (d * nor[y0:y1, x0:x1]).sum(-1) / ln
+            o = np.clip(c - 0.08, 0, 1) * np.clip(1.0 - ln / (rad * 2.6), 0, 1)
+            acc[y0:y1, x0:x1] += np.nan_to_num(o)
+            n_s += 1
+    ao = np.clip(1.0 - 2.6 * acc / n_s, 0.35, 1.0)
+    for _ in range(2):                                   # 3 x 3 blur
+        ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, -1, 0)) / 3.0
+        ao = (ao + np.roll(ao, 1, 1) + np.roll(ao, -1, 1)) / 3.0
+    return ao[yy // 2, xx // 2]
+
+
+def _sky(H, W, haze):
+    """Clear afternoon sky with thin cloud, in linear colour, ending in the haze at the horizon."""
+    h, w = H // 4 + 1, W // 4 + 1
+    y = np.linspace(0, 1, h)[:, None]
+    x = np.linspace(0, W / H, w)[None, :]
+    t = np.clip(1 - y / 0.62, 0, 1) ** 0.8
+    top, low = np.array([0.13, 0.29, 0.58]), np.asarray(haze)
+    img = low * (1 - t[..., None]) + top * t[..., None]
+    n = np.zeros((h, w))
+    amp, fr = 0.5, 2.2
+    for _ in range(5):
+        n += amp * _vnoise(np.broadcast_to(x * fr, (h, w)) + 3.1, np.broadcast_to(y * fr * 3.2, (h, w)) + 1.7)
+        amp *= 0.5
+        fr *= 2.1
+    cl = np.clip((n - 0.52) * 3.2, 0, 1)[..., None] * 0.55
+    img = img * (1 - cl) + np.array([0.86, 0.89, 0.93]) * cl
+    return np.repeat(np.repeat(img, 4, 0), 4, 1)[:H, :W].astype(np.float32)
+
+
 def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Optional[Dict[str, Any]] = None,
-                title: str = "", size: Tuple[int, int] = (1600, 1100), ss: int = 2,
-                style: Optional[str] = None, _prep: Optional[Dict[str, Any]] = None) -> str:
+                title: str = "", size: Tuple[int, int] = (1600, 1100), ss: float = 1.6,
+                style: Optional[str] = None, _prep: Optional[Dict[str, Any]] = None,
+                elev: Optional[Tuple[float, float, float, float]] = None, elev_face: str = "front",
+                az: float = 33.0, el: float = 11.5, fill: float = 0.84):
+    """A perspective from the street corner; with elev=(x0, x1, z0, z1) a true front elevation of that window of the
+    facade plane (camera 8,000 ft away, so nothing converges), returned as a picture instead of a file."""
     prep = _prep or _prepare(layout, front, style)
     mesh, m = prep["mesh"], prep["m"]
     T = prep["T"]                           # (N,3,3)
@@ -632,10 +1082,15 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
     Ht = max(m["total_height"], 12.0)
     back = min(L_, prep["house_back"] + 2.0)
     target = np.array([W_ / 2.0, back * 0.45, Ht * 0.40])
-    v, f, r, u = _basis(32.0 * side, 16.0)
+    v, f, r, u = _basis(az * side, el)
     dist = max(W_, Ht * 1.6, 40.0) * 2.6
+    if elev is not None:
+        v, f, r, u = _basis({"front": 0.0, "right": 90.0, "left": -90.0}[elev_face], 0.0)
+        dist = 8000.0
+        mid, zm = (elev[0] + elev[1]) / 2.0, (elev[2] + elev[3]) / 2.0
+        target = np.array({"front": (mid, prep["face_y"], zm), "right": (W_, mid, zm), "left": (0.0, L_ - mid, zm)}[elev_face])
     C = target + v * dist
-    Wpx, Hpx = size[0] * ss, size[1] * ss
+    Wpx, Hpx = int(size[0] * ss), int(size[1] * ss)
 
     # camera projection, fitted to the house + plot front
     rel = T - C
@@ -646,15 +1101,18 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
                       [0, back, Ht], [W_, back, Ht]], dtype=np.float64) - C
     pz = np.maximum(probe @ f, 0.5)
     ppx, ppy = (probe @ r) / pz, -(probe @ u) / pz
-    span = max((ppx.max() - ppx.min()) / (Wpx * 0.84), (ppy.max() - ppy.min()) / (Hpx * 0.84))
+    span = max((ppx.max() - ppx.min()) / (Wpx * fill), (ppy.max() - ppy.min()) / (Hpx * fill))
     cxp, cyp = (ppx.max() + ppx.min()) / 2, (ppy.max() + ppy.min()) / 2
+    if elev is not None:
+        span, cxp, cyp = (elev[1] - elev[0]) / dist / Wpx, 0.0, -0.02 * Hpx * (elev[1] - elev[0]) / dist / Wpx
     sx = (px - cxp) / span + Wpx / 2
     sy = (py - cyp) / span + Hpx * 0.48
     invz = 1.0 / zv
 
     # every face is double sided: the depth buffer decides what is seen (no culling, so winding cannot hide walls)
-    opaque = np.where(alpha >= 0.99)[0]
-    glass = np.where(alpha < 0.99)[0]
+    vis = (rel @ f).min(axis=1) > 4.0           # nothing behind (or right at) the camera
+    opaque = np.where((alpha >= 0.99) & vis)[0]
+    glass = np.where((alpha < 0.99) & vis)[0]
     zbuf = np.zeros((Hpx, Wpx), dtype=np.float32)
     ids = np.full((Hpx, Wpx), -1, dtype=np.int32)
     order = opaque[np.argsort(-invz[opaque].mean(axis=1))]       # near first: fewer overwrites
@@ -674,50 +1132,84 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
     denom = np.einsum("ij,ij->i", nn, dirs)
     denom = np.where(np.abs(denom) < 1e-9, 1e-9, denom)
     tt = np.einsum("ij,ij->i", nn, p0 - C[None, :]) / denom
-    P = C[None, :] + dirs * tt[:, None]
+    P = (C[None, :] + dirs * tt[:, None]).astype(np.float32)
+    nn = nn.astype(np.float32)
+    del dirs, denom, tt, p0                          # a full-size view has millions of pixels: free as we go
+    F3 = lambda *v_: np.array(v_, dtype=np.float32)  # noqa: E731
+    sun3, cam3 = prep["sun"].astype(np.float32), C.astype(np.float32)
 
-    # lighting: sun (with shadows) + sky + ground bounce, a little specular on glass / metal
-    ndl = np.einsum("ij,j->i", nn, SUN)
-    flip = np.einsum("ij,ij->i", nn, C[None, :] - P) < 0
-    ndl = np.where(flip, -ndl, ndl)
-    nface = np.where(flip, -1.0, 1.0)[:, None] * nn          # normal towards the viewer = the lit side
-    Ps = P + nface * (0.12 + 1.5 * lsc) + SUN[None, :] * 0.08   # normal-offset lookup: no shadow acne
-    sxp = ((Ps @ lr) - lminx) / lsc
-    syp = (lmaxy - (Ps @ lu)) / lsc
-    ix = np.clip(sxp.astype(np.int32), 0, S - 1)
-    iy = np.clip(syp.astype(np.int32), 0, S - 1)
-    dl = Ps @ lf
-    lit = np.ones(len(P), dtype=np.float32)
-    for dx_, dy_ in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):            # soft-ish shadow edge (5-tap PCF)
-        jx = np.clip(ix + dx_, 0, S - 1)
-        jy = np.clip(iy + dy_, 0, S - 1)
-        lit -= 0.2 * (dl > sbuf[jy, jx] + 0.05)
-    lit = np.clip(lit, 0.0, 1.0)
-    diffuse = np.clip(ndl, 0, 1) * lit
-    sky = 0.42 + 0.18 * np.clip(nn[:, 2] * np.where(flip, -1, 1), -1, 1)
-    base = col[tid]
-    shade = base * (sky[:, None] + 0.78 * diffuse[:, None])
-    vdir = C[None, :] - P
-    vdir /= np.linalg.norm(vdir, axis=1)[:, None]
-    hvec = vdir + SUN[None, :]
+    # lighting: sun (with shadows) + sky + ground bounce, in linear colour; a filmic curve at the end
+    mats = np.array(mesh.mat, dtype=np.int16)[tid]
+    if mesh.nrm:                                    # leaves shade as part of a round crown
+        nn = nn.copy()
+        nrm_s = nrm.astype(np.float32)
+        for k_, v_ in mesh.nrm.items():
+            nrm_s[k_] = v_
+        leaf_px = mats == LEAF
+        nn[leaf_px] = nrm_s[tid[leaf_px]]
+    else:
+        leaf_px = np.zeros(len(tid), dtype=bool)
+    ndl = np.einsum("ij,j->i", nn, sun3)
+    vdir = cam3[None, :] - P
+    vlen = np.linalg.norm(vdir, axis=1)
+    vdir /= vlen[:, None]
+    flip = (np.einsum("ij,ij->i", nn, vdir) < 0) & ~leaf_px
+    sgn = np.where(flip, -1.0, 1.0).astype(np.float32)
+    ndl = ndl * sgn
+    N_ = nn * sgn[:, None]                                    # normal towards the viewer = the lit side
+    Ps = P + N_ * (0.12 + 1.5 * lsc) + sun3[None, :] * 0.08    # normal-offset lookup: no shadow acne
+    sxp = ((Ps @ lr.astype(np.float32)) - lminx) / lsc
+    syp = (lmaxy - (Ps @ lu.astype(np.float32))) / lsc
+    dl = Ps @ lf.astype(np.float32)
+    lit = np.zeros(len(P), dtype=np.float32)
+    taps = ((0, 0), (1.3, 0.4), (-0.4, 1.3), (-1.3, -0.4), (0.4, -1.3), (2.1, 1.7), (-1.7, 2.1), (-2.1, -1.7), (1.7, -2.1))
+    for dx_, dy_ in taps:                                      # soft shadow edge
+        jx, jy = (sxp + dx_).astype(np.int32), (syp + dy_).astype(np.int32)
+        ok = (jx >= 0) & (jx < S) & (jy >= 0) & (jy < S)
+        lit += ~(ok & (dl > sbuf[np.clip(jy, 0, S - 1), np.clip(jx, 0, S - 1)] + 0.06))
+    lit /= len(taps)
+    del Ps, sxp, syp, dl, jx, jy, ok, nn
+    diffuse = np.clip(np.where(leaf_px, ndl * 0.75 + 0.25, ndl), 0, 1) * lit
+
+    base, gloss = _materials(mats, P, N_, col[tid])
+    lin = np.clip(base, 0.0, 1.0) ** 2.2
+    up = np.clip(N_[:, 2] * 0.5 + 0.5, 0, 1)[:, None]
+    ambient = F3(0.42, 0.46, 0.53)[None, :] * up + F3(0.31, 0.28, 0.24)[None, :] * (1 - up)
+    ao_z = np.where(np.abs(N_[:, 2]) < 0.5, 0.72 + 0.28 * np.clip(P[:, 2] / 3.0, 0, 1), 1.0).astype(np.float32)
+    shade = lin * (ambient * ao_z[:, None] + F3(1.0, 0.94, 0.84)[None, :] * (2.0 * diffuse)[:, None])
+    del base, lin, up, ambient, ao_z, diffuse
+
+    # window glass: dark room behind, sky and haze reflected in it (stronger at a glancing angle)
+    gl = mats == GLASS
+    if gl.any():
+        ng, vg = N_[gl], vdir[gl]
+        cosv = np.clip(np.einsum("ij,ij->i", ng, vg), 0, 1)
+        refl = 2 * cosv[:, None] * ng - vg
+        t_ = np.clip(refl[:, 2] * 1.6 + 0.25, 0, 1)[:, None]
+        env = F3(0.62, 0.66, 0.66) * (1 - t_) + F3(0.24, 0.40, 0.62) * t_
+        fres = (0.20 + 0.80 * (1 - cosv) ** 4)[:, None]
+        room = F3(0.030, 0.040, 0.048) * (0.7 + 0.8 * lit[gl][:, None])
+        cur = (_vnoise(P[gl][:, 0] * 1.7 + P[gl][:, 1] * 1.7, P[gl][:, 2] * 0.12) > 0.60)[:, None]   # curtains drawn
+        room = np.where(cur, F3(0.20, 0.18, 0.15) * (0.35 + 0.65 * lit[gl][:, None]), room)
+        shade[gl] = room * (1 - fres) + env * fres
+    hvec = vdir + sun3[None, :]
     hvec /= np.linalg.norm(hvec, axis=1)[:, None]
-    nsign = np.where(flip, -1.0, 1.0)[:, None] * nn
-    spec_t = spec[tid] * lit * np.clip(np.einsum("ij,ij->i", nsign, hvec), 0, 1) ** 24
-    shade = shade + spec_t[:, None] * 0.9
-    # plaster / paving grain (2-3%) and darker wall feet (ambient occlusion near the ground)
-    hsh = (np.floor(P[:, 0] * 3.0) * 73856093 + np.floor(P[:, 1] * 3.0) * 19349663 +
-           np.floor(P[:, 2] * 3.0) * 83492791) % 997 / 997.0
-    vert = np.abs(nn[:, 2]) < 0.5
-    shade = shade * np.where(vert, 1.0, 0.975 + 0.05 * hsh)[:, None]      # grain on floors / paving only
-    ao = np.where(vert, 0.80 + 0.20 * np.clip(P[:, 2] / 2.5, 0, 1), 1.0)
-    shade = shade * ao[:, None]
-    shade = shade * np.array([1.03, 1.0, 0.95])[None, :]        # warm afternoon light
+    ndh = np.clip(np.einsum("ij,ij->i", N_, hvec), 0, 1)
+    shade += (np.maximum(gloss, spec[tid] * 0.6) * lit * ndh ** 40)[:, None] * 0.7
+    del hvec, ndh, vdir, gloss
 
-    img = np.zeros((Hpx, Wpx, 3), dtype=np.float32)
-    grad = np.linspace(0.0, 1.0, Hpx, dtype=np.float32)[:, None]
-    img[:] = (np.array([0.58, 0.74, 0.91])[None, None, :] * (1 - grad[..., None]) +
-              np.array([0.92, 0.94, 0.96])[None, None, :] * grad[..., None])
+    # haze: far ground dissolves into the horizon
+    haze = F3(0.66, 0.74, 0.82)
+    fog = 1 - np.exp(-np.clip(vlen - (dist * 1.6 if elev is None else dist + 120.0), 0, None) / 900.0)
+    shade = shade * (1 - fog[:, None]) + haze[None, :] * fog[:, None]
+
+    # contact shading: a pixel is darker where close neighbours on screen stand in front of its surface
+    occ = _contact_shade(yy, xx, P, N_, Hpx, Wpx, 1.0 / (span * dist))
+    shade *= occ[:, None]
+
+    img = _sky(Hpx, Wpx, haze)
     img[yy, xx] = shade
+    del shade, P, N_, occ, fog
 
     # glass over what is behind it (nearest glass layer, depth-tested against the opaque buffer)
     if len(glass):
@@ -727,7 +1219,8 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
         gy, gx = np.nonzero(gid >= 0)
         gt = gid[gy, gx]
         a = alpha[gt][:, None]
-        gcol = col[gt] * 0.85 + 0.12
+        gcol = np.array([0.50, 0.62, 0.68])[None, :] * 0.9
+        a = a * 0.75
         img[gy, gx] = img[gy, gx] * (1 - a) + gcol * a
         ids_edge = ids.copy()
         ids_edge[gy, gx] = gid[gy, gx]
@@ -736,7 +1229,7 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
 
     # outlines: between different faces that fold or sit at different depths
     fid = np.where(ids_edge >= 0, face[np.clip(ids_edge, 0, N - 1)], -1)
-    nz = np.where(ids_edge[..., None] >= 0, nrm[np.clip(ids_edge, 0, N - 1)], 0)
+    nz = np.where(ids_edge[..., None] >= 0, nrm.astype(np.float32)[np.clip(ids_edge, 0, N - 1)], np.float32(0))
     edge = np.zeros((Hpx, Wpx), dtype=bool)
     for dy_, dx_ in ((0, 1), (1, 0)):
         a_f, b_f = fid[:Hpx - dy_, :Wpx - dx_], fid[dy_:, dx_:]
@@ -749,10 +1242,18 @@ def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Opt
         edge[:Hpx - dy_, :Wpx - dx_] |= e
     ground = (fid >= 0) & (np.abs(nz[..., 2]) > 0.99) & (zbuf < 1.0 / (dist * 3.5))
     edge &= ~ground
-    img[edge] = img[edge] * 0.72 + np.array([0.12, 0.13, 0.15]) * 0.28
+    leaf_tri = np.array(mesh.mat, dtype=np.int16) == LEAF
+    edge &= ~((ids_edge >= 0) & leaf_tri[np.clip(ids_edge, 0, N - 1)])
+    img[edge] *= 0.80
 
-    img = np.clip(img, 0, 1)
+    # filmic tone curve (ACES fit), then sRGB
+    img = np.clip(img * 0.76, 0, None)
+    img = np.clip(img * (2.51 * img + 0.03) / (img * (2.43 * img + 0.59) + 0.14), 0, 1) ** (1 / 2.2)
+    grey = img @ np.array([0.30, 0.59, 0.11], dtype=img.dtype)
+    img = np.clip(img * 0.86 + grey[..., None] * 0.14, 0, 1)      # the tone curve pushes colours: a little calmer
     pil = Image.fromarray((img * 255).astype(np.uint8)).resize(size, Image.LANCZOS)
+    if elev is not None:
+        return pil
     if title:
         canvas = Image.new("RGB", (size[0], size[1] + 56), (255, 255, 255))
         canvas.paste(pil, (0, 0))

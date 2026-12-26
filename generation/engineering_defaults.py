@@ -20,7 +20,7 @@ ENGINEERING_DEFAULT_LABEL = "engineering default, unverified"
 # 1. SECTION PROFILE & HEIGHTS (SINGLE SOURCE OF TRUTH)
 # ============================================================================
 # Standard Pakistani residential structural heights (used across 2D, 3D, Elevation, BOQ)
-DEFAULT_PLINTH_HEIGHT_FT: float = 2.0                # [engineering default, unverified] Above finished road crown
+DEFAULT_PLINTH_HEIGHT_FT: float = 0.5                # [engineering default, unverified] One 6" step above the road crown (owner's choice, 26 Dec 2026)
 DEFAULT_SLAB_THICKNESS_FT: float = 0.5               # [engineering default, unverified] 6-inch RCC structural slab
 DEFAULT_FLOOR_CLEAR_HEIGHT_FT: float = 9.5           # [engineering default, unverified] Minimum finished floor to ceiling
 DEFAULT_FLOOR_TO_FLOOR_HEIGHT_FT: float = 10.0       # [engineering default, unverified] 9.5 ft clear + 0.5 ft slab
@@ -162,15 +162,19 @@ def get_building_section_profile(bylaw_context: Optional[Any] = None, authority:
     prov: Dict[str, str] = {}
 
     # 1. Plinth Height
+    # The house stands near road level. Only a stated MINIMUM lifts it; a maximum is a ceiling, never the height to
+    # build (houses used to be drawn 3'-6" to 4'-6" above the road because the maximum was taken as the design value).
+    plinth = DEFAULT_PLINTH_HEIGHT_FT
+    prov["plinth_height_ft"] = ENGINEERING_DEFAULT_LABEL
     if "plinth_min_ft" in rules:
-        plinth, prov["plinth_height_ft"] = _get_r_val_cit(rules["plinth_min_ft"])
-    elif "plinth_max_ft" in rules:
-        plinth, prov["plinth_height_ft"] = _get_r_val_cit(rules["plinth_max_ft"])
-    elif "plinth_max_ft_other" in rules:
-        plinth, prov["plinth_height_ft"] = _get_r_val_cit(rules["plinth_max_ft_other"])
-    else:
-        plinth = DEFAULT_PLINTH_HEIGHT_FT
-        prov["plinth_height_ft"] = ENGINEERING_DEFAULT_LABEL
+        p_min, p_cit = _get_r_val_cit(rules["plinth_min_ft"])
+        if p_min > plinth:
+            plinth, prov["plinth_height_ft"] = p_min, p_cit
+    for k_max in ("plinth_max_ft", "plinth_max_ft_other", "plinth_max_ft_terraced"):
+        if k_max in rules:
+            p_max, p_cit = _get_r_val_cit(rules[k_max])
+            if 0 < p_max < plinth:
+                plinth, prov["plinth_height_ft"] = p_max, p_cit
 
     # 2. Clear Ceiling Height
     if "min_ceiling_height_ft" in rules:

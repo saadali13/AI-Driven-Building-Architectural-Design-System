@@ -12,6 +12,7 @@ import html as _html
 import json
 import os
 import smtplib
+import ssl
 import threading as _threading
 import time
 from email.message import EmailMessage
@@ -88,8 +89,12 @@ def _send_email(to: str, subject: str, text: str, html: Optional[str] = None) ->
         if html:
             msg.add_alternative(html, subtype="html")
         port = int(os.environ.get("ARCHAI_SMTP_PORT", "587"))
-        with smtplib.SMTP(os.environ["ARCHAI_SMTP_HOST"], port, timeout=10) as s:
-            s.starttls()
+        ctx = ssl.create_default_context()
+        # port 465 speaks TLS from the first byte; 587 / 25 start in clear and switch with STARTTLS
+        with (smtplib.SMTP_SSL(os.environ["ARCHAI_SMTP_HOST"], port, timeout=10, context=ctx) if port == 465
+              else smtplib.SMTP(os.environ["ARCHAI_SMTP_HOST"], port, timeout=10)) as s:
+            if port != 465:
+                s.starttls(context=ctx)
             if os.environ.get("ARCHAI_SMTP_USER"):
                 s.login(os.environ["ARCHAI_SMTP_USER"], os.environ.get("ARCHAI_SMTP_PASSWORD", ""))
             s.send_message(msg)
@@ -97,6 +102,56 @@ def _send_email(to: str, subject: str, text: str, html: Optional[str] = None) ->
     except Exception as e:
         print(f"[email] sending failed: {type(e).__name__}")
         return False
+
+
+def _button_email(name: str, lines, button: str, link: str, foot: str) -> str:
+    """A small HTML email with one button (the plain-text part always goes with it)."""
+    p = "".join(f"<p style=\"margin:0 0 14px;\">{_html.escape(x)}</p>" for x in lines)
+    btn = (f"<p style=\"margin:22px 0;\"><a href=\"{_html.escape(link, quote=True)}\" style=\"display:inline-block;"
+           "padding:12px 20px;background:#0E1113;color:#C6F35E;text-decoration:none;border-radius:8px;"
+           f"font-weight:600;\">{_html.escape(button)}</a></p>"
+           "<p style=\"margin:0 0 14px;color:#666;font-size:12px;\">If the button does not work, copy this address into "
+           f"your browser:<br><span style=\"word-break:break-all;\">{_html.escape(link)}</span></p>") if link else ""
+    return ("<!doctype html><html><body style=\"font-family:Arial,sans-serif;color:#111;line-height:1.55;"
+            "max-width:520px;\">"
+            f"<p style=\"margin:0 0 14px;\">Hello {_html.escape(name or 'there')},</p>{p}{btn}"
+            f"<p style=\"margin:0;color:#666;font-size:12px;\">{_html.escape(foot)}</p></body></html>")
+
+
+def _send_in_background(fn) -> _threading.Thread:
+    t = _threading.Thread(target=fn, daemon=True)
+    t.start()
+    return t
+
+
+def _send_reset_email(target: Dict[str, Any], link: str, ip: str) -> bool:
+    mins = A.RESET_TOKEN_SECONDS // 60
+    sent = _send_email(
+        target["email"], "Reset your ArchiCraft password",
+        f"Hello {target['name'] or 'there'},\n\nSomeone asked to reset the password of your ArchiCraft account. "
+        f"Open this link to choose a new password (it works once, for {mins} minutes):\n\n{link}\n\n"
+        "If this was not you, ignore this email; your password stays the same.",
+        html=_button_email(target["name"], [
+            "Someone asked to reset the password of your ArchiCraft account.",
+            f"Use the button to choose a new password. It works once, for {mins} minutes."],
+            "Choose a new password", link, "If this was not you, ignore this email; your password stays the same."))
+    W.audit_event({"id": target["id"], "role": ""}, "auth.password_reset_requested", ip, "user", target["id"],
+                  details={"email_sent": sent})
+    return sent
+
+
+def _send_password_changed(uid: int) -> bool:
+    """Tells the owner that the password was changed (they may not be the one who did it)."""
+    with connect() as con:
+        r = con.execute("SELECT email, name FROM users WHERE id=?", (uid,)).fetchone()
+    if not r:
+        return False
+    lines = ["The password of your ArchiCraft account was just changed, and every device was signed out.",
+             "If this was you, there is nothing to do. If it was not, reset your password again now and check who can "
+             "read your email."]
+    return _send_email(r["email"], "Your ArchiCraft password was changed",
+                       f"Hello {r['name'] or 'there'},\n\n" + "\n\n".join(lines),
+                       html=_button_email(r["name"], lines, "", "", "ArchiCraft account security"))
 
 
 _welcome_lock = _threading.Lock()
@@ -319,6 +374,7 @@ def handle(h, method: str, path: str, payload: Dict[str, Any]) -> None:
     # ---------------------------------------------------------------- forgot / reset password (signed out)
     if path == "/api/auth/password/forgot":
         # Same answer whether or not the account exists, so the form cannot be used to find accounts.
+        dev_link = os.environ.get("ARCHAI_EMAIL_DEV_LINK") == "1"             # local testing only
         generic = {"success": True, "message": "If an account uses this email, a reset link has been sent. "
                    "It works once, for 30 minutes.", "email_configured": _smtp_ready()}
         email = str(payload.get("email", "")).strip().lower()
@@ -332,21 +388,24 @@ def handle(h, method: str, path: str, payload: Dict[str, Any]) -> None:
         if wait:
             return _err(h, f"Too many requests. Please try again in {max(1, wait // 60)} minute(s).", 429,
                         rate_limited=True, retry_after=wait)
+        if not _smtp_ready() and not dev_link:
+            # The server cannot send email at all. Saying "a link has been sent" would leave people waiting for
+            # nothing. The answer is the same for every address, so it tells nobody whether an account exists.
+            print("[email] password reset asked for, but SMTP is not configured (ARCHAI_SMTP_HOST / _FROM)", flush=True)
+            return _err(h, "Password reset emails are not available on this site right now. Please contact "
+                        "support to get back into your account.", 503, email_configured=False)
         sec.hit("reset_ip", ip)
         sec.hit("reset_email", email)
         target = A.user_for_reset(email)
         if target:
             token = A.new_auth_token(target["id"], "reset", A.RESET_TOKEN_SECONDS)
             link = f"{_public_base(h)}/reset-password#token={token}"
-            sent = _send_email(target["email"], "Reset your ArchiCraft password",
-                               f"Hello {target['name'] or ''},\n\nSomeone asked to reset the password of your "
-                               "ArchiCraft account. Open this link to choose a new password (it works once, "
-                               f"for 30 minutes):\n\n{link}\n\nIf this was not you, ignore this email; your "
-                               "password stays the same.")
-            W.audit_event({"id": target["id"], "role": ""}, "auth.password_reset_requested", ip, "user",
-                          target["id"], details={"email_sent": sent})
-            if not sent and os.environ.get("ARCHAI_EMAIL_DEV_LINK") == "1":   # local testing only
-                generic = dict(generic, dev_token=token)
+            if dev_link:
+                if not _send_reset_email(target, link, ip):
+                    generic = dict(generic, dev_token=token)
+            else:
+                # in the background: the answer takes the same time whether or not the account exists
+                _send_in_background(lambda: _send_reset_email(target, link, ip))
         h._send_json(generic)
         return
     if path == "/api/auth/password/reset":
@@ -363,6 +422,8 @@ def handle(h, method: str, path: str, payload: Dict[str, Any]) -> None:
                 sec.hit("sensitive", f"ip{ip}")
             return _err(h, str(e), e.status)
         W.audit_event({"id": uid, "role": ""}, "auth.password_reset", ip, "user", uid)
+        if _smtp_ready():
+            _send_in_background(lambda: _send_password_changed(uid))
         h._send_json({"success": True, "message": "Password changed. Please log in with your new password. "
                       "You were signed out on every device."})
         return

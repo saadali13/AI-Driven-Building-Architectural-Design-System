@@ -89,6 +89,7 @@ class FeasibilityReport:
     room_budget: Dict[int, List[Dict[str, Any]]] = field(default_factory=dict)
     stair_specs: Dict[str, Any] = field(default_factory=dict)
     capacity_summary: Dict[str, Any] = field(default_factory=dict)
+    envelope: Dict[str, float] = field(default_factory=dict)   # x0, x1 across, y0, y1 from the road: where one may build
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -183,6 +184,14 @@ class FeasibilityEngine:
                 front_sb, rear_sb = float(_site.y0), float(plot_l - _site.y_end_max)
         except Exception:
             pass
+        envelope = {"x0": side1_sb, "x1": side1_sb + build_w, "y0": front_sb, "y1": plot_l - rear_sb}
+        try:
+            if not _site.questions and _site.build_w > 0:
+                envelope = {"x0": float(_site.x0), "x1": float(_site.x1), "y0": float(_site.y0),
+                            "y1": float(_site.y_end_max)}
+        except NameError:          # the site could not be worked out: the by-law numbers above stand
+            pass
+        envelope = {k: round(v, 2) for k, v in envelope.items()}
         build_area = max(10.0, build_w * build_l)
         max_cov_sqft = plot_area * (max_cov / 100.0)
 
@@ -689,6 +698,7 @@ class FeasibilityEngine:
             buildable_width_ft=build_w,
             buildable_length_ft=build_l,
             buildable_area_sqft=build_area,
+            envelope=envelope,
             max_ground_coverage_pct=max_cov,
             max_ground_coverage_sqft=max_cov_sqft,
             required_ground_net_sqft=net_gf_sqft,

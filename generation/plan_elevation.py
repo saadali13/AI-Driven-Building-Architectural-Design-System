@@ -28,6 +28,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MplPolygon, Rectangle, Wedge, Circle
 
+from generation.material_colours import brick as _brick, clay as _clay, natural, natural_deep
 from generation.style_recipes import STYLE_RECIPES, StyleRecipe, normalize_style_key
 
 OPEN_CATS = {"outdoor", "lawn", "open", "void", "ots", "pool", "terrace", "balcony", "garden", "passage"}
@@ -265,10 +266,9 @@ def _mix(c1: str, c2: str, t: float) -> str:
 
 
 def _real(c):
-    """Photographic colour: cartoon-bright paint is pulled 22% towards a warm grey (real plaster,
-    stone and tiles are never fully saturated)."""
+    """Real material colour (generation.material_colours), a touch towards a warm grey."""
     if isinstance(c, str) and c.startswith("#") and len(c) == 7:
-        return _mix(c, "#9A9389", 0.22)
+        return _mix(natural(c), "#9A9389", 0.05)
     return c
 
 
@@ -311,12 +311,14 @@ class _Painter:
             self.wall0, self.wall1 = front.wall_base, front.wall_upper
             self.gate = front.accent
             self.door_leaf = front.accent
+        if self._facade_material() == "brick":
+            self.wall0, self.wall1 = _brick(self.wall0), _brick(self.wall1)
         self.front_y = model["front_y"]
 
     # depth tint: farther faces get a little darker so set-backs read
     def tint(self, col: str, y: float) -> str:
         d = max(0.0, y - self.front_y)
-        return _mix(col, "#475569", min(0.28, d / 70.0))
+        return _mix(natural(col), "#7C8790", min(0.34, d / 75.0))
 
     def z(self, y: float, bump: float = 0.0) -> float:
         return 100.0 - y + bump
@@ -579,12 +581,15 @@ class _Painter:
 
     def tiles(self, x0, x1, zb, y, tc, ov=1.0, h=1.6):
         """Sloped clay-tile eave seen in elevation: a band of barrel tiles with a shadow under it."""
+        tc = _clay(tc)
         self.ax.add_patch(MplPolygon([[x0 - ov, zb], [x1 + ov, zb], [x1 + ov - 0.9, zb + h], [x0 - ov + 0.9, zb + h]],
                                      closed=True, facecolor=tc, edgecolor=self.ink, linewidth=self.lw,
                                      zorder=self.z(y, 0.05)))
         xx = x0 - ov + 0.45
         while xx < x1 + ov - 0.45:
-            self.ax.plot([xx, xx + (0.25 if xx > (x0 + x1) / 2 else -0.25)], [zb + 0.05, zb + h - 0.05],
+            lean = 0.25 if xx < (x0 + x1) / 2 else -0.25
+            hh = h * min(1.0, (xx - (x0 - ov)) / 0.9, ((x1 + ov) - xx) / 0.9)     # stop at the hipped ends
+            self.ax.plot([xx, xx + lean * hh / h], [zb + 0.05, zb + hh - 0.05],
                          color=_mix(tc, "#000000", 0.35), linewidth=self.lw * 0.45, zorder=self.z(y, 0.051))
             xx += 0.5
         self.ax.add_patch(Rectangle((x0 - ov + 0.2, zb - 0.6), x1 - x0 + 2 * ov - 0.4, 0.6, facecolor="#000000",
@@ -947,7 +952,9 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
                           variation: Optional[str] = None, balcony: Optional[str] = None,
                           front: Any = None, thumbnail: bool = False, spec: Optional[Dict[str, Any]] = None,
                           brief: Optional[str] = None, tank: Optional[Dict[str, Any]] = None,
-                          title: str = "FRONT ELEVATION", width_label: str = "PLOT WIDTH") -> Dict[str, Any]:
+                          title: str = "FRONT ELEVATION", width_label: str = "PLOT WIDTH", photo: bool = True,
+                          photo_layout: Optional[Dict[str, Any]] = None, photo_spec: Optional[Dict[str, Any]] = None,
+                          face: str = "front") -> Dict[str, Any]:
     """Draws the front elevation of `layout` in style `recipe_key` to `out_path` (PNG).
     variation (v1..v5) / balcony ("open" | "recessed") pick the street front (generation.front_design);
     the house geometry always comes from the plan.
@@ -964,18 +971,24 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
     if fv is None:
         from generation.front_design import get_variation
         fv = get_variation(key, spec["variation"]["id"], spec["variation"]["balcony"])
+    # paint with real material colours (teak, clay, charcoal ...) instead of the recipes' web palette
+    rec, fv, spec_drawn = natural_deep(rec), natural_deep(fv), natural_deep(spec)
     m = build_front_view(layout)
     front_notes: List[str] = []
     H = m["heights"]
     W = m["plot_width"]
     total = m["top_z"] + (3.5 if rec.parapet_roof.type == "chhatri" else 1.0)
 
-    fig_w = max(12.0, (W + 22.0) * 0.30)
-    fig_h = max(9.0, (total + 12.0) * 0.30)
+    # the sheet is sized from what is drawn: x -19 .. W+7 and y -9 .. top, at one scale (inches per foot)
+    unit = max(0.30, min(0.42, 16.0 / (W + 26.0)))
+    if width_label != "PLOT WIDTH":
+        unit = max(0.22, min(unit, 26.0 / (W + 26.0)))
+    fig_w = (W + 26.0) * unit
+    fig_h = (total + 14.5) * unit
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=dpi)
     # text is sized to the sheet, not fixed points: the sheet is shown ~900 px wide on the website, where
     # 11 pt on an 18 in sheet was unreadable
-    FS = max(14.0, min(fig_w * 1.15, 22.0))      # capped: a long side elevation must not get giant labels
+    FS = max(11.0, min(fig_w * 1.05, 20.0))      # capped: a long side elevation must not get giant labels
     paper = "#FBFBF9"
     fig.patch.set_facecolor(paper)
     ax.set_facecolor(paper)
@@ -1129,7 +1142,7 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
         ty = tank["y"]
         if tank.get("stand"):          # steel stand on the roof terrace
             for lx in (tx0 + 0.1, tx1 - 0.25):
-                P.rect(lx, tz0 - 3.0, lx + 0.15, tz0, ty, "#2B2F36", lw=0.4)
+                P.rect(lx, tz0 - (tank.get("leg") or 3.0), lx + 0.15, tz0, ty, "#2B2F36", lw=0.4)
             P.rect(tx0, tz0 - 0.2, tx1, tz0, ty, "#2B2F36", lw=0.4)
         ax.add_patch(Rectangle((tx0, tz0), tx1 - tx0, tz1 - tz0, facecolor="#2F3337", edgecolor=P.ink,
                                linewidth=lw * 0.6, zorder=P.z(ty)))
@@ -1151,11 +1164,11 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
                 P.chhatri(cx, zt, yy)
 
     # facade composition (frame, vertical element, soffit, pergola, feature wall, pilasters, lights) - from the spec
-    _draw_spec_boxes(ax, P, spec, lw)
+    _draw_spec_boxes(ax, P, spec_drawn, lw)
 
     # street front: boundary wall, car gate(s), wicket gate, landscaping - from the spec
     if show_boundary:
-        _draw_spec_front(ax, P, spec, lw)
+        _draw_spec_front(ax, P, spec_drawn, lw)
     front_notes.extend(spec.get("notes", []))
 
     # opening tags (plan ids) - proves the openings are the plan's
@@ -1167,12 +1180,24 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
                     str(o["id"]), ha="center", va="top" if o["kind"] == "window" else "bottom", fontsize=FS * 0.55,
                     color="#475569", zorder=200)
 
-    # datums
+    # datums: collected first, then the labels are spread so two close levels (road / low plinth) never overprint
+    levels_: List[Tuple[float, str]] = []
+
     def datum(z, label):
-        ax.plot([-6.0, W + 1.5], [z, z], color="#94A3B8", linewidth=lw * 0.5, linestyle=(0, (6, 4)), zorder=1)
-        ax.add_patch(MplPolygon([[-2.6, z], [-3.2, z + 0.5], [-3.2, z - 0.5]], closed=True, facecolor=P.ink, zorder=160))
-        ax.text(-3.5, z, f"{label} (+{_ft_in(z)})" if z > 0 else f"{label} (±0'-0\")", ha="right", va="center",
-                fontsize=FS, fontweight="bold", color=P.ink, zorder=160)
+        levels_.append((z, f"{label}  +{_ft_in(z)}" if z > 0 else f"{label}  ±0'-0\""))
+
+    def draw_datums():
+        gap = max(1.5, FS / 72.0 * 1.35 / unit)
+        ys: List[float] = []
+        for z, _l in sorted(levels_):
+            ys.append(z if not ys else max(z, ys[-1] + gap))
+        for (z, lab), ty in zip(sorted(levels_), ys):
+            ax.plot([-3.2, W + 1.5], [z, z], color="#94A3B8", linewidth=lw * 0.5, linestyle=(0, (6, 4)), zorder=1)
+            ax.add_patch(MplPolygon([[-2.5, z], [-3.1, z + 0.45], [-3.1, z - 0.45]], closed=True, facecolor=P.ink,
+                                    zorder=160))
+            ax.plot([-3.1, -3.7, -4.2], [z, ty, ty], color=P.ink, linewidth=lw * 0.6, zorder=160)
+            ax.text(-4.5, ty, lab, ha="right", va="center", fontsize=FS * 0.82, fontweight="bold", color=P.ink,
+                    zorder=160)
 
     ordinal = ["GROUND", "FIRST", "SECOND", "THIRD", "FOURTH"]
     if thumbnail:
@@ -1186,6 +1211,18 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
         plt.close(fig)
         m.update(recipe_key=key, image_path=out_path, front=fv.to_dict(), front_notes=front_notes, front_spec=spec)
         return m
+    if photo and dpi >= 90 and os.environ.get("ARCHAI_ELEVATION_PHOTO", "1") != "0":
+        # the sheet people see: the 3D model itself, seen square-on (generation.elevation_photo). The line drawing
+        # below stays as the fallback and for low-resolution previews.
+        try:
+            from generation.elevation_photo import render as _photo
+            _photo(photo_layout or layout, out_path, photo_spec or spec, title=title, width_label=width_label,
+                   style_name=rec.name, face=face)
+            plt.close(fig)
+            m.update(recipe_key=key, image_path=out_path, front=fv.to_dict(), front_notes=front_notes, front_spec=spec)
+            return m
+        except Exception as e_ph:
+            print(f"[elevation] photo sheet failed, drawing the line version: {e_ph}")
     datum(0.0, "ROAD")
     for i in range(m["storeys"]):
         datum(H["plinth"] + i * H["ftf"], f"{ordinal[i] if i < len(ordinal) else f'LEVEL {i}'} FFL")
@@ -1193,6 +1230,13 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
     datum(zr, "ROOF")
     if roof_faces:
         datum(max(f["z1"] for f in roof_faces), "MUMTY TOP")
+    draw_datums()
+    # a room on the roof stands well behind the street face: name it, or the house reads as one storey more
+    for f in roof_faces:
+        nm = str(f.get("room") or "").upper()
+        if nm and not any(k in nm for k in ("STAIR", "MUMTY")) and f["x1"] - f["x0"] > 5.0:
+            ax.text((f["x0"] + f["x1"]) / 2, f["z1"] + 0.85, f"{nm} ON ROOF - SET BACK {_ft_in(max(0.0, f['y'] - m['front_y']))}",
+                    ha="center", va="bottom", fontsize=FS * 0.55, color="#475569", zorder=200)
 
     dx = W + 3.0
     ax.plot([dx, dx], [0, m["top_z"]], color=P.ink, linewidth=lw * 0.6, zorder=160)
@@ -1214,12 +1258,15 @@ def render_plan_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
         ax.plot([px - 0.4, px + 0.4], [dy - 0.4, dy + 0.4], color=P.ink, linewidth=lw, zorder=160)
     ax.text((d0 + d1) / 2, dy - 0.6, lab, ha="center", va="top", fontsize=FS, fontweight="bold", color=P.ink)
     if not thumbnail:
-        ax.text(W / 2, -6.0, f"{title}  |  {rec.name.upper()}  |  {fv.label.upper()}  |  {m['storeys']} STOREY"
-                f"{'S' if m['storeys'] > 1 else ''}  |  derived from the floor plans", ha="center", va="top",
-                fontsize=FS * 1.15, fontweight="bold", color=P.ink)
+        ax.text(W / 2, -5.2, title, ha="center", va="top", fontsize=FS * 1.15, fontweight="bold", color=P.ink)
+        roof_room = any(not any(k in str(f.get("room") or "").upper() for k in ("STAIR", "MUMTY")) for f in roof_faces)
+        ax.text(W / 2, -5.2 - FS * 1.15 / 72 * 1.5 / unit,
+                f"{rec.name}  ·  {m['storeys']} storey{'s' if m['storeys'] > 1 else ''}"
+                f"{' + roof room' if roof_room else ''}  ·  drawn from the floor plans",
+                ha="center", va="top", fontsize=FS * 0.72, color="#475569")
 
-    ax.set_xlim(-30.0, W + 8.0)
-    ax.set_ylim(-9.0, total + 6.5)
+    ax.set_xlim(-19.0, W + 7.0)
+    ax.set_ylim(-8.0, total + 6.5)
     ax.set_aspect("equal")
     ax.axis("off")
     plt.tight_layout(pad=0.3)
@@ -1259,7 +1306,7 @@ def _tank_from_massing(layout: Dict[str, Any], spec: Optional[Dict[str, Any]], s
     else:
         x0, x1, y = tk["x0"], tk["x1"], tk["y0"]
     return {"x0": x0, "x1": x1, "y": y, "dz0": tk["z0"] - mm["top"], "dz1": tk["z1"] - mm["top"],
-            "stand": bool(tk.get("stand"))}
+            "stand": bool(tk.get("stand")), "leg": tk["z0"] - tk.get("base", tk["z0"])}
 
 
 def rotate_layout_to_side(layout: Dict[str, Any], side: str) -> Dict[str, Any]:
@@ -1338,4 +1385,5 @@ def render_side_elevation(layout: Dict[str, Any], out_path: str, recipe_key: str
                                "gates": [], "pillars": pillars})
     tank = _tank_from_massing(layout, spec, side=side)
     return render_plan_elevation(rot, out_path, recipe_key, dpi=dpi, spec=side_spec, show_tags=False, tank=tank,
-                                 title=f"SIDE ELEVATION ({side.upper()} LINK ROAD)", width_label="PLOT LENGTH")
+                                 title=f"SIDE ELEVATION ({side.upper()} LINK ROAD)", width_label="PLOT LENGTH",
+                                 photo_layout=layout, photo_spec=spec, face=side)

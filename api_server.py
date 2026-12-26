@@ -1534,6 +1534,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         """Every response: security headers + CSP, CORS for allowed origins only, and any cookies set for it."""
+        self._headers_done = True             # see _crashed()
         from store import websec
         for k, v in websec.security_headers(os.environ.get("ARCHAI_HTTPS") == "1") + websec.cors_headers(self):
             self.send_header(k, v)
@@ -1545,6 +1546,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
     def _start_request(self):
         # one handler serves every request of a keep-alive connection: never carry a user or cookie over
         self._extra_headers = []
+        self._headers_done = False
         if hasattr(self, "_cached_user"):
             del self._cached_user
 
@@ -1584,6 +1586,25 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
         self._send_json({"success": False, "error": "The database is not reachable right now. Please try again in a "
                          "minute.", "database_unavailable": True}, status_code=503)
 
+    def _crashed(self, e: BaseException) -> None:
+        """An unexpected error: log it and answer with JSON. Without this the connection was dropped and the visitor
+        got an empty 502 page from the proxy."""
+        if isinstance(e, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            self.close_connection = True          # the visitor closed the page
+            return
+        import traceback
+        print(f"[error] {self.command} {urlparse(self.path).path}: {type(e).__name__}", flush=True)
+        traceback.print_exc()
+        if getattr(self, "_headers_done", False):
+            self.close_connection = True          # part of an answer already went out: nothing valid can follow
+            return
+        from store.db import is_connection_error
+        if is_connection_error(e):
+            self._db_down()
+            return
+        self._send_json({"success": False, "error": "Something went wrong on our side. Please try again."},
+                        status_code=500)
+
     def list_directory(self, path):
         """Never list folders (SimpleHTTPRequestHandler would show every file name)."""
         self.send_error(404)
@@ -1622,6 +1643,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             self._do_GET()
         except DatabaseUnavailable:
             self._db_down()
+        except Exception as e:
+            self._crashed(e)
 
     def do_POST(self):
         from store.db import DatabaseUnavailable
@@ -1634,6 +1657,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             self._do_POST()
         except DatabaseUnavailable:
             self._db_down()
+        except Exception as e:
+            self._crashed(e)
         finally:
             # any write may have changed a session, role or suspension: drop the short sign-in cache
             store_accounts.clear_user_cache()
@@ -2335,7 +2360,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                     "/api/refine", "/api/design/update", "/api/design/style", "/api/style/swap",
                     "/api/projects/save", "/api/projects/delete",
                     # AI calls on the server's keys, the design engine and file exports: signed-in users only
-                    "/api/brief/read", "/api/brief/interview", "/api/layout_options", "/api/gemini/market-rates",
+                    "/api/brief/read", "/api/brief/interview", "/api/interview/turn", "/api/layout_options", "/api/gemini/market-rates",
                     "/api/script/run", "/api/script/converse", "/api/cost-estimation", "/api/cost/estimate",
                     "/api/export/dxf", "/api/export/svg", "/api/export/obj", "/api/export/pdf",
                     "/api/export/png", "/api/export/blend") and not self._require_user():
@@ -2858,6 +2883,25 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 self._send_json({"success": False, "error": f"Interview failed: {str(e_int)}"}, status_code=500)
             return
 
+        elif path == "/api/interview/turn":
+            # the architect's interview: one question at a time, each following from the answers so far
+            try:
+                from generation.architect_interview import turn as _iv_turn
+                _iv_llm = None
+                if os.environ.get("ARCHAI_LLM_OFF") != "1":
+                    from generation.gemini_config import GeminiConfig as _GC
+                    if _GC.get_api_key():
+                        from generation.gemini_cad_engine import call_gemini_json as _iv_llm
+                self._send_json(_iv_turn(str(payload.get("brief") or ""),
+                                         payload.get("turns") if isinstance(payload.get("turns"), list) else [],
+                                         finish=bool(payload.get("finish")), llm=_iv_llm))
+            except Exception:
+                import traceback
+                traceback.print_exc()
+                self._send_json({"success": False, "error": "The interview could not continue. Please try again."},
+                                status_code=500)
+            return
+
         elif path == "/api/layout_options":
             prompt = str(payload.get("prompt", "")).strip()
             if not prompt:
@@ -2865,7 +2909,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 return
             try:
                 from generation.gemini_cad_engine import read_brief
-                from generation.program_solver import layout_options as _layout_options
+                from generation import variety as _variety
                 rb = read_brief(prompt)
                 plot_obj = rb.get("plot") or {}
                 pw = float(payload.get("plot_width") or plot_obj.get("width_ft") or 0.0)
@@ -2876,17 +2920,13 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 fl = int(payload.get("floors") or rb.get("storeys") or 2)
                 auth = str(payload.get("authority") or rb.get("authority") or "LDA")
                 style = str(payload.get("style") or rb.get("style") or "modern")
-                res_opt = _layout_options(prompt, pw, pl, storeys=fl, authority=auth, style=style,
-                                          req=rb.get("requirements"))
-                excl = set(str(c) for c in (payload.get("exclude_concepts") or []))
-                if excl and isinstance(res_opt.get("options"), list):
-                    res_opt["options"] = [
-                        o for o in res_opt["options"]
-                        if str((o.get("concept") or {}).get("id") or o.get("concept") or "") not in excl
-                    ]
-                max_opt = payload.get("max_options")
-                if max_opt is not None and isinstance(res_opt.get("options"), list):
-                    res_opt["options"] = res_opt["options"][:max(1, int(max_opt))]
+                _u_opt = self._user() or {}
+                _mx = payload.get("max_options")
+                res_opt = _variety.options(prompt, pw, pl, storeys=fl, authority=auth, style=style,
+                                           req=rb.get("requirements"), owner=_u_opt.get("id") or "guest",
+                                           want=max(1, min(4, int(_mx))) if _mx is not None else 3,
+                                           exclude_concepts=[str(c) for c in (payload.get("exclude_concepts") or [])],
+                                           exclude_keys=[str(c)[:64] for c in (payload.get("exclude_keys") or [])][:60])
                 self._send_json(res_opt)
             except Exception as e_opt:
                 self._send_json({"success": False, "error": f"Could not compute layout options: {e_opt}"}, status_code=500)
@@ -2917,6 +2957,9 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 return
             job_id = f"job_{uuid.uuid4().hex[:12]}"
             job_user = self._user()
+            # the layout the client picked on the review page is built exactly as it was shown
+            from generation import variety as _variety
+            picked_layout = _variety.take(payload.get("layout_option_id"), (job_user or {}).get("id") or "guest")
             store_jobs.create(job_id, owner_id=(job_user or {}).get("id"),
                               request={k: payload.get(k) for k in ("prompt", "prompt_only", "plot_width",
                                                                    "plot_length", "floors", "style",
@@ -2953,6 +2996,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             progress_callback=_cb,
                             variant_index=variant_index,
                             seed=seed_val,
+                            checked_layout=picked_layout,
+                            variety_owner=(job_user or {}).get("id") or "guest",
                         )
                         remember_pending_choice(res, (job_user or {}).get("id"))
                         res = apply_cache_busting(res, 1)
@@ -2982,6 +3027,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             progress_callback=_cb,
                             variant_index=variant_index,
                             seed=seed_val,
+                            checked_layout=picked_layout,
+                            variety_owner=(job_user or {}).get("id") or "guest",
                         )
                         remember_pending_choice(res, (job_user or {}).get("id"))
                         res = apply_cache_busting(res, 1)
@@ -3021,7 +3068,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 design = synthesize_from_prompt(prompt, api_key=payload.get("api_key") or payload.get("gemini_api_key"),
                                                 reading=payload.get("reading") if isinstance(payload.get("reading"), dict) else None,
                                                 budget_tier=payload.get("budget_tier", "balanced"),
-                                                variant_index=variant_index, seed=seed_val)
+                                                variant_index=variant_index, seed=seed_val,
+                                                variety_owner=(self._user() or {}).get("id") or "guest")
                 remember_pending_choice(design, (self._user() or {}).get("id"))
                 design = apply_cache_busting(design, 1)
                 keep_design_version(design, self._user(), source="generate")
@@ -3336,7 +3384,18 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                     return
                 try:
                     from generation.dxf_export import export_layout_dxf
-                    dxf_path = export_layout_dxf(_layout, os.path.join(_pdir, f"{_pid}_plans.dxf"))
+                    # the front the user sees: the newest front_spec*.json of this design (a picked variation, else
+                    # the one it was generated with), so the DXF elevation matches the elevation on the screen
+                    _spec = None
+                    try:
+                        _specs = [os.path.join(_pdir, n) for n in os.listdir(_pdir)
+                                  if n.startswith("front_spec") and n.endswith(".json")]
+                        if _specs:
+                            with open(max(_specs, key=os.path.getmtime), encoding="utf-8") as _fh:
+                                _spec = json.load(_fh)
+                    except (OSError, ValueError) as e_sp:
+                        print(f"[DXF] front spec not read: {type(e_sp).__name__}")
+                    dxf_path = export_layout_dxf(_layout, os.path.join(_pdir, f"{_pid}_plans.dxf"), front_spec=_spec)
                 except Exception as _e:
                     self._send_json({"success": False, "error": f"DXF export failed: {_e}"}, status_code=500)
                     return

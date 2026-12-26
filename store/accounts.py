@@ -572,7 +572,11 @@ def reset_password_with_token(token: str, new: str) -> int:
         uid = int(r["user_id"])
         if is_suspended(_flags(con, uid)):
             raise AuthError("This account is suspended. Please contact support.", 403)
-        con.execute("UPDATE auth_tokens SET used_at=? WHERE token_hash=?", (now, r["token_hash"]))
+        # one use only, even when two requests arrive together: whoever marks the token first wins
+        cur = con.execute("UPDATE auth_tokens SET used_at=? WHERE token_hash=? AND used_at IS NULL",
+                          (now, r["token_hash"]))
+        if cur.rowcount != 1:
+            raise AuthError("This reset link is not valid or has expired. Ask for a new one.", 400)
         con.execute("DELETE FROM auth_tokens WHERE user_id=? AND purpose='reset' AND used_at IS NULL", (uid,))
         con.execute("UPDATE users SET pw_hash=? WHERE id=?", (_hash_password(new), uid))
         con.execute("DELETE FROM sessions WHERE user_id=?", (uid,))

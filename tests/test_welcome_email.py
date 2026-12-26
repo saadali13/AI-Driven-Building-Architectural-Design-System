@@ -52,7 +52,7 @@ def test_welcome_email_first_and_second_login(monkeypatch, tmp_path):
         def __exit__(self, *args):
             return False
 
-        def starttls(self):
+        def starttls(self, **kwargs):
             pass
 
         def login(self, user, pw):
@@ -139,7 +139,7 @@ def test_welcome_email_ignores_billing_flag(monkeypatch, tmp_path):
         def __exit__(self, *a):
             return False
 
-        def starttls(self):
+        def starttls(self, **kwargs):
             pass
 
         def login(self, u, p):

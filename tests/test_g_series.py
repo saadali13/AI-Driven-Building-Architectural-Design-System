@@ -215,10 +215,12 @@ def test_g5_g6_3d_style_nodes_and_gates(tmp_path):
     sp_img = np.array(Image.open(sp_paths["front_right"]))
     br_img = np.array(Image.open(br_paths["front_right"]))
 
-    # Terracotta hue in Spanish: R high (190-245), G moderate (70-130), B low (10-40)
-    sp_mask = (sp_img[:, :, 0] > 180) & (sp_img[:, :, 1] > 60) & (sp_img[:, :, 1] < 140) & (sp_img[:, :, 2] < 50)
+    # Fired-clay hue (generation.material_colours): red over green over blue, clearly warm
+    r, g, b = (sp_img[:, :, k].astype(int) for k in range(3))
+    sp_mask = (r > g + 25) & (g > b) & (r > b + 55) & (r > 90)
     assert np.sum(sp_mask) > 100, "Terracotta hue must be visible in Spanish 3D axonometric view"
 
-    # Brick red hue in Brick & Timber: R (140-200), G (20-60), B (20-60)
-    br_mask = (br_img[:, :, 0] > 140) & (br_img[:, :, 1] < 60) & (br_img[:, :, 2] < 60)
+    # Brick hue: a softer red, on whole walls
+    r, g, b = (br_img[:, :, k].astype(int) for k in range(3))
+    br_mask = (r > g + 25) & (r > b + 25) & (r > 70)
     assert np.sum(br_mask) > 100, "Brick hue must be visible in Brick & Timber 3D axonometric view"

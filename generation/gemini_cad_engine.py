@@ -2473,6 +2473,7 @@ def synthesize_design(
         from generation.brief_parser import parse_brief as _pb, apply_message_to_requirements as _apply_msg
         _req = None
         _change = kwargs.get("change_message")
+        _v_idx = int(kwargs.get("variant_index") or 0)
         if _change:
             _req = _pb(ctx["brief"], plot_w=ctx["W"], plot_l=ctx["L"], floors=int(ctx.get("floors") or 2))
             _req = _apply_msg(_req, _change, int(_req.get("bedrooms") or bedrooms), int(_req.get("bathrooms") or bathrooms),
@@ -2546,6 +2547,24 @@ def synthesize_design(
                 typo_layout["rag_context"] = _intent.get("context")
             if _prog_obj is not None and isinstance(typo_layout, dict):
                 typo_layout["program_override"] = dict(_po)
+            # the same client asking for the same brief again gets a new house, not the last one redrawn
+            _own = kwargs.get("variety_owner")
+            if _own is not None and not _change and typo_layout.get("success"):
+                try:
+                    from generation import variety as _var
+                    _bk = _var.brief_key(ctx["brief"], ctx["W"], ctx["L"])
+                    _seen = set(_var.used(_own, _bk)["keys"])
+                    typo_layout.setdefault("front_variation", _var.front_for(_own, _bk))
+                    if _seen and _var.layout_key(typo_layout) in _seen:
+                        for _k in range(1, 5):
+                            _alt = _program_solve(**dict(_solve_kw, variant_index=_v_idx + _k), explore_alternatives=False)
+                            if _alt.get("success") and _var.layout_key(_alt) not in _seen:
+                                _alt["front_variation"] = typo_layout["front_variation"]
+                                _alt["variant_index"] = _v_idx
+                                typo_layout = _alt
+                                break
+                except Exception as _e_var:
+                    print(f"[variety] skipped: {_e_var}")
         if typo_layout.get("status") == "NEEDS_USER_CHOICE":
             # the client's site instructions conflict: ask, with options that were designed and checked
             qs = typo_layout.get("questions", [])
@@ -2662,6 +2681,12 @@ def synthesize_design(
             best["notes"] = "AI variation skipped (quota)"
         resp = _design_response(best, [best], ctx, style, mode="generate")
         if isinstance(resp, dict):
+            if kwargs.get("variety_owner") is not None and not kwargs.get("change_message"):
+                try:
+                    from generation import variety as _var2
+                    _var2.remember(kwargs["variety_owner"], _var2.brief_key(ctx["brief"], ctx["W"], ctx["L"]), typo_layout)
+                except Exception as _e_rem:
+                    print(f"[variety] not remembered: {_e_rem}")
             resp["variant"] = typo_layout.get("variant")
             resp["requirements_report"] = typo_layout.get("requirements_report", [])
             resp["site_plan"] = typo_layout.get("site_plan")
@@ -3764,7 +3789,8 @@ def synthesize_from_prompt(prompt: str, api_key: Optional[str] = None, reading: 
                             style_label=reading.get("style") or "as the brief describes",
                             progress_callback=kwargs.get("progress_callback"),
                             variant_index=kwargs.get("variant_index", 0),
-                            seed=kwargs.get("seed"))
+                            seed=kwargs.get("seed"), checked_layout=kwargs.get("checked_layout"),
+                            variety_owner=kwargs.get("variety_owner"))
     res["reading"] = {k: v for k, v in reading.items() if k != "requirements"}
     res["input_mode"] = "prompt_only"
     if isinstance(res.get("requirements"), dict):

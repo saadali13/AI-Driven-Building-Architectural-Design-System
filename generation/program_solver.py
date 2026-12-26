@@ -2165,8 +2165,9 @@ def solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = Non
           site_req: Optional[Dict[str, Any]] = None, verify_options: bool = True,
           accept=None, prefer: Optional[Dict[str, Any]] = None,
           max_build_w: Optional[float] = None, budget_s: Optional[float] = None,
-          _relax_amenities=False) -> Dict[str, Any]:
-    """accept: optional predicate on a checked layout; only valid layouts it accepts are returned
+          _relax_amenities=False, keep_pool: bool = False) -> Dict[str, Any]:
+    """keep_pool: also return the other valid layouts that were checked, finished the same way, under "_pool".
+    accept: optional predicate on a checked layout; only valid layouts it accepts are returned
     (used by the layout editor: 'redesign so that bedroom 1 is at least 180 sq ft')."""
     _concept = (prefer or {}).get("concept") or concept_from_brief(brief)
     _rot = _concept_order_for_brief(brief, site_req)
@@ -2184,7 +2185,7 @@ def solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = Non
                      explore_alternatives=explore_alternatives if _want == "classic" else False,
                      site_req=site_req, verify_options=verify_options, accept=accept,
                      prefer=dict(_sp, concept=_want), max_build_w=max_build_w, budget_s=budget_s,
-                     _relax_amenities=_relax_amenities)
+                     _relax_amenities=_relax_amenities, keep_pool=keep_pool)
         if _r_c.get("success") or _want == "classic":
             return _r_c
         # this plot cannot take that shape: the next classic arrangement instead (still a different design)
@@ -2192,7 +2193,7 @@ def solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = Non
                      max_evals=max_evals, exclude_signatures=exclude_signatures, prog_override=prog_override,
                      explore_alternatives=explore_alternatives, site_req=site_req, verify_options=verify_options,
                      accept=accept, prefer=dict(_sp, concept="classic"), max_build_w=max_build_w,
-                     budget_s=budget_s, _relax_amenities=_relax_amenities)
+                     budget_s=budget_s, _relax_amenities=_relax_amenities, keep_pool=keep_pool)
         if r_cl.get("success"):
             r_cl.setdefault("assumptions", []).append(
                 f"A {CONCEPTS[_want].split(':')[0].split('(')[0].strip().lower()} does not fit this plot, so the "
@@ -2487,57 +2488,71 @@ def solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = Non
         corridor_fallback = True
     best = _diverse_order(best)
     idx = variant_index % len(best)
-    q, sig, lay = best[idx]
-    lay["corridor_fallback"] = corridor_fallback
-    lay["variant_index"] = variant_index
-    if corridor_fallback:
-        lay.setdefault("assumptions", []).append(
-            "A rear corridor layout was used because it is the only valid arrangement for this brief."
-        )
-    lay["program"] = prog.__dict__
-    lay["requirements_report"] = requirement_report(lay, prog) + _site_report(lay, site0, site_req) + \
-        _not_designed_report(brief, req) + placement_report(lay, brief) + size_report(lay, _sizes)
-    _cid = (prefer or {}).get("concept") if (prefer or {}).get("concept") in CONCEPTS else "classic"
-    lay["concept"] = {"id": _cid, "label": CONCEPTS[_cid]}
-    if _cid != "classic":
-        for f_ in lay.get("floors", []):
-            for r_ in f_.get("rooms", []):
-                if int(f_.get("level", 0)) == 0 and r_.get("name") == "SIDE LAWN" and _cid in ("front_court", "twin_court"):
-                    r_["name"] = "COURTYARD LAWN"
-                elif int(f_.get("level", 0)) == 0 and r_.get("name") == "REAR COURT" and _cid in ("rear_court", "twin_court"):
-                    r_["name"] = "REAR COURTYARD LAWN"
-        lay.setdefault("assumptions", []).append(f"Layout concept: {CONCEPTS[_cid]}.")
-    if _amen_notes:
-        lay.setdefault("assumptions", []).extend(n for n in _amen_notes if n not in lay.get("assumptions", []))
-    if "basement" in _amen.wants(brief):
-        _bn = _amen.add_basement(lay, brief)
-        if _bn:
-            lay.setdefault("assumptions", []).append(_bn)
-    lay["requirements_report"] = _amen.report(lay, brief, lay["requirements_report"])
-    lay["site_constraints"] = site_req
-    lay["site_plan"] = {"custom": site0.custom, "notes": (site0.plan or {}).get("notes", []),
-                        "measured": measure_site(lay), "bylaw": site0.bylaw}
-    for _ca in (getattr(site0.ctx, "assumptions", None) or []):
-        if _ca and _ca not in lay.get("assumptions", []):
-            lay.setdefault("assumptions", []).append(_ca)
-    try:
-        from generation.rules_applied import report as _rules_report
-        lay["rules_applied"] = _rules_report(lay)
-    except Exception as e_ra:
-        print(f"[solver] rules report skipped: {e_ra}")
-    _pc = (site_req or {}).get("plot_context") or {}
-    if _pc:
-        lay["site_context"] = {k_: _pc.get(k_) for k_ in ("facing", "compass", "north_angle_deg", "corner",
-                                                         "corner_road", "roads", "shape", "assumptions")}
-        if _pc.get("assumptions"):
-            lay.setdefault("assumptions", []).extend(_pc["assumptions"])
-    if (site_req or {}).get("not_understood"):
-        lay["clarifications"] = [f"I could not read this site instruction: \"{x}\". Could you say it like "
-                                 f"'front setback 15 ft' or 'front lawn 2 marla'?" for x in site_req["not_understood"]]
-    lay["variant"] = {"index": idx, "of": len(best), "signature": sig, "quality": q, "evaluated": evals,
-                      "all_signatures": [b[1] for b in best]}
-    lay["success"] = True
-    return lay
+    sigs = [b[1] for b in best]
+
+    def _finish(idx, q, sig, lay):
+        lay["corridor_fallback"] = corridor_fallback
+        lay["variant_index"] = variant_index
+        if corridor_fallback:
+            lay.setdefault("assumptions", []).append(
+                "A rear corridor layout was used because it is the only valid arrangement for this brief."
+            )
+        lay["program"] = prog.__dict__
+        lay["requirements_report"] = requirement_report(lay, prog) + _site_report(lay, site0, site_req) + \
+            _not_designed_report(brief, req) + placement_report(lay, brief) + size_report(lay, _sizes)
+        _cid = (prefer or {}).get("concept") if (prefer or {}).get("concept") in CONCEPTS else "classic"
+        lay["concept"] = {"id": _cid, "label": CONCEPTS[_cid]}
+        if _cid != "classic":
+            for f_ in lay.get("floors", []):
+                for r_ in f_.get("rooms", []):
+                    if int(f_.get("level", 0)) == 0 and r_.get("name") == "SIDE LAWN" and _cid in ("front_court", "twin_court"):
+                        r_["name"] = "COURTYARD LAWN"
+                    elif int(f_.get("level", 0)) == 0 and r_.get("name") == "REAR COURT" and _cid in ("rear_court", "twin_court"):
+                        r_["name"] = "REAR COURTYARD LAWN"
+            lay.setdefault("assumptions", []).append(f"Layout concept: {CONCEPTS[_cid]}.")
+        if _amen_notes:
+            lay.setdefault("assumptions", []).extend(n for n in _amen_notes if n not in lay.get("assumptions", []))
+        if "basement" in _amen.wants(brief):
+            _bn = _amen.add_basement(lay, brief)
+            if _bn:
+                lay.setdefault("assumptions", []).append(_bn)
+        lay["requirements_report"] = _amen.report(lay, brief, lay["requirements_report"])
+        lay["site_constraints"] = site_req
+        lay["site_plan"] = {"custom": site0.custom, "notes": (site0.plan or {}).get("notes", []),
+                            "measured": measure_site(lay), "bylaw": site0.bylaw}
+        for _ca in (getattr(site0.ctx, "assumptions", None) or []):
+            if _ca and _ca not in lay.get("assumptions", []):
+                lay.setdefault("assumptions", []).append(_ca)
+        try:
+            from generation.rules_applied import report as _rules_report
+            lay["rules_applied"] = _rules_report(lay)
+        except Exception as e_ra:
+            print(f"[solver] rules report skipped: {e_ra}")
+        _pc = (site_req or {}).get("plot_context") or {}
+        if _pc:
+            lay["site_context"] = {k_: _pc.get(k_) for k_ in ("facing", "compass", "north_angle_deg", "corner",
+                                                             "corner_road", "roads", "shape", "assumptions")}
+            if _pc.get("assumptions"):
+                lay.setdefault("assumptions", []).extend(_pc["assumptions"])
+        if (site_req or {}).get("not_understood"):
+            lay["clarifications"] = [f"I could not read this site instruction: \"{x}\". Could you say it like "
+                                     f"'front setback 15 ft' or 'front lawn 2 marla'?" for x in site_req["not_understood"]]
+        lay["variant"] = {"index": idx, "of": len(best), "signature": sig, "quality": q, "evaluated": evals,
+                          "all_signatures": sigs}
+        lay["success"] = True
+        return lay
+
+    out = _finish(idx, *best[idx])
+    if keep_pool:
+        shown, pool_ = {_room_set_key(out): 1}, []
+        for i_, t in enumerate(best):       # every room set, and one mirrored / rearranged version of each
+            k_ = _room_set_key(t[2])
+            if i_ == idx or shown.get(k_, 0) >= 2 or len(pool_) >= 14:
+                continue
+            shown[k_] = shown.get(k_, 0) + 1
+            pool_.append((t[0], _finish(i_, *t)))
+        out["_pool"] = pool_
+    return out
 
 
 # spaces a client may ask for that this solver does not place yet: reported as "not designed", never hidden

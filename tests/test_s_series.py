@@ -16,6 +16,7 @@ import math
 import os
 import re
 from pathlib import Path
+from typing import Tuple
 import pytest
 from PIL import Image
 import numpy as np

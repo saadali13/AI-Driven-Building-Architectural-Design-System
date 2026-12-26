@@ -149,7 +149,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
     feats = brief_features(brief)
     if "recessed_balcony" in feats and not balcony:
         balcony = "recessed"
-    fv: FrontVariation = get_variation(recipe_key, variation, balcony)
+    # no front picked by the client: the one this layout was offered with (generation.variety), else the signature
+    fv: FrontVariation = get_variation(recipe_key, variation or layout.get("front_variation"), balcony)
     gate_type = fv.gate_type
     if recipe_key in _ORNATE_GATE_STYLES and fv.id in ("v1", "v5"):
         gate_type = "ornamental_cast"
@@ -347,9 +348,11 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                 continue
             fs = covered_faces(x, x + width)
             fy = min(f["y"] for f in fs)
-            boxes.append(_box("cladding", x, x + width, fy - 0.35, fy, H["plinth"],
-                              max(f["z1"] for f in fs) + (H["parapet"] if any(f["level"] >= 1 for f in fs) else 0.6),
-                              _MATERIAL_COLOUR[cladding_mat], cladding_mat))
+            ztop = max(f["z1"] for f in fs) + (H["parapet"] if any(f["level"] >= 1 for f in fs) else 0.6)
+            holes = [(o["x0"] - 0.2, o["x1"] + 0.2, o["z0"] - 0.2, o["z1"] + 0.2) for o in openings
+                     if o["x0"] < x + width and o["x1"] > x]          # never across a window or a door
+            for (a, b2, z0_, z1_) in _wall_minus_holes(x, x + width, H["plinth"], ztop, holes):
+                boxes.append(_box("cladding", a, b2, fy - 0.35, fy, z0_, z1_, _MATERIAL_COLOUR[cladding_mat], cladding_mat))
         elif c == "pilasters" and faces:
             n_pil = 0
             for px in (bx0, bx1 - 1.2):      # on the wall that is nearest the street at each end of the house
@@ -359,7 +362,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                 fy = min(f["y"] for f in fs)
                 front_fs = [f for f in fs if abs(f["y"] - fy) < 0.3]
                 boxes.append(_box("pilaster", px, px + 1.2, fy - 0.45, fy, min(f["z0"] for f in front_fs) - 0.0,
-                                  max(f["z1"] for f in front_fs), _mix(colours["coping"], "#FFFFFF", 0.2)))
+                                  max(f["z1"] for f in front_fs),
+                                  "#E9DFCB" if fam == "spanish" else _mix(colours["coping"], "#FFFFFF", 0.2)))
                 n_pil += 1
             if not n_pil:
                 skipped.append("pilasters: no wall at the corners of the front")
@@ -620,7 +624,8 @@ def consistency(layout: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
     chk("wall colours", spec["colours"]["ground"] in walls0 and sc["palette"]["wall_base"] == spec["colours"]["ground"]
         and sc["palette"]["wall_upper"] == spec["colours"]["upper"],
         f"ground {spec['colours']['ground']}, upper {spec['colours']['upper']}, accent {spec['colours']['accent']}")
-    kinds = sorted(b["kind"] for b in spec["boxes"])
+    # roof tiles are laid by the massing and the viewer as one sloped eave round the roof, not box by box
+    kinds = sorted(b["kind"] for b in spec["boxes"] if b["kind"] != "roof_tiles")
     mk = sorted(s["role"] for s in ms["solids"] if s["role"] in set(kinds))
     sk = sorted(b["kind"] for b in (sc.get("front") or {}).get("boxes", []) if b["kind"] in set(kinds))
     chk("facade elements", kinds == mk == sk, f"{len(kinds)} elements ({', '.join(sorted(set(kinds))) or 'none'}) "

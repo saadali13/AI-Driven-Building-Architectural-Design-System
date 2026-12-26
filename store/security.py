@@ -32,7 +32,7 @@ LIMITS = {
 }
 
 # POST endpoints that start a design, call the AI or render/export files
-HEAVY_POST_PREFIXES = ("/api/generate", "/api/regenerate", "/api/brief/read", "/api/brief/interview",
+HEAVY_POST_PREFIXES = ("/api/generate", "/api/regenerate", "/api/brief/read", "/api/brief/interview", "/api/interview/turn", "/api/layout_options",
                        "/api/gemini/", "/api/prompt/improve", "/api/script/", "/api/design/photoreal",
                        "/api/design/front", "/api/design/style", "/api/export/", "/api/elevation", "/api/fronts",
                        "/api/templates/use")

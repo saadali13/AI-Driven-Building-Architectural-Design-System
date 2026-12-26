@@ -84,6 +84,26 @@ def _lines(geom) -> List[List[List[float]]]:
     return out
 
 
+def _is_outside_door(o, rooms) -> bool:
+    by_id = {r.get("id"): r for r in rooms}
+    a, b = by_id.get(o.get("room_id")), by_id.get(o.get("from_id"))
+    if a is None and b is None:
+        return False
+    return (a is not None and _is_enclosed(a)) != (b is not None and _is_enclosed(b))
+
+
+def _door_of_leaf(lf, doors):
+    """The outside door whose opening the leaf is hinged in, or None."""
+    hx, hy = lf["hinge"]
+    for o in doors:
+        band = o.get("band") or (float(o["coord"]) - 0.375, float(o["coord"]) + 0.375)
+        along, across = (hx, hy) if o["orient"] == "h" else (hy, hx)
+        if min(abs(along - float(o["s"])), abs(along - float(o["e"]))) < 0.4 and \
+                min(band) - 0.4 <= across <= max(band) + 0.4:
+            return o
+    return None
+
+
 STAIR_ARRIVAL_FT = 3.0   # strip kept as floor where the upper flight arrives (engineering default, unverified)
 
 
@@ -216,10 +236,25 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                                           "s": float(o["s"]), "e": float(o["e"]),
                                           "t0": float(min(band)), "t1": float(max(band)),
                                           "z0": round(z0, 3), "sill": sill, "head": head, "top": round(wall_h, 3)})
+        outside = [o for o in (f.get("doors") or []) if "orient" in o and _is_outside_door(o, rooms)]
         for d in dm.get("doors", []):
-            for lf in d.get("leaves") or []:
-                scene["leaves"].append({"level": lv, "z0": round(z0, 3), "hinge": lf["hinge"], "tip": lf["tip"],
-                                        "h": 7.0})
+            leaves = d.get("leaves") or []
+            for lf in leaves:
+                o = _door_of_leaf(lf, outside)
+                if o is None:
+                    scene["leaves"].append({"level": lv, "z0": round(z0, 3), "hinge": lf["hinge"], "tip": lf["tip"],
+                                            "h": 7.0})
+                    continue
+                # a door in an outside wall is shown closed, as a house stands (the walkthrough opens it)
+                hx, hy = lf["hinge"]
+                s_, e_ = float(o["s"]), float(o["e"])
+                along = hx if o["orient"] == "h" else hy
+                end = (e_ if abs(along - s_) <= abs(along - e_) else s_) if len(leaves) == 1 else (s_ + e_) / 2.0
+                tip = [end, hy] if o["orient"] == "h" else [hx, end]
+                scene["leaves"].append({"level": lv, "z0": round(z0, 3), "hinge": lf["hinge"],
+                                        "tip": [round(tip[0], 3), round(tip[1], 3)],
+                                        "h": 7.5 if str(o.get("kind", "")).startswith("main") else 7.0,
+                                        "ext": True, "open_tip": lf["tip"]})
         # ---- floors and slabs ----
         built = []
         for r in rooms:
@@ -324,6 +359,22 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                 scene["parapets"].append({"level": storeys, "z0": round(zt, 3), "h": 3.0, "kind": "parapet",
                                           "line": ln})
     # mumty / roof-block parapet tops are their slab edges (already in slabs)
+
+    # ---- roofs over rear terraces, spiral stair to the mumty top, water tank (generation.roof_extras) ----
+    from generation.roof_extras import COVER_CLEAR_FT, spiral_stair, tank_place, terrace_covers
+    zr = z0_of(storeys)
+    tiled = pal.get("roof_type") in ("tiled_canopy", "sloped_tile")
+    scene["covers"] = [{"level": c["level"], "x0": c["x0"], "y0": c["y0"], "x1": c["x1"], "y1": c["y1"],
+                        "z0": round(z0_of(c["level"]), 3), "z": round(z0_of(c["level"]) + COVER_CLEAR_FT, 3), "t": 0.45,
+                        "posts": [list(p) for p in c["posts"]]} for c in terrace_covers(layout)]
+    if any(int(f.get("level", 0)) >= storeys for f in floors):
+        sp = spiral_stair(layout)
+        tk = tank_place(layout, tiled, zr, H["mumty"] - 0.5)
+        if sp is not None and (not tiled or tk is not None):
+            scene["spiral"] = dict(sp, z0=round(zr, 3), z1=round(tk["z0"] if tiled else zr + H["mumty"], 3))
+        if tk is not None:
+            tk.pop("spiral", None)
+            scene["tank"] = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in tk.items()}
 
     # ---- site: lawns, driveway, passages, boundary wall and gate ----
     gf = floors[0] if floors else {"rooms": []}

@@ -1,7 +1,9 @@
 """AutoCAD DXF export of a whole design, built from the same DrawingModel as the PNG/SVG/PDF sheets.
 
-One DXF file holds every floor side by side (ground, first, ..., roof) and the front elevation, in feet ($INSUNITS = 2), with
-AIA-style layers:
+Model space holds, side by side and in feet ($INSUNITS = 2): every floor (ground, first, ..., roof), the front
+elevation, the street elevation with gate and boundary wall, and the door / window schedule. Paper space holds one
+ready-to-plot A2 sheet per drawing (A-101 ..., A-201 ...) with border, title block and a viewport at an architectural
+scale. Dimensions are real DIMENSION objects. AIA-style layers:
 
   A-WALL        wall outlines            A-WALL-PATT   solid wall fill (hatch)
   A-DOOR        door leaves and swings   A-GLAZ        window jambs and glass lines
@@ -11,6 +13,8 @@ AIA-style layers:
   A-SITE        plot boundary, setback lines, gate     A-GRID   structural grid lines and bubbles
   A-ANNO-TEXT   room names and sizes     A-ANNO-DIMS   dimension strings
   A-ANNO-TTLB   floor titles and the title text
+  A-ROOF        parapet lines on the roof plan, terrace edges
+  A-ELEV-*      front elevation (see generation/dxf_elevation.py)
 
 Furniture is written as named blocks (for example FURN_bed_queen_6x7) so an architect can select, move or
 replace every bed at once in AutoCAD. Nothing here changes the design: it only reads layout_geometry.json.
@@ -22,6 +26,8 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from generation.dxf_elevation import ELEV_LAYERS, draw_front_elevation, ft_in
+
 LAYERS: List[Tuple[str, int, int, str]] = [
     # name, ACI colour, lineweight (1/100 mm), linetype
     ("A-WALL", 7, 50, "Continuous"),
@@ -32,17 +38,17 @@ LAYERS: List[Tuple[str, int, int, str]] = [
     ("A-FURN-PLNT", 3, 13, "Continuous"),
     ("A-FURN-CARS", 9, 18, "Continuous"),
     ("A-STRS", 6, 18, "Continuous"),
-    ("A-SITE", 2, 35, "Continuous"),
-    ("A-SITE-SETB", 2, 18, "DASHED"),
+    ("A-SITE", 42, 35, "Continuous"),
+    ("A-SITE-SETB", 30, 18, "DASHED"),
     ("A-GRID", 9, 13, "CENTER"),
     ("A-ANNO-TEXT", 7, 25, "Continuous"),
-    ("A-ANNO-DIMS", 2, 18, "Continuous"),
+    ("A-ANNO-DIMS", 140, 18, "Continuous"),
     ("A-ANNO-TTLB", 7, 35, "Continuous"),
-    ("A-ELEV-WALL", 7, 35, "Continuous"),
-    ("A-ELEV-ROOF", 6, 35, "Continuous"),
-    ("A-ELEV-GLAZ", 4, 25, "Continuous"),
-    ("A-ELEV-DIMS", 2, 18, "Continuous"),
-]
+    ("A-ROOF", 30, 25, "Continuous"),
+    ("A-SCHD", 7, 18, "Continuous"),
+    ("A-SHBD", 7, 50, "Continuous"),
+    ("A-VPRT", 9, 0, "Continuous"),
+] + ELEV_LAYERS
 
 FLOOR_GAP_FT = 30.0
 
@@ -119,6 +125,15 @@ def _setup(doc) -> None:
             doc.styles.add("ARCH", font="arial.ttf")
         except Exception:
             pass
+    doc.layers.get("A-VPRT").dxf.plot = 0      # viewport frames do not print
+    if "ARCH-FT" not in doc.dimstyles:
+        ds = doc.dimstyles.add("ARCH-FT")
+        ds.dxf.dimtxsty = "ARCH"
+        ds.dxf.dimtxt, ds.dxf.dimtsz, ds.dxf.dimexe, ds.dxf.dimexo, ds.dxf.dimgap = 0.45, 0.28, 0.35, 0.35, 0.15
+        ds.dxf.dimtad, ds.dxf.dimtih, ds.dxf.dimtoh, ds.dxf.dimtix, ds.dxf.dimtofl = 1, 0, 0, 1, 1
+        ds.dxf.dimlfac, ds.dxf.dimlunit, ds.dxf.dimzin = 12.0, 4, 3          # drawn in feet, read in feet and inches
+        ds.dxf.dimclrd = ds.dxf.dimclre = ds.dxf.dimclrt = 256
+    doc.header["$DIMSTYLE"] = "ARCH-FT"
     doc.header["$INSUNITS"] = 2        # feet
     doc.header["$MEASUREMENT"] = 0     # imperial
     doc.header["$LTSCALE"] = 2.0
@@ -131,6 +146,48 @@ def _text(msp, txt: str, pos, height: float, layer: str, align: str = "MIDDLE_CE
         return
     t = msp.add_text(str(txt), dxfattribs={"layer": layer, "height": height, "style": "ARCH"})
     t.set_placement(pos, align=getattr(TextEntityAlignment, align))
+
+
+def _dim(msp, p1, p2, base, vertical: bool, layer: str = "A-ANNO-DIMS") -> None:
+    """A real linear dimension that reads in feet and inches."""
+    v = abs(p2[1] - p1[1]) if vertical else abs(p2[0] - p1[0])
+    d = msp.add_linear_dim(base=base, p1=p1, p2=p2, angle=90 if vertical else 0, text=ft_in(v), dimstyle="ARCH-FT",
+                           dxfattribs={"layer": layer})
+    d.render()
+
+
+def _roof_lines(msp, layout: Dict[str, Any], level: int, dx: float) -> None:
+    """Edges the room walls do not show: the parapet round the roof (roof plan) and terrace / balcony edges."""
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+    floors = {int(f.get("level", i)): f for i, f in enumerate(layout.get("floors") or [])}
+    storeys = int(layout.get("storeys") or max(1, len(floors) - 1))
+    open_c = {"outdoor", "ots", "pool", "lawn", "open", "void", "terrace", "balcony", "garden", "passage"}
+
+    def rc(r):
+        return box(float(r["x_ft"]), float(r["y_ft"]), float(r["x_ft"]) + float(r["w_ft"]),
+                   float(r["y_ft"]) + float(r["l_ft"]))
+
+    def double(g, t):
+        for p in getattr(g, "geoms", [g]):
+            if p.is_empty or p.area < 4:
+                continue
+            for q in (p, p.buffer(-t, join_style=2)):
+                for ring in ([q.exterior] if q.geom_type == "Polygon" else []):
+                    msp.add_lwpolyline([(x + dx, y) for x, y in ring.coords[:-1]], close=True,
+                                       dxfattribs={"layer": "A-ROOF"})
+
+    here = floors.get(level) or {}
+    if level >= storeys:
+        below = floors.get(storeys - 1) or {}
+        rooms = [rc(r) for r in below.get("rooms") or [] if str(r.get("category", "")).lower() not in open_c]
+        if rooms:
+            double(unary_union(rooms).buffer(0.02, join_style=2), 0.5)
+    elif level > 0:
+        for r in here.get("rooms") or []:
+            nm = str(r.get("name", "")).upper()
+            if any(k in nm for k in ("TERRACE", "BALCONY")):
+                double(rc(r), 0.3)
 
 
 def _draw_floor(doc, msp, dm: Dict[str, Any], dx: float, floor_title: str) -> None:
@@ -250,82 +307,159 @@ def _draw_floor(doc, msp, dm: Dict[str, Any], dx: float, floor_title: str) -> No
             msp.add_circle(bp, 0.85, dxfattribs={"layer": "A-GRID"})
             _text(msp, gb.get("label", ""), bp, 0.6, "A-GRID")
 
-    # room names and sizes
+    # room names and sizes: turned to run along a narrow room, on a masked background so furniture does not cross them
+    taken: List[Tuple[float, float, float, float]] = []
     for lbl in dm.get("labels") or []:
         pos = lbl.get("pos") or [0, 0]
-        txt = str(lbl.get("name") or "")
-        if lbl.get("dimensions"):
-            txt += "\\P" + str(lbl["dimensions"])
-        if txt:
-            m = msp.add_mtext(txt, dxfattribs={"layer": "A-ANNO-TEXT", "char_height": 0.55, "style": "ARCH"})
-            m.set_location(_xy(pos, dx), attachment_point=5)   # middle centre
+        name, size = str(lbl.get("name") or ""), str(lbl.get("dimensions") or "")
+        if not name:
+            continue
+        bb = lbl.get("room_bbox")
+        rw, rl = (bb[2] - bb[0], bb[3] - bb[1]) if bb else (99.0, 99.0)
+        h = 0.55
+        need = max(len(name), len(size)) * h * 0.72
+        rot = 0
+        if need > rw - 0.6 and rl > rw:
+            rot = 90
+        room = rl if rot else rw
+        if need > room - 0.4:
+            h = max(0.32, h * (room - 0.4) / need)
+        m = msp.add_mtext(f"{name}\\P{size}" if size else name,
+                          dxfattribs={"layer": "A-ANNO-TEXT", "char_height": h, "style": "ARCH", "rotation": rot})
+        m.set_location(_xy(pos, dx), attachment_point=5)   # middle centre
+        m.dxf.bg_fill, m.dxf.box_fill_scale = 3, 1.15       # mask with the drawing background
+        hw_, hh_ = (h * 1.4, need / 2) if rot else (need / 2, h * 1.4)
+        taken.append((pos[0] - hw_, pos[1] - hh_, pos[0] + hw_, pos[1] + hh_))
     for lm in dm.get("level_marks") or []:
         if lm.get("pos"):
-            _text(msp, lm.get("label", ""), _xy(lm["pos"], dx), 0.4, "A-ANNO-TEXT")
+            lx_, ly_ = float(lm["pos"][0]), float(lm["pos"][1])
+            half = len(str(lm.get("label", ""))) * 0.4 * 0.36
+            for _ in range(8):       # step clear of a room name under it
+                if not any(a < lx_ + half and c > lx_ - half and b < ly_ + 0.3 and d_ > ly_ - 0.3 for a, b, c, d_ in taken):
+                    break
+                ly_ -= 0.7
+            _text(msp, lm.get("label", ""), (lx_ + dx, ly_), 0.4, "A-ANNO-TEXT")
 
-    # dimension strings
-    for _side, chains in (dm.get("dimensions") or {}).items():
-        for ch in chains or []:
-            p1, p2 = ch.get("start"), ch.get("end")
-            if not p1 or not p2:
-                continue
-            a, b = _xy(p1, dx), _xy(p2, dx)
-            msp.add_line(a, b, dxfattribs={"layer": "A-ANNO-DIMS"})
-            horiz = abs(b[1] - a[1]) < abs(b[0] - a[0])
-            for p in (a, b):   # tick marks
-                msp.add_line((p[0] - 0.3, p[1] - 0.3), (p[0] + 0.3, p[1] + 0.3), dxfattribs={"layer": "A-ANNO-DIMS"})
-                if horiz:
-                    msp.add_line((p[0], p[1] - 0.5), (p[0], p[1] + 0.5), dxfattribs={"layer": "A-ANNO-DIMS"})
-                else:
-                    msp.add_line((p[0] - 0.5, p[1]), (p[0] + 0.5, p[1]), dxfattribs={"layer": "A-ANNO-DIMS"})
-            from ezdxf.enums import TextEntityAlignment
-            t = msp.add_text(str(ch.get("text") or ""), dxfattribs={"layer": "A-ANNO-DIMS", "height": 0.45,
-                                                                   "style": "ARCH",
-                                                                   "rotation": 0.0 if horiz else 90.0})
-            t.set_placement(((a[0] + b[0]) / 2 + (0 if horiz else -0.35), (a[1] + b[1]) / 2 + (0.35 if horiz else 0)),
-                            align=TextEntityAlignment.BOTTOM_CENTER)
+    # dimensions: grid line to grid line, then overall, on the bottom and the left
+    gx = sorted({round(float(g["coord_ft"]), 3) for g in dm.get("grids") or [] if g.get("axis") == "X"})
+    gy = sorted({round(float(g["coord_ft"]), 3) for g in dm.get("grids") or [] if g.get("axis") == "Y"})
+    for a, b in zip(gx, gx[1:]):
+        if len(gx) > 2 and b - a > 0.4:
+            _dim(msp, (dx + a, 0), (dx + b, 0), (dx + a, -3.4), False)
+    for a, b in zip(gy, gy[1:]):
+        if len(gy) > 2 and b - a > 0.4:
+            _dim(msp, (dx + plot_w, a), (dx + plot_w, b), (dx + plot_w + 2.6, a), True)
+    _dim(msp, (dx, 0), (dx + plot_w, 0), (dx, -5.2), False)
+    _dim(msp, (dx + plot_w, 0), (dx + plot_w, plot_l), (dx + plot_w + 4.4, 0), True)
 
-    _text(msp, floor_title, (dx + plot_w / 2.0, -7.5), 1.4, "A-ANNO-TTLB")
+    _text(msp, floor_title, (dx + plot_w / 2.0, -7.6), 1.4, "A-ANNO-TTLB")
     tb = dm.get("title_block") or {}
     sub = "  |  ".join(str(x) for x in (tb.get("plot_size"), tb.get("authority"), "Units: feet") if x)
-    _text(msp, sub, (dx + plot_w / 2.0, -9.6), 0.7, "A-ANNO-TTLB")
+    _text(msp, sub, (dx + plot_w / 2.0, -9.4), 0.7, "A-ANNO-TTLB")
 
 
-def _draw_front_elevation(msp, layout: Dict[str, Any], ex: float) -> bool:
-    """Front elevation from the same massing model as the PNG elevation and the 3D views: every storey,
-    parapets and mumty, and the street-side doors and windows at their plan positions. y in the DXF = height."""
-    try:
-        from generation import massing_render as _mr
-        m = _mr.build_massing(layout)
-        sol = sorted(_mr._merge_front([q for q in m["solids"] if q["z1"] > 0.4]), key=lambda q: (-q["y0"], q["z0"]))
-    except Exception as e:
-        print(f"[DXF] front elevation skipped: {e}")
-        return False
-    pw = float(layout.get("plot_width_ft") or 35.0)
-    msp.add_line((ex - 5.0, 0), (ex + pw + 5.0, 0), dxfattribs={"layer": "A-ELEV-WALL", "lineweight": 50})
-    for q in sol:
-        lay = "A-ELEV-ROOF" if q.get("role") in ("parapet", "mumty", "cap") else "A-ELEV-WALL"
-        msp.add_lwpolyline([(ex + q["x0"], q["z0"]), (ex + q["x1"], q["z0"]), (ex + q["x1"], q["z1"]),
-                            (ex + q["x0"], q["z1"])], close=True, dxfattribs={"layer": lay})
-        for o in q.get("open") or []:
-            if o.get("face") != "front":
-                continue
-            a0, a1, z0, z1 = ex + o["a0"], ex + o["a1"], o["z0"], o["z1"]
-            msp.add_lwpolyline([(a0, z0), (a1, z0), (a1, z1), (a0, z1)], close=True, dxfattribs={"layer": "A-ELEV-GLAZ"})
-            msp.add_line(((a0 + a1) / 2, z0), ((a0 + a1) / 2, z1), dxfattribs={"layer": "A-ELEV-GLAZ"})
-    levels = [(0.0, "ROAD LEVEL")] + [(z, "PLINTH / GROUND FFL" if i == 0 else f"LEVEL {i} FFL")
-                                      for i, z in enumerate(m.get("base") or [])]
-    if m.get("top") is not None:
-        levels += [(m["top"], "ROOF SLAB"), (m["top"] + getattr(_mr, "PARAPET_H", 3.0), "PARAPET TOP")]
-    for z, name in levels:
-        msp.add_line((ex + pw + 0.5, z), (ex + pw + 1.3, z), dxfattribs={"layer": "A-ELEV-DIMS"})
-        _text(msp, f"{name} (+{z:.1f} ft)", (ex + pw + 1.6, z), 0.45, "A-ELEV-DIMS", align="MIDDLE_LEFT")
-    _text(msp, "FRONT ELEVATION", (ex + pw / 2.0, -7.5), 1.4, "A-ANNO-TTLB")
-    return True
+def _schedule(msp, rows: List[Tuple[str, ...]], x: float) -> Tuple[float, float, float, float]:
+    """Door and window schedule as a ruled table. Returns its extents."""
+    head = ("TAG", "FLOOR", "ROOM", "TYPE", "WIDTH", "HEIGHT", "SILL")
+    wid = (4.0, 8.0, 14.0, 12.0, 6.0, 6.0, 6.0)
+    rh, top = 1.3, 40.0
+    total = sum(wid)
+    _text(msp, "DOOR AND WINDOW SCHEDULE", (x + total / 2, top + 1.6), 1.0, "A-ANNO-TTLB")
+    n = len(rows) + 1
+    for r in range(n + 1):
+        msp.add_line((x, top - r * rh), (x + total, top - r * rh), dxfattribs={"layer": "A-SCHD"})
+    cx = x
+    for w in (0.0,) + wid:
+        cx += w
+        msp.add_line((cx, top), (cx, top - n * rh), dxfattribs={"layer": "A-SCHD"})
+    for r, row in enumerate((head,) + tuple(rows)):
+        cx = x
+        for v, w in zip(row, wid):
+            _text(msp, v, (cx + 0.3, top - (r + 0.5) * rh), 0.5 if r == 0 else 0.45, "A-SCHD", "MIDDLE_LEFT")
+            cx += w
+    _text(msp, "Widths are from the floor plans. Heights and sills are the design defaults used in the elevation; confirm "
+               "before ordering.", (x, top - n * rh - 1.0), 0.42, "A-SCHD", "MIDDLE_LEFT")
+    return (x - 2.0, top - n * rh - 2.5, x + total + 2.0, top + 3.5)
 
 
-def export_layout_dxf(layout: Dict[str, Any], out_path: str) -> str:
-    """Write every floor of a design (layout_geometry.json) into one layered DXF. Returns out_path."""
+# paper: ISO A2 landscape, millimetres. Scales are the usual architectural ones (name, 1:n)
+_SCALES = (('3/8" = 1\'-0"', 32), ('1/4" = 1\'-0"', 48), ('3/16" = 1\'-0"', 64), ('1/8" = 1\'-0"', 96),
+           ('3/32" = 1\'-0"', 128), ('1/16" = 1\'-0"', 192), ('1/32" = 1\'-0"', 384))
+_PW, _PH, _MARGIN, _STRIP = 594.0, 420.0, 10.0, 92.0
+
+
+def _sheet(doc, name: str, no: str, title: str, ext, layout: Dict[str, Any], north: bool, first: bool) -> None:
+    """One plot-ready sheet: border, title strip on the right, viewport on the drawing at the largest scale that fits."""
+    lay_name = f"{no} {title}"[:60]
+    if first and "Layout1" in doc.layouts:
+        doc.layouts.rename("Layout1", lay_name)
+        psp = doc.layout(lay_name)
+    else:
+        psp = doc.layouts.new(lay_name)
+    psp.page_setup(size=(_PW, _PH), margins=(0, 0, 0, 0), units="mm")
+    aw, ah = _PW - 2 * _MARGIN - _STRIP - 8, _PH - 2 * _MARGIN - 8
+    w_ft, h_ft = ext[2] - ext[0], ext[3] - ext[1]
+    label, n = next(((lb, k) for lb, k in _SCALES if w_ft * 304.8 / k <= aw and h_ft * 304.8 / k <= ah), _SCALES[-1])
+    vx, vy = _MARGIN + 4 + aw / 2, _PH / 2
+    vw, vh = w_ft * 304.8 / n, h_ft * 304.8 / n      # the frame is cut to this drawing: its neighbours stay out
+    vp = psp.add_viewport(center=(vx, vy), size=(vw, vh), view_center_point=((ext[0] + ext[2]) / 2, (ext[1] + ext[3]) / 2),
+                          view_height=h_ft)
+    vp.dxf.layer = "A-VPRT"
+    bd = {"layer": "A-SHBD"}
+
+    def rect(x0, y0, x1, y1, lw=50):
+        psp.add_lwpolyline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], close=True, dxfattribs=dict(bd, lineweight=lw))
+
+    rect(_MARGIN, _MARGIN, _PW - _MARGIN, _PH - _MARGIN, 70)
+    x0, x1 = _PW - _MARGIN - _STRIP, _PW - _MARGIN
+    psp.add_line((x0, _MARGIN), (x0, _PH - _MARGIN), dxfattribs=dict(bd, lineweight=50))
+
+    def row(y, cap, val, h=3.6):
+        psp.add_line((x0, y), (x1, y), dxfattribs=dict(bd, lineweight=18))
+        _text(psp, cap, (x0 + 4, y - 5), 2.0, "A-ANNO-TTLB", "MIDDLE_LEFT")
+        vals = val if isinstance(val, (list, tuple)) else [val]
+        for i, v in enumerate(vals):
+            _text(psp, v, (x0 + 4, y - 9.7 - h / 2 - i * (h + 2.4)), h, "A-ANNO-TTLB", "MIDDLE_LEFT")
+
+    def wrap(t, k):
+        out, cur = [], ""
+        for w in str(t).split():
+            if len(cur) + len(w) + 1 > k and cur:
+                out.append(cur)
+                cur = w
+            else:
+                cur = f"{cur} {w}".strip()
+        return out + [cur] if cur else out
+
+    import datetime
+    pw, pl = float(layout.get("plot_width_ft") or 0), float(layout.get("plot_length_ft") or 0)
+    top = _PH - _MARGIN
+    _text(psp, "ArchiCraft AI Studio", (x0 + 4, top - 10), 5.0, "A-ANNO-TTLB", "MIDDLE_LEFT")
+    _text(psp, "Architectural design drawings", (x0 + 4, top - 17), 2.5, "A-ANNO-TTLB", "MIDDLE_LEFT")
+    row(top - 24, "PROJECT", wrap(layout.get("project_title") or "House design", 30)[:3])
+    row(top - 56, "PLOT", f"{ft_in(pw)} x {ft_in(pl)}")
+    row(top - 76, "AUTHORITY", str(layout.get("authority") or "-").replace("_", " ")[:34])
+    row(top - 96, "NOTES", ["Do not scale: use written dimensions.", "Check all sizes on site.",
+                            "Issued for architect's check: to be", "completed and stamped by a PCATP",
+                            "architect and a PEC engineer before", "submission or construction."], 2.3)
+    row(150, "DRAWN BY", "ArchiCraft AI (automatic)", 3.0)
+    row(132, "CHECKED BY (ARCHITECT)", "")
+    row(112, "DATE", datetime.date.today().strftime("%d %b %Y"), 3.2)
+    row(94, "SCALE (A2)", label, 3.4)
+    row(76, "DRAWING", wrap(title, 24)[:2], 4.2)
+    row(46, "SHEET", no, 11.0)
+    if north:
+        cx, cy = x1 - 16, 176
+        psp.add_circle((cx, cy), 9, dxfattribs=dict(bd, lineweight=25))
+        psp.add_lwpolyline([(cx, cy + 9), (cx - 3, cy - 6), (cx, cy - 3), (cx + 3, cy - 6)], close=True, dxfattribs=bd)
+        _text(psp, "N", (cx, cy + 13), 4, "A-ANNO-TTLB")
+
+
+def export_layout_dxf(layout: Dict[str, Any], out_path: str, front_spec: Optional[Dict[str, Any]] = None) -> str:
+    """Write every floor of a design (layout_geometry.json) into one layered DXF. Returns out_path.
+    front_spec: the street front chosen for this design (generation.front_compose); composed from the style if None."""
+    if front_spec and front_spec.get("recipe_key"):
+        layout = dict(layout, front_spec=front_spec)
     import ezdxf
     from generation.drawing_model import DrawingModelGenerator
 
@@ -336,15 +470,74 @@ def export_layout_dxf(layout: Dict[str, Any], out_path: str) -> str:
     if not floors:
         raise ValueError("This design has no floors to export.")
     plot_w = float(layout.get("plot_width_ft") or 35.0)
+    plot_l = float(layout.get("plot_length_ft") or 65.0)
     dx = 0.0
+    sheets: List[Tuple[str, Any, bool]] = []
+    tags: Dict[str, str] = {}
+    rows: List[Tuple[str, ...]] = []
     for fi, fl in enumerate(floors):
         dm = DrawingModelGenerator.compile_floor_model(layout, floor_idx=int(fl.get("level", fi)), is_furnishing=True)
         title = str(fl.get("label") or (dm.get("title_block") or {}).get("drawing_title") or f"LEVEL {fi}").upper()
         if "PLAN" not in title:
             title += " PLAN"
+        lv = int(fl.get("level", fi))
+        _roof_lines(msp, layout, lv, dx)
         _draw_floor(doc, msp, dm, dx, title)
+        sheets.append((title, (dx - 6.2, -10.3, dx + plot_w + 6.2, plot_l + 5.9), True))
+        short = {0: "Ground", 1: "First", 2: "Second", 3: "Third"}.get(lv, f"Level {lv}")
+        if lv >= int(layout.get("storeys") or 99):
+            short = "Roof"
+        names = {str(r.get("id")): str(r.get("name", "")).title() for r in fl.get("rooms") or []}
+        for src, key in ((fl.get("windows") or [], "windows"), (fl.get("doors") or [], "doors")):
+            for o in src:
+                try:
+                    s_, e_, c_ = float(o["s"]), float(o["e"]), float(o["coord"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                mid = ((s_ + e_) / 2, c_) if o.get("orient") == "h" else (c_, (s_ + e_) / 2)
+                for t in dm.get(key) or []:
+                    seg = (t.get("glazing_lines") or [None, None])[len(t.get("glazing_lines") or [0, 0]) // 2] \
+                        if key == "windows" else t.get("opening")
+                    if not seg or len(seg) != 2 or \
+                            math.hypot((seg[0][0] + seg[1][0]) / 2 - mid[0], (seg[0][1] + seg[1][1]) / 2 - mid[1]) > 0.6:
+                        continue
+                    tag = str(t.get("tag") or "")
+                    tags[str(o.get("id"))] = tag
+                    vent = o.get("kind") == "ventilator"
+                    if key == "windows":
+                        rows.append((tag, short, names.get(str(o.get("room_id")), "")[:20],
+                                     "Ventilator" if vent else "Window", ft_in(e_ - s_), "1'-6\"" if vent else "4'-0\"",
+                                     "6'-0\"" if vent else "3'-0\""))
+                    else:
+                        kind = "Main door" if str(o.get("kind", "")).startswith("main") else \
+                            ("Opening" if o.get("kind") == "arch" else "Door")
+                        rows.append((tag, short, names.get(str(o.get("room_id")), "")[:20], kind, ft_in(e_ - s_),
+                                     "7'-6\"", "-"))
+                    break
         dx += plot_w + FLOOR_GAP_FT
-    _draw_front_elevation(msp, layout, dx)
+    for street in (False, True):
+        try:
+            el = draw_front_elevation(doc, msp, layout, dx + 6.0, street, tags,
+                                      text=lambda *a: _text(msp, *a), dim=lambda *a: _dim(msp, *a))
+            sheets.append((el["title"], el["extents"], False))
+            dx = el["extents"][2] + 14.0
+        except Exception as e:
+            print(f"[DXF] {'street' if street else 'front'} elevation skipped: {type(e).__name__}: {e}")
+    if rows:
+        order = {"Ground": 0, "First": 1, "Second": 2, "Third": 3, "Roof": 9}
+        rows.sort(key=lambda r: (order.get(r[1], 5), r[0][:1], int(re.sub(r"\D", "", r[0]) or 0)))
+        sheets.append(("DOOR AND WINDOW SCHEDULE", _schedule(msp, rows, dx), False))
+    plans = elevs = 0
+    for i, (title, ext, is_plan) in enumerate(sheets):
+        if is_plan:
+            plans += 1
+            no = f"A-{100 + plans}"
+        elif "ELEVATION" in title:
+            elevs += 1
+            no = f"A-{200 + elevs}"
+        else:
+            no = "A-601"
+        _sheet(doc, title, no, title, ext, layout, is_plan, i == 0)
     project = str(layout.get("project_title") or "ArchiCraft AI design")
     _text(msp, project, (0.0, -13.0), 1.0, "A-ANNO-TTLB", align="LEFT")
     _text(msp, "Generated by ArchiCraft AI. Check with a licensed architect before construction.", (0.0, -14.8),

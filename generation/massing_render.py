@@ -104,6 +104,8 @@ def front_solids(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
         for cx in (rb["x0"], rb["x1"] - 0.9):
             out.append(_solid("wall", cx, rb["y"], cx + 0.9, rb["y_back"], rb["z0"], rb["z1"], color=col["upper"]))
     for bx in spec.get("boxes", []):
+        if bx["kind"] == "roof_tiles":      # the massing lays the tiles as a sloped eave round the whole roof
+            continue
         out.append(_solid(bx["kind"], bx["x0"], bx["y0"], bx["x1"], bx["y1"], bx["z0"], bx["z1"], color=bx["color"],
                           material=bx.get("material")))
     return out
@@ -176,29 +178,6 @@ def _recipe(front: Optional[Dict[str, Any]], style: Optional[str]):
         return None
 
 
-def tank_rect(mx0: float, my0: float, mx1: float, my1: float, W: float, top: float, mumty_h: float,
-              beside: bool) -> Optional[Dict[str, Any]]:
-    """Where the overhead water tank stands - ONE rule for the elevation, the 3D views and the walkthrough.
-    On a flat mumty roof it sits on the mumty; under a tiled (hip) mumty roof it stands on a steel stand on the
-    roof terrace beside the mumty, on the side with more open roof."""
-    tr = min(2.2, (mx1 - mx0) / 3.0, (my1 - my0) / 3.0)
-    if tr < 1.2:
-        return None
-    y0, y1 = my1 - 0.8 - 2 * tr, my1 - 0.8
-    if not beside:
-        return {"x0": mx1 - 0.8 - 2 * tr, "y0": y0, "x1": mx1 - 0.8, "y1": y1,
-                "z0": top + mumty_h + 0.5, "z1": top + mumty_h + 4.5, "stand": False}
-    left_room, right_room = mx0, W - mx1
-    if left_room >= right_room and mx0 - 1.0 - 2 * tr >= 0.3:
-        x0, x1 = mx0 - 1.0 - 2 * tr, mx0 - 1.0
-    elif W - (mx1 + 1.0 + 2 * tr) >= 0.3:
-        x0, x1 = mx1 + 1.0, mx1 + 1.0 + 2 * tr
-    else:
-        return {"x0": mx1 - 0.8 - 2 * tr, "y0": y0, "x1": mx1 - 0.8, "y1": y1,
-                "z0": top + mumty_h + 0.5, "z1": top + mumty_h + 4.5, "stand": False}
-    return {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "z0": top + 3.0, "z1": top + 7.0, "stand": True}
-
-
 def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                   front: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """The building as axis-aligned solids (feet; x across the plot, y from the street to the back, z up)."""
@@ -267,6 +246,10 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                     for cx in (x0, x1 - cw):
                         solids.append(_solid("column", cx, y0, cx + cw, y0 + cw, 0.3, z1 - 0.6, round=round_cols))
                     solids.append(_solid("slab", x0, y0, x1, y1, z1 - 0.6, z1))
+                    if rec is not None and rec.style == "spanish":      # one wide stucco arch between the columns
+                        rise_ = max(1.2, min(2.4, (x1 - x0) * 0.16))
+                        solids.append(_solid("arcade", x0, y0, x1, y0 + 0.95, z1 - 0.6 - rise_ - 0.7, z1 - 0.6,
+                                             rise=rise_, jamb=1.15))
                     if canopy_tiles:   # clay-tile canopy over the porch front (elevation: tiles at slab + 0.25)
                         solids.append(_solid("tile_eave", x0 - 0.8, y0 - 1.0, x1 + 0.8, y0 + 0.8, z1 + 0.25,
                                              z1 + 1.3, color=tile_col, down="front"))
@@ -286,12 +269,17 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 bldg_max_x = max(enc_r, default=W)
                 x0 = max(bldg_min_x, x0)
                 x1 = min(bldg_max_x, x1)
+                if x1 - x0 < 1.0 or y1 - y0 < 1.0:       # a side passage clipped to nothing
+                    continue
 
                 below = [sbox(*_rect(o)) for o in storeys[i - 1].get("rooms", [])
                          if _enclosed(o) or o.get("category") == "porch"]
                 me = sbox(x0, y0, x1, y1)
                 if not below or unary_union(below).intersection(me).area < 0.5 * me.area:
-                    if min(x1 - x0, y1 - y0) > 8.0:
+                    # "OPEN" above a setback, lawn or side passage is air, not a balcony: drawing a slab and a
+                    # railing there showed building over the mandatory setback that is not in the plan
+                    if min(x1 - x0, y1 - y0) > 8.0 or \
+                            any(k_ in nm for k_ in ("OPEN", "SETBACK", "PASSAGE", "VOID", "LAWN", "GARDEN")):
                         continue
                     # a shallow balcony may project on its own slab
                     solids.append(_solid("slab", x0, y0, x1, y1, z0 - 0.4, z0))
@@ -359,6 +347,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
     parapet_h = sec_prof.parapet_height_ft
     mumty_h = sec_prof.mumty_height_ft
 
+    from generation.roof_extras import COVER_CLEAR_FT, mumty_door, spiral_stair, tank_place, terrace_covers
     mumty_rects: List[Tuple[float, float, float, float]] = []
     if storeys:
         # Mumty is drawn strictly at its real width and position (only over the stair core)
@@ -416,26 +405,17 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
 
         for (x0, y0, x1, y1) in mumty_rects:
             mt = _solid("mumty", x0, y0, x1, y1, top, top + mumty_h)
-            cxm = (x0 + x1) / 2.0
-            dw = min(3.0, (x1 - x0) - 1.0)
-            if dw >= 2.2:   # the stair door opens onto the roof terrace, on the street side of the mumty
-                mt["open"].append({"kind": "door", "face": "front", "a0": cxm - dw / 2, "a1": cxm + dw / 2,
+            md = mumty_door(layout)
+            if md is not None:      # the stair door opens where there is roof to step onto, never into the air
+                mt["open"].append({"kind": "door", "face": md["face"], "a0": md["a0"], "a1": md["a1"],
                                    "z0": top, "z1": top + 7.0})
-            if (y1 - y0) >= 6.0:
-                cym = (y0 + y1) / 2.0
-                side = "left" if x0 > W - x1 else "right"     # the side that faces the open roof
-                mt["open"].append({"kind": "window", "face": side, "a0": cym - 1.25, "a1": cym + 1.25,
-                                   "z0": top + 4.5, "z1": top + 7.0})
+            side = "left" if x0 > W - x1 else "right"         # daylight from the street and from the open side
+            for wf, lo_, hi_ in (("front", x0, x1), (side, y0, y1)):
+                if (md is None or md["face"] != wf) and hi_ - lo_ >= 4.5:
+                    cm_ = (lo_ + hi_) / 2.0
+                    mt["open"].append({"kind": "window", "face": wf, "a0": cm_ - 1.25, "a1": cm_ + 1.25,
+                                       "z0": top + 3.5, "z1": top + 7.0})
             solids.append(mt)
-            # overhead water tank on the mumty roof (every Pakistani house has one)
-            tk = tank_rect(x0, y0, x1, y1, W, top, mumty_h, beside=tiled_roof)
-            if tk is not None and not any(tk["x0"] < bx1 and tk["x1"] > bx0 and tk["y0"] < by1 and tk["y1"] > by0
-                                          for (bx0, by0, bx1, by1) in block_rects):
-                solids.append(_solid("tank", tk["x0"], tk["y0"], tk["x1"], tk["y1"], tk["z0"], tk["z1"],
-                                     stand=tk["stand"]))
-            elif tk is not None:          # the beside spot is built on: keep it on the mumty
-                tk = tank_rect(x0, y0, x1, y1, W, top, mumty_h, beside=False)
-                solids.append(_solid("tank", tk["x0"], tk["y0"], tk["x1"], tk["y1"], tk["z0"], tk["z1"], stand=False))
             # safety railing round the mumty roof edge facing the street (flat mumty roofs only)
             if not tiled_roof:
                 solids.append(_solid("mumty_rail", x0, y0 - 0.4, x1, y0 - 0.25, top + mumty_h + 0.5,
@@ -443,6 +423,22 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             cap_x0 = max(0.0, x0 - (0.0 if x0 <= 0.5 else 0.4))
             cap_x1 = min(W, x1 + (0.0 if x1 >= W - 0.5 else 0.4))
             solids.append(_solid("cap", cap_x0, max(0.0, y0 - 0.4), cap_x1, min(L, y1 + 0.4), top + mumty_h, top + mumty_h + 0.5))
+
+        # tank, spiral stair and terrace roofs: one rule for every drawing (generation.roof_extras)
+        if mumty_rects:
+            tk = tank_place(layout, tiled_roof, top, mumty_h)
+            if tk is not None:
+                solids.append(_solid("tank", tk["x0"], tk["y0"], tk["x1"], tk["y1"], tk["z0"], tk["z1"],
+                                     stand=tk["stand"], base=tk["base"]))
+            sp = spiral_stair(layout)
+            if sp is not None and (not tiled_roof or tk is not None):
+                solids.append(_solid("spiral", sp["x"] - sp["r"], sp["y"] - sp["r"], sp["x"] + sp["r"], sp["y"] + sp["r"],
+                                     top + 0.1, tk["z0"] if tiled_roof else top + mumty_h + 0.5, side=sp["side"]))
+        for cv in terrace_covers(layout):
+            zc = base[cv["level"]] + COVER_CLEAR_FT
+            solids.append(_solid("cover", cv["x0"], cv["y0"], cv["x1"], cv["y1"], zc, zc + 0.45))
+            for px, py in cv["posts"]:
+                solids.append(_solid("cover_post", px - 0.25, py - 0.25, px + 0.25, py + 0.25, base[cv["level"]], zc))
 
         # parapet along the edge of the top roof
         tops = [sbox(*_rect(r)) for r in storeys[-1].get("rooms", []) if _enclosed(r)]
@@ -465,6 +461,10 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                             inside_up = poly.contains(sbox(mx - 0.1, my + 0.05, mx + 0.1, my + 0.2))
                             ya, yb = (my, my + t) if inside_up else (my - t, my)
                             solids.append(_solid("parapet", min(ax, bx), ya, max(ax, bx), yb, top, top + parapet_h))
+                            if tiled_roof and not inside_up:
+                                solids.append(_solid("tile_eave", min(ax, bx) - 1.0, ya - 0.3, max(ax, bx) + 1.0,
+                                                     yb + 1.0, top + parapet_h - 0.3, top + parapet_h + 1.3,
+                                                     color=tile_col, down="back"))
                             if inside_up:
                                 front_roof_runs.append((min(ax, bx), max(ax, bx), ya))
                                 if tiled_roof:   # elevation: tile eave on the roof parapet seen from the street
@@ -474,7 +474,12 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                         elif abs(ax - bx) < EPS:                     # runs along y
                             inside_right = poly.contains(sbox(mx + 0.05, my - 0.1, mx + 0.2, my + 0.1))
                             xa, xb = (mx, mx + t) if inside_right else (mx - t, mx)
-                            solids.append(_solid("parapet", xa, min(ay, by) + t, xb, max(ay, by) - t, top, top + parapet_h))
+                            solids.append(_solid("parapet", xa, min(ay, by), xb, max(ay, by), top, top + parapet_h))
+                            if tiled_roof:                          # the tiles run round the whole house, not only its front
+                                ea, eb = (xa - 1.0, xb + 0.3) if inside_right else (xa - 0.3, xb + 1.0)
+                                solids.append(_solid("tile_eave", ea, min(ay, by), eb, max(ay, by), top + parapet_h - 0.3,
+                                                     top + parapet_h + 1.3, color=tile_col,
+                                                     down="left" if inside_right else "right"))
 
         if chhatri and front_roof_runs:   # elevation: a chhatri near each end of the street-side roof parapet
             fy = min(r_[2] for r_ in front_roof_runs)
@@ -546,7 +551,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 continue
             if s_["role"] == "wall":
                 s_["color"] = col["ground"] if int(s_.get("level", 0)) == 0 else col["upper"]
-            elif s_["role"] in ("parapet", "mumty"):
+            elif s_["role"] in ("parapet", "mumty", "arcade"):
                 s_["color"] = col["upper"]
             elif s_["role"] == "cap":
                 s_["color"] = col["coping"]
@@ -555,6 +560,8 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             "style": resolved_style, "recipe_key": getattr(rec, "key", None) or (front or {}).get("recipe_key"),
             "tiled_roof": tiled_roof, "arched": rec is not None and rec.opening_shape in ("arched", "cusped"),
             "tile_color": tile_col,
+            "facade_material": next((c_.material for c_ in (rec.cladding_zones if rec is not None else [])
+                                     if c_.location == "all_facade"), "plaster"),
             "labels": [str(f.get("label") or f"LEVEL {i}").upper() for i, f in enumerate(storeys)]}
 
 

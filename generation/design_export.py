@@ -93,7 +93,7 @@ def _page(img_path: str, title: str, project: str, size=(3508, 2480)):
     s = min(box_w / im.width, box_h / im.height)
     im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
     page.paste(im, ((size[0] - im.width) // 2, 150 + 60 + (box_h - im.height) // 2))
-    d.text((80, size[1] - 70), "ArchiCraft AI - concept design, check with a licensed architect before construction",
+    d.text((80, size[1] - 70), "ArchiCraft AI - design set, to be checked and stamped by a licensed architect and engineer before construction",
            fill="#6B7280", font=f_small)
     return page
 

@@ -199,7 +199,20 @@ def report(layout: Dict[str, Any]) -> Dict[str, Any]:
         plot = float(layout.get("plot_width_ft") or 0) * float(layout.get("plot_length_ft") or 0)
         if plot:
             pct = round(100.0 * float(m["footprint_sqft"]) / plot, 1)
-            add("max_ground_coverage_pct", f"at most {float(cov):g} %", f"{pct:g} %", pct <= float(cov) + 0.5, unit="")
+            porch = sum(float(r.get("w_ft") or 0) * float(r.get("l_ft") or 0)
+                        for f in (layout.get("floors") or [])[:1] for r in f.get("rooms", []) if r.get("category") == "porch")
+            bare = round(max(0.0, 100.0 * (float(m["footprint_sqft"]) - porch) / plot), 1)
+            quote = str((cites.get("max_ground_coverage_pct") or {}).get("quote") or "").lower()
+            limit = float(cov) + 0.5
+            if pct <= limit:
+                met_, shown = True, f"{pct:g} %"
+            elif "porch" in quote or bare > limit:
+                met_, shown = False, f"{pct:g} %"
+            else:       # inside the limit without the open car porch, over it with: the document does not say which counts
+                met_, shown = None, f"{bare:g} % without the car porch, {pct:g} % with it"
+            add("max_ground_coverage_pct", f"at most {float(cov):g} %", shown, met_, unit="")
+            if met_ is None:
+                items[-1]["note"] = "Ask the authority whether an open car porch counts towards coverage."
     if b.get("max_storeys"):
         st = int(layout.get("storeys") or 0)
         add("max_storeys", f"at most {int(b['max_storeys'])}", st, st <= int(b["max_storeys"]), unit="",

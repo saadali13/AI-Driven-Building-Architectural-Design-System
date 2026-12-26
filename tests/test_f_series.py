@@ -85,7 +85,7 @@ def test_f4_heights_single_source_of_truth():
     """F4: Single source of truth for heights across stair_solver, gemini_cad_engine, massing_render, and FacadeSpec."""
     prof = get_building_section_profile(None)
     assert prof.floor_to_floor_height_ft == 10.0
-    assert prof.plinth_height_ft == 2.0
+    assert prof.plinth_height_ft == 0.5  # near road level unless the authority sets a higher minimum
     assert prof.parapet_height_ft == 3.0
     assert prof.mumty_height_ft == 8.5
 
@@ -96,7 +96,7 @@ def test_f4_heights_single_source_of_truth():
     # FacadeSpec uses default section profile
     spec = FacadeSpec.from_layout({"plot_width_ft": 35.0, "plot_length_ft": 65.0, "floors": []})
     assert spec.heights.floor_to_floor_h == 10.0
-    assert spec.heights.plinth_h == 2.0
+    assert spec.heights.plinth_h == 0.5
     assert spec.heights.parapet_h == 3.0
     assert spec.heights.mumty_h == 8.5
 

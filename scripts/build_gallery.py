@@ -1,7 +1,10 @@
 """Rebuilds the website gallery (frontend-v2/public/gallery) from the CURRENT engine.
     python scripts/build_gallery.py [5m 7m 10m 1k]
 No Gemini calls: the band solver plans the house, then the normal render package draws it.
-The old pictures are copied to _backup_6dec/gallery_old/ first. Writes manifest.json."""
+The old pictures are copied to _backup_6dec/gallery_old/ first. Writes manifest.json and the style pictures of the
+New Design page (frontend-v2/public/styles).
+All pictures of a house come from ONE layout in one run. An AI picture (photo_3d / photo_elevation) made from an earlier
+layout no longer shows the same house, so its link is dropped here; scripts/photoreal_gallery.py makes new ones."""
 import json
 import os
 import shutil
@@ -22,9 +25,9 @@ ITEMS = [
     ("7m", "7 Marla", "7_marla", 30, 55, "LDA", "spanish villa", "Spanish Revival Villa",
      "A 7 marla (30x55 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, kitchen, "
      "1-car porch, Spanish villa style, in LDA Lahore", "Lahore (LDA) · 2 storey · 4 bed"),
-    ("8m", "8 Marla", "8_marla", 30, 60, "Bahria Town", "brick and steel industrial", "Brick & Steel Industrial",
+    ("8m", "8 Marla", "8_marla", 30, 60, "Bahria Town", "traditional brick vernacular", "Traditional Brick Vernacular",
      "An 8 marla (30x60 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, kitchen, "
-     "1-car porch, exposed brick industrial style, in Bahria Town Lahore", "Bahria Town Lahore · 2 storey · 4 bed"),
+     "1-car porch, traditional exposed brick style, in Bahria Town Lahore", "Bahria Town Lahore · 2 storey · 4 bed"),
     ("10m", "10 Marla", "10_marla", 35, 65, "DHA", "modern box frame", "Modern Box-Frame",
      "A 10 marla (35x65 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, "
      "kitchen, 2-car porch, modern style, in DHA Islamabad", "DHA Islamabad · 2 storey · 4 bed"),
@@ -43,6 +46,11 @@ ITEMS = [
      "lounge, kitchen, home office, gym, 3-car porch, servant quarter, tropical modern style, in DHA Lahore",
      "DHA Lahore · 2 storey · 6 bed"),
 ]
+
+
+# gallery house -> style id on the New Design page (frontend-v2/src/features/homeowner/briefText.ts)
+STYLE_PICTURE = {"5m": "minimal", "7m": "spanish", "8m": "brick", "10m": "boxframe", "12m": "stonewood",
+                 "1k": "classic", "1kc": "mediterranean", "2k": "tropical"}
 
 
 def main(only):
@@ -99,8 +107,18 @@ def main(only):
         item.update(plot=plot, size=f"{W}' x {L}'", style=style_name, summary=summary, source_project=pid,
                     plan=f"/gallery/{key}/plan.webp", plan_first=f"/gallery/{key}/plan_first.webp",
                     elevation=f"/gallery/{key}/elevation.webp", view3d=f"/gallery/{key}/3d_front_right.webp",
-                    view3d_alt=f"/gallery/{key}/3d_front_left.webp", built="2026-12-07")
+                    view3d_alt=f"/gallery/{key}/3d_front_left.webp", built=time.strftime("%Y-%m-%d"))
+        for stale in ("photo3d", "photo_elevation"):
+            item.pop(stale, None)
         by_id[iid] = item
+        sid = STYLE_PICTURE.get(key)
+        if sid:                                       # 4:3 cut round the house for the style picker
+            im = Image.open(os.path.join(d, "3d_front_right.png")).convert("RGB")
+            w4 = int(im.height * 4 / 3)
+            x0 = max(0, (im.width - w4) // 2)
+            os.makedirs(os.path.join(ROOT, "frontend-v2", "public", "styles"), exist_ok=True)
+            im.crop((x0, 0, min(im.width, x0 + w4), im.height)).resize((480, 360), Image.LANCZOS).save(
+                os.path.join(ROOT, "frontend-v2", "public", "styles", sid + ".webp"), "WEBP", quality=84, method=6)
         print(key, "built in", round(time.time() - t, 1), "s")
     manifest["items"] = [by_id[i[2]] for i in ITEMS if i[2] in by_id]
     with open(man_path, "w", encoding="utf-8") as f:
