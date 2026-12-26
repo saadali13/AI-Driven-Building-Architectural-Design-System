@@ -26,7 +26,7 @@ def test_variation_one_is_an_l_shaped_house_with_a_front_courtyard():
     r0 = ps.solve(B10, 35, 65, None, "LDA", variant_index=0, explore_alternatives=False)
     r1 = ps.solve(B10, 35, 65, None, "LDA", variant_index=1, explore_alternatives=False)
     assert r0["success"] and r1["success"]
-    assert r0["concept"]["id"] == "classic" and r1["concept"]["id"] == "front_court"
+    assert r0["concept"]["id"] in ("classic", "wing") and r1["concept"]["id"] == "front_court"
     court = next(x for x in r1["floors"][0]["rooms"] if x["name"] == "COURTYARD LAWN")
     assert court["w_ft"] >= 9.0 - 1e-6
     # a different shape, not a reshuffle: the footprints differ

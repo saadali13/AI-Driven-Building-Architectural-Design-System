@@ -8,7 +8,6 @@ Browsers get the session only as an HttpOnly cookie. A JSON "token" is returned 
 """
 from __future__ import annotations
 
-import html as _html
 import json
 import os
 import smtplib
@@ -16,9 +15,12 @@ import ssl
 import threading as _threading
 import time
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from typing import Any, Dict, Optional
+from urllib.parse import urlparse
 
 from . import accounts as A
+from . import emails
 from . import security as sec
 from . import websec as W
 from .db import connect
@@ -28,9 +30,9 @@ POST_PATHS = {
     "/api/auth/2fa/verify", "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable",
     "/api/auth/email/request", "/api/auth/email/confirm",
     "/api/auth/password/forgot", "/api/auth/password/reset",
-    "/api/account/export", "/api/account/delete",
+    "/api/account/export", "/api/account/delete", "/api/account/email-prefs",
 }
-GET_PATHS = {"/api/auth/csrf", "/api/auth/2fa/status"}
+GET_PATHS = {"/api/auth/csrf", "/api/auth/2fa/status", "/api/account/email-prefs"}
 
 # admins must pass 2FA before the admin API answers; these stay open so they can set it up
 ADMIN_2FA_OPEN = {"/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/status", "/api/auth/me",
@@ -85,6 +87,10 @@ def _send_email(to: str, subject: str, text: str, html: Optional[str] = None) ->
         msg["From"] = os.environ["ARCHAI_SMTP_FROM"]
         msg["To"] = to
         msg["Subject"] = subject
+        msg["Date"] = formatdate(localtime=False)
+        msg["Message-ID"] = make_msgid(domain=(urlparse(os.environ.get("ARCHAI_PUBLIC_URL") or "").hostname or "archicraft.site"))
+        if os.environ.get("ARCHAI_SMTP_REPLY_TO"):
+            msg["Reply-To"] = os.environ["ARCHAI_SMTP_REPLY_TO"]
         msg.set_content(text)
         if html:
             msg.add_alternative(html, subtype="html")
@@ -99,23 +105,12 @@ def _send_email(to: str, subject: str, text: str, html: Optional[str] = None) ->
                 s.login(os.environ["ARCHAI_SMTP_USER"], os.environ.get("ARCHAI_SMTP_PASSWORD", ""))
             s.send_message(msg)
         return True
+    except smtplib.SMTPAuthenticationError:
+        print("[email] the mail server refused the user name or password. With Gmail use an app password, not the account password.")
+        return False
     except Exception as e:
         print(f"[email] sending failed: {type(e).__name__}")
         return False
-
-
-def _button_email(name: str, lines, button: str, link: str, foot: str) -> str:
-    """A small HTML email with one button (the plain-text part always goes with it)."""
-    p = "".join(f"<p style=\"margin:0 0 14px;\">{_html.escape(x)}</p>" for x in lines)
-    btn = (f"<p style=\"margin:22px 0;\"><a href=\"{_html.escape(link, quote=True)}\" style=\"display:inline-block;"
-           "padding:12px 20px;background:#0E1113;color:#C6F35E;text-decoration:none;border-radius:8px;"
-           f"font-weight:600;\">{_html.escape(button)}</a></p>"
-           "<p style=\"margin:0 0 14px;color:#666;font-size:12px;\">If the button does not work, copy this address into "
-           f"your browser:<br><span style=\"word-break:break-all;\">{_html.escape(link)}</span></p>") if link else ""
-    return ("<!doctype html><html><body style=\"font-family:Arial,sans-serif;color:#111;line-height:1.55;"
-            "max-width:520px;\">"
-            f"<p style=\"margin:0 0 14px;\">Hello {_html.escape(name or 'there')},</p>{p}{btn}"
-            f"<p style=\"margin:0;color:#666;font-size:12px;\">{_html.escape(foot)}</p></body></html>")
 
 
 def _send_in_background(fn) -> _threading.Thread:
@@ -126,15 +121,8 @@ def _send_in_background(fn) -> _threading.Thread:
 
 def _send_reset_email(target: Dict[str, Any], link: str, ip: str) -> bool:
     mins = A.RESET_TOKEN_SECONDS // 60
-    sent = _send_email(
-        target["email"], "Reset your ArchiCraft password",
-        f"Hello {target['name'] or 'there'},\n\nSomeone asked to reset the password of your ArchiCraft account. "
-        f"Open this link to choose a new password (it works once, for {mins} minutes):\n\n{link}\n\n"
-        "If this was not you, ignore this email; your password stays the same.",
-        html=_button_email(target["name"], [
-            "Someone asked to reset the password of your ArchiCraft account.",
-            f"Use the button to choose a new password. It works once, for {mins} minutes."],
-            "Choose a new password", link, "If this was not you, ignore this email; your password stays the same."))
+    subject, text, html = emails.reset_password(target["name"], link, mins)
+    sent = _send_email(target["email"], subject, text, html=html)
     W.audit_event({"id": target["id"], "role": ""}, "auth.password_reset_requested", ip, "user", target["id"],
                   details={"email_sent": sent})
     return sent
@@ -146,12 +134,8 @@ def _send_password_changed(uid: int) -> bool:
         r = con.execute("SELECT email, name FROM users WHERE id=?", (uid,)).fetchone()
     if not r:
         return False
-    lines = ["The password of your ArchiCraft account was just changed, and every device was signed out.",
-             "If this was you, there is nothing to do. If it was not, reset your password again now and check who can "
-             "read your email."]
-    return _send_email(r["email"], "Your ArchiCraft password was changed",
-                       f"Hello {r['name'] or 'there'},\n\n" + "\n\n".join(lines),
-                       html=_button_email(r["name"], lines, "", "", "ArchiCraft account security"))
+    subject, text, html = emails.password_changed(r["name"])
+    return _send_email(r["email"], subject, text, html=html)
 
 
 _welcome_lock = _threading.Lock()
@@ -182,28 +166,12 @@ def send_welcome_email_async(user: Optional[Dict[str, Any]], base_url: str = "")
 
     clean_base = (base_url or os.environ.get("ARCHAI_PUBLIC_URL") or "").rstrip("/")
     dash_url = f"{clean_base}/app" if clean_base else "/app"
-    safe_name = _html.escape(name)
-    safe_url = _html.escape(dash_url, quote=True)
-    text_body = (
-        f"Hello {name},\n\n"
-        "Welcome to ArchiCraft! Your account is ready.\n\n"
-        f"Open your dashboard to start designing or connect with professionals:\n{dash_url}\n\n"
-        "— The ArchiCraft Team"
-    )
-    html_body = (
-        "<!doctype html><html><body style=\"font-family:sans-serif;color:#111;line-height:1.5;\">"
-        f"<p>Hello {safe_name},</p>"
-        "<p>Welcome to <strong>ArchiCraft</strong>! Your account is ready.</p>"
-        f"<p><a href=\"{safe_url}\" style=\"display:inline-block;padding:10px 16px;background:#0E1113;"
-        "color:#C6F35E;text-decoration:none;border-radius:6px;font-weight:600;\">Open your dashboard</a></p>"
-        "<p style=\"color:#666;font-size:12px;\">— The ArchiCraft Team</p>"
-        "</body></html>"
-    )
+    subject, text_body, html_body = emails.welcome(name, str(user.get("role") or ""), dash_url)
 
     def _worker() -> None:
         try:
             sec.hit("email_send", f"u{uid}")
-            sent = _send_email(email, "Welcome to ArchiCraft", text_body, html=html_body)
+            sent = _send_email(email, subject, text_body, html=html_body)
             if sent:
                 A.mark_welcome_sent(uid)
             else:
@@ -227,9 +195,8 @@ def _public_base(h) -> str:
 def _issue_email_token(h, user: Dict[str, Any]) -> Dict[str, Any]:
     token = A.new_auth_token(int(user["id"]), "email", A.EMAIL_TOKEN_SECONDS)
     link = f"{_public_base(h)}/verify-email#token={token}"
-    sent = _send_email(user["email"], "Confirm your ArchiCraft email",
-                       "Confirm your email address for ArchiCraft by opening this link (valid for 2 days):\n\n"
-                       f"{link}\n\nIf you did not create an account, ignore this email.")
+    subject, text, html = emails.confirm_email(str(user.get("name") or ""), link)
+    sent = _send_email(user["email"], subject, text, html=html)
     out: Dict[str, Any] = {"email_sent": sent}
     if not sent:
         out["email_not_configured"] = not _smtp_ready()
@@ -291,7 +258,7 @@ def delete_account(user_id: int) -> None:
     now = time.time()
     with connect() as con:
         for table, col in (("sessions", "user_id"), ("auth_tokens", "user_id"), ("user_totp", "user_id"),
-                           ("oauth_identities", "user_id"), ("user_profiles", "user_id"), ("notices", "user_id"),
+                           ("oauth_identities", "user_id"), ("user_profiles", "user_id"), ("notices", "user_id"), ("email_prefs", "user_id"),
                            ("conversation_reads", "user_id"), ("usage", "user_id"), ("mk_listings", "owner_id")):
             try:
                 con.execute(f"DELETE FROM {table} WHERE {col}=?", (user_id,))
@@ -530,6 +497,14 @@ def handle(h, method: str, path: str, payload: Dict[str, Any]) -> None:
         h._send_json({"success": True})
         return
 
+    # ---------------------------------------------------------------- which emails this person gets
+    if path == "/api/account/email-prefs":
+        if method == "GET":
+            h._send_json({"success": True, "prefs": emails.prefs(uid), "email_ready": _smtp_ready()})
+        else:
+            h._send_json({"success": True, "prefs": emails.save_prefs(uid, payload.get("designs"), payload.get("people"))})
+        return
+
     # ---------------------------------------------------------------- privacy: export and delete
     if path in ("/api/account/export", "/api/account/delete"):
         if sec.blocked("sensitive", f"u{uid}"):
@@ -554,7 +529,11 @@ def handle(h, method: str, path: str, payload: Dict[str, Any]) -> None:
             return _err(h, "Administrator accounts are removed by the operator, not from the website.", 403)
         W.audit_event(user, "privacy.delete_account", ip, "user", uid, before={"email": W.mask_email(user["email"]),
                                                                             "role": user.get("role")})
+        bye, bye_name = str(user.get("email") or ""), str(user.get("name") or "")
         delete_account(uid)
+        if "@" in bye and _smtp_ready():
+            subject, text, html = emails.account_deleted(bye_name)
+            emails.queue(lambda: _send_email(bye, subject, text, html=html))
         h._extra_headers.extend(W.clear_cookie_headers())
         h._send_json({"success": True})
         return

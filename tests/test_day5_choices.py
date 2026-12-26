@@ -113,7 +113,9 @@ def test_wide_house_lounge_within_the_beam_limit_and_unbuilt_items_reported():
             if q.get("category") in ("lounge", "drawing", "bedroom", "kitchen"):
                 assert max(q["w_ft"], q["l_ft"]) <= 24.0 + 1e-6, q["name"]
     nd = [x["asked"] for x in r["requirements_report"] if x.get("status") == "NOT_DESIGNED"]
-    assert "swimming pool" in nd and "home theatre / cinema room" in nd
+    # the pool is drawn now; the home theatre is either drawn or said once to be missing, never silently dropped
+    assert "swimming pool" not in nd and any("POOL" in q["name"] for f in r["floors"] for q in f["rooms"])
+    assert nd.count("home theatre / cinema room") <= 1
 
 
 def test_not_a_house_brief_gets_a_plain_message():

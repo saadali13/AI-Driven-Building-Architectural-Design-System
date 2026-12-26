@@ -10,8 +10,6 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge, Tabs } from '../../design-system';
 import { formatDimensionsFtIn } from '../../domain/units';
-import type { LayoutOptionItem } from '../../services/apiService';
-import { LayoutOptionsPicker } from './LayoutOptionsPicker';
 
 export interface BriefRuleItem {
   rule?: string;
@@ -73,12 +71,6 @@ interface BriefReviewGateProps {
   onApproveAndGenerate: () => void;
   analyzing?: boolean;
   generating?: boolean;
-  layoutOptions?: LayoutOptionItem[];
-  selectedVariant?: number;
-  onSelectVariant?: (variantIndex: number) => void;
-  layoutOptionsLoading?: boolean;
-  layoutOptionsError?: string | null;
-  onRetryLayoutOptions?: () => void;
   onAuthorityChange?: (authority: string) => void;
 }
 
@@ -93,12 +85,6 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
   onApproveAndGenerate,
   analyzing = false,
   generating = false,
-  layoutOptions = [],
-  selectedVariant = 0,
-  onSelectVariant,
-  layoutOptionsLoading = false,
-  layoutOptionsError = null,
-  onRetryLayoutOptions,
   onAuthorityChange,
 }) => {
   const [tab, setTab] = useState<'structured' | 'prompt'>('structured');
@@ -267,18 +253,6 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
           </div>
         )}
       </Card>
-
-      {(layoutOptionsLoading || layoutOptions.length > 0 || layoutOptionsError) && onSelectVariant && (
-        <LayoutOptionsPicker
-          options={layoutOptions}
-          selectedVariant={selectedVariant}
-          onSelectVariant={onSelectVariant}
-          loading={layoutOptionsLoading}
-          error={layoutOptionsError}
-          onRetry={onRetryLayoutOptions}
-          disabled={generating || analyzing}
-        />
-      )}
 
       {/* Rules Applied Card */}
       {(() => {

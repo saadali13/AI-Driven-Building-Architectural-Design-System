@@ -24,7 +24,7 @@ describe('Refine / New variation dialog', () => {
     await waitFor(() => expect(screen.getByText('make the kitchen 1 ft longer')).toBeTruthy());
     expect(screen.getByText('Create a new variation of this design')).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /New variation/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /New layouts/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('What would you like to change?'), { target: { value: 'bigger porch' } });
     fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
     expect(onSubmit).toHaveBeenCalledWith('bigger porch');
@@ -33,7 +33,7 @@ describe('Refine / New variation dialog', () => {
   it('new variation runs from the same centred dialog', async () => {
     const onConfirm = vi.fn();
     render(<NewVariationModal open onClose={() => {}} busy={false} onConfirm={onConfirm} projectId="p1" currentVersion={3} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Create new variation/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Create new layout/ }));
     expect(onConfirm).toHaveBeenCalled();
   });
 });

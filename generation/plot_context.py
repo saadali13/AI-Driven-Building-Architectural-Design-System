@@ -64,10 +64,73 @@ def north_angle_deg(facing: Optional[str]) -> Optional[float]:
     return float((COMPASS[facing] + 180) % 360)
 
 
+_EDGE = {"front": r"(?:front|road|street)", "rear": r"(?:back|rear)", "left": r"left", "right": r"right"}
+
+
+def four_sides(brief: str) -> Optional[Dict[str, float]]:
+    """The four edge lengths of an uneven plot when all are given ("front 30 ft, back 42, left side 65, right side 66")."""
+    t = (brief or "").lower()
+    if not re.search(r"irregular|uneven|odd|not\s+(?:a\s+)?(?:square|rectang)|four\s+sides|tapered|trapez|tedha|\bsides?\b", t):
+        return None
+    out: Dict[str, float] = {}
+    # "setback front 15 ft" in the same brief is not a side of the plot
+    t = re.sub(r"(?:setback\s*(?:in\s+)?(?:the\s+)?(?:front|back|rear|left|right|sides?)|(?:front|back|rear|left|right|sides?)\s*setback)\s*(?:is|of|=|:)?\s*\d+(?:\.\d+)?\s*(?:ft|feet|foot|')?", " ", t)
+    for k, w in _EDGE.items():
+        m = re.search(r"\b" + w + r"\b\s*(?:side|edge|width|length|wall|boundary)?\s*(?:is|of|=|:)?\s*" + _NUM + r"\s*(ft|feet|foot|'|,|;|\band\b|$|(?=\s*(?:front|road|street|back|rear|left|right|diagonal)\b))", t) or \
+            re.search(_NUM + r"\s*(?:ft|feet|foot|')?\s*(?:on|at|along)?\s*(?:the\s*)?" + w + r"\b(?!\s*setback)", t)
+        if m and "setback" not in t[max(0, m.start() - 12): m.end() + 10]:
+            out[k] = float(m.group(1))
+    if len(out) != 4 or min(out.values()) < 12:
+        return None
+    d = re.search(r"diagonal\s*(?:is|of|=|:)?\s*" + _NUM, t)
+    if d:
+        out["diagonal"] = float(d.group(1))
+    return out
+
+
+def quad_from_sides(s: Dict[str, float]) -> Optional[Dict[str, Any]]:
+    """Corner points from the four sides. Four lengths alone do not fix the shape: with the diagonal (front-left to
+    rear-right corner) they do; without it the left side is taken square to the road, and that is said."""
+    import math
+    f, b, l, r = s["front"], s["rear"], s["left"], s["right"]
+    A, B = (0.0, 0.0), (f, 0.0)
+
+    def meet(p, rp, q, rq, up=True):
+        d = math.dist(p, q)
+        if d < 1e-6 or d > rp + rq or d < abs(rp - rq):
+            return None
+        a = (rp * rp - rq * rq + d * d) / (2 * d)
+        h = math.sqrt(max(0.0, rp * rp - a * a))
+        mx, my = p[0] + a * (q[0] - p[0]) / d, p[1] + a * (q[1] - p[1]) / d
+        c1 = (mx - h * (q[1] - p[1]) / d, my + h * (q[0] - p[0]) / d)
+        c2 = (mx + h * (q[1] - p[1]) / d, my - h * (q[0] - p[0]) / d)
+        return c1, c2
+    if s.get("diagonal"):
+        c = meet(A, s["diagonal"], B, r)
+        C = max(c, key=lambda p: p[1]) if c else None
+        q = meet(A, l, C, b) if C else None
+        D = min(q, key=lambda p: p[0]) if q else None
+        note = "drawn from its four sides and the diagonal"
+    else:
+        D = (0.0, l)
+        q = meet(D, b, B, r)
+        C = max(q, key=lambda p: p[0]) if q else None
+        note = "drawn from its four sides with the left side square to the road; give the diagonal for the exact shape"
+    if not C or not D or C[1] < 12 or D[1] < 12 or C[0] <= D[0] + 5:
+        return None
+    dx = min(0.0, D[0])
+    poly = [(round(x - dx, 2), round(y, 2)) for x, y in (A, B, C, D)]
+    return {"kind": "four-sided", "polygon": poly,
+            "note": f"irregular plot: {f:g} ft front, {b:g} ft back, {l:g} ft left, {r:g} ft right, {note}"}
+
+
 def plot_size_from_shape(brief: str) -> Optional[Tuple[float, float]]:
     """Width x depth of the rectangle around a shaped plot when the brief gives only its edges, e.g. "tapered plot
     30 ft on the road, 40 ft at the back, 60 ft deep" -> (40, 60), or corner points -> their bounding box."""
     t = (brief or "").lower()
+    _q = quad_from_sides(four_sides(brief) or {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}) if four_sides(brief) else None
+    if _q:
+        return round(max(x for x, _ in _q["polygon"]), 2), round(max(y for _, y in _q["polygon"]), 2)
     pts = re.findall(r"\(\s*" + _NUM + r"\s*,\s*" + _NUM + r"\s*\)", t)
     if len(pts) >= 3:
         xs, ys = [float(a) for a, _ in pts], [float(b) for _, b in pts]
@@ -93,6 +156,10 @@ def _shape_from_text(t: str, plot_w: float, plot_l: float) -> Optional[Dict[str,
     if len(pts) >= 3 and re.search(r"\b(corners?|points?|vertices|coordinates|shape)\b", t):
         poly = [(float(a), float(b)) for a, b in pts]
         return {"kind": "polygon", "polygon": poly, "note": f"plot drawn from the {len(poly)} corner points given"}
+    sides = four_sides(t)
+    quad = quad_from_sides(sides) if sides else None
+    if quad:
+        return quad
     if W <= 0 or L <= 0:
         return None
     if re.search(r"\btriang(le|ular)\b", t):
@@ -189,11 +256,14 @@ def largest_rect(polygon: List[Tuple[float, float]], front_sb: float, rear_sb: f
                  step: float = 0.5) -> Optional[Dict[str, float]]:
     """Prefers a house at least 26 ft wide (a workable 5 Marla width) and at most 54 ft deep; falls back to the
     narrowest the engine can plan (22 ft)."""
+    best = None
     for min_w in (26.0, MIN_HOUSE_W):
         r = _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w)
-        if r:
+        if r and r["y1"] - r["y0"] >= 38.0:
             return r
-    return None
+        if r and (best is None or r["y1"] - r["y0"] > best["y1"] - best["y0"] + 4.0):
+            best = r                  # shallow: a narrower but deeper piece is easier to plan
+    return best
 
 
 def _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w) -> Optional[Dict[str, float]]:
@@ -228,6 +298,9 @@ def _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w) -> Optional[
             lo, hi = max(lo, iv[0]), min(hi, iv[1])
             if hi - lo >= min_w:
                 area = (hi - lo) * (y1 - y0)
+                # a wide, shallow piece cannot hold porch + lounge + bedrooms one behind the other: a deeper one is
+                # worth more than its area (an L-shaped plot is built along its long arm)
+                area *= min(1.0, ((y1 - y0) / 40.0) ** 2)
                 if best is None or area > best["area"]:
                     best = {"x0": round(lo, 2), "x1": round(hi, 2), "y0": round(y0, 2), "y1": round(y1, 2),
                             "area": round(area, 1)}

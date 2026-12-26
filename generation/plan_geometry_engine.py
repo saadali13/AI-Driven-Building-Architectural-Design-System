@@ -2417,7 +2417,13 @@ def validate_floor(rooms, doors, windows, furniture, plot_w, plot_l, front_sb, r
             }
             # beside the mumty Pakistani roofs also carry a laundry / washing area, a prayer room, a gym or a store
             roof_ok_names = ("LAUNDRY", "PRAYER", "GYM", "STORE")
-            if is_enclosed(cat) and role not in allowed_mumty_roles and \
+            nm_roof = str(r.get("name", "")).upper()
+            if is_enclosed(cat) and any(k in nm_roof for k in ("MEDIA", "GAMES", "LIBRARY")):
+                # asked for by the client and there is no room for it below: drawn, with the question it raises
+                out.append(_issue("ROOF_ROOM_CHECK", "warning", level, r["id"],
+                                  f"{r['name'].title()} on the roof: many authorities count a living room there as another storey. "
+                                  f"Ask yours before you build it."))
+            elif is_enclosed(cat) and role not in allowed_mumty_roles and \
                     not any(k in str(r.get("name", "")).upper() for k in roof_ok_names):
                 out.append(_issue("MUMTY_ROOM_ROLE", "error", level, r["id"],
                                   f"[Mumty Core Rule (unverified)] Roof mumty level {level} room {r['id']} ({r['name']}) has role '{role}'. Mumty floor must contain stair core and servant rooms only."))

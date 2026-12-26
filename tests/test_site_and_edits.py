@@ -130,5 +130,11 @@ def test_new_design_is_different_and_valid(dha):
     assert r["layout"]["validation"]["status"] == "PASS"
 
 
+def test_adding_a_room_redesigns_with_it(dha):
+    r = le.edit(dha, "add a study room")
+    assert r["status"] == "APPLIED"
+    assert any("STUDY" in q["name"] for f in r["layout"]["floors"] for q in f["rooms"])
+
+
 def test_not_an_edit_falls_through(dha):
-    assert le.edit(dha, "add a study room")["status"] == "NOT_AN_EDIT"
+    assert le.edit(dha, "how are you today")["status"] == "NOT_AN_EDIT"

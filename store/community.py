@@ -106,6 +106,16 @@ def notify(user_id: int, kind: str, title: str, body: str = "", link: Optional[s
     with connect() as con:
         con.execute("INSERT INTO notices (id, user_id, kind, title, body, link, created_at) VALUES (?,?,?,?,?,?,?)",
                     (_id("nt"), user_id, kind, title[:200], body[:2000], link, _now()))
+    _email_too(user_id, kind, title, body, link)
+
+
+def _email_too(user_id: int, kind: str, title: str, body: str, link: Optional[str]) -> None:
+    """The same news by email, for a person who is not on the site (store/emails.py decides whether and how)."""
+    try:
+        from . import emails
+        emails.for_notice(user_id, kind, title, body, link)
+    except Exception as e:
+        print(f"[email] notice not queued: {type(e).__name__}")
 
 
 def _user_brief(con, uid) -> Optional[Dict[str, Any]]:
@@ -996,6 +1006,7 @@ def c_create(user, q, p):
                     (cid, user["id"], against, subject, cat, "high" if cat == "fraud" else "normal", "new",
                      str(p.get("project_id") or "")[:120] or None, str(p.get("listing_id") or "")[:40] or None,
                      json.dumps([{"at": now, "event": "opened", "by": "user", "text": desc}]), now, now))
+        _email_too(user["id"], "complaint_opened", f"We received complaint {cid}", f"Subject: {subject}", f"/complaints/{cid}")
         return 200, _complaint_public(con, con.execute("SELECT * FROM complaints WHERE id=?", (cid,)).fetchone())
 
 

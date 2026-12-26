@@ -44,6 +44,52 @@ def tokenize(text: str) -> List[str]:
     return res
 
 
+_URDU = {"\u0627\u06cc\u0644 \u0688\u06cc \u0627\u06d2": "lda", "\u0644\u0627\u06c1\u0648\u0631": "lahore", "\u0627\u0633\u0644\u0627\u0645 \u0622\u0628\u0627\u062f": "islamabad",
+         "\u0631\u0627\u0648\u0644\u067e\u0646\u0688\u06cc": "rawalpindi", "\u06a9\u0631\u0627\u0686\u06cc": "karachi", "\u0645\u0631\u0644\u06c1": "marla", "\u06a9\u0646\u0627\u0644": "kanal", "\u067e\u0644\u0627\u0679": "plot",
+         "\u06a9\u0648\u0631\u06cc\u062c": "coverage", "\u0632\u0644\u0632\u0644\u06c1": "seismic", "\u0632\u0648\u0646": "zone", "\u067e\u0627\u0646\u0686": "5", "\u062f\u0633": "10", "\u0633\u0627\u062a": "7", "\u0627\u06cc\u06a9": "1", "\u062f\u0648": "2",
+         "\u0645\u0646\u0632\u0644": "storey", "\u0627\u0648\u0646\u0686\u0627\u0626\u06cc": "height", "\u0632\u06cc\u0627\u062f\u06c1 \u0633\u06d2 \u0632\u06cc\u0627\u062f\u06c1": "maximum", "\u0633\u06cc\u0679 \u0628\u06cc\u06a9": "setback", "\u0633\u0627\u0645\u0646\u06d2": "front", "\u067e\u06cc\u0686\u06be\u06d2": "rear"}
+_NUMW = {"one": 1, "two": 2, "three": 3, "five": 5, "seven": 7, "eight": 8, "ten": 10, "paanch": 5, "panch": 5, "das": 10, "saat": 7}
+
+
+def to_latin(q: str) -> str:
+    """Urdu words of a rules question in the words the documents use."""
+    for a, b in sorted(_URDU.items(), key=lambda kv: -len(kv[0])):
+        q = q.replace(a, f" {b} ")
+    return q
+
+
+def understand(query: str) -> Dict[str, Any]:
+    """Which society, plot size and rule a question is about; only what it says."""
+    t = " " + to_latin(query or "").lower().replace("-", " ") + " "
+    out: Dict[str, Any] = {"authority": None, "marla": None, "parameters": []}
+    for pat, a in ((r"bahria", "BAHRIA_RWP_ISB"), (r"dha\b[^.?]*(islamabad|isb|pindi|rawalpindi)", "DHA_ISB_RWP"), (r"\bdha\b|defence", "DHA_LAHORE"),
+                   (r"\blda\b", "LDA"), (r"\bcda\b", "CDA"), (r"\brda\b", "RDA"), (r"lahore", "LDA"), (r"islamabad", "CDA"), (r"rawalpindi|\bpindi\b", "RDA")):
+        if re.search(pat, t):
+            out["authority"] = a
+            break
+    m = re.search(r"\b(\d+(?:\.\d+)?|" + "|".join(_NUMW) + r")\s*(marla|kanal)", t)
+    if m:
+        n = float(_NUMW.get(m.group(1), 0) or m.group(1))
+        out["marla"] = n * (20 if m.group(2) == "kanal" else 1)
+    side = re.search(r"\b(front|rear|back|side)\b", t)
+    if re.search(r"set\s*back|open space|space to leave|jagah (?:chhor|chor)", t):
+        s = side.group(1) if side else None
+        out["parameters"] = {"front": ["front_setback_ft"], "rear": ["rear_setback_ft"], "back": ["rear_setback_ft"],
+                             "side": ["side_setback_ft", "side1_setback_ft", "side2_setback_ft"]}.get(
+            s, ["front_setback_ft", "rear_setback_ft", "side_setback_ft", "side1_setback_ft", "side2_setback_ft"])
+    elif re.search(r"coverage|covered area|cover karna", t):
+        out["parameters"] = ["max_ground_coverage_pct", "ground_coverage"]
+    elif re.search(r"\bfar\b|floor area ratio", t):
+        out["parameters"] = ["max_far"]
+    elif re.search(r"stor(e)?y|stories|storeys|how many floors|number of floors|manzil", t):
+        out["parameters"] = ["max_storeys_excl_basement"]
+    elif re.search(r"\bheight\b|how high|unchai", t):
+        out["parameters"] = ["max_height_ft"]
+    elif re.search(r"plinth", t):
+        out["parameters"] = ["plinth_max_ft", "plinth_min_ft"]
+    return out
+
+
 class RAGv2:
     """Production RAG v2 Retrieval Engine operating over data/rag_index/."""
 
@@ -98,6 +144,8 @@ class RAGv2:
         if not self.corpus or not self.postings:
             return []
 
+        want = understand(query)
+        query = to_latin(query)
         tokens = tokenize(query)
         if not tokens:
             return []
@@ -198,7 +246,49 @@ class RAGv2:
             results.append(hit)
 
         results.sort(key=lambda x: x["score"], reverse=True)
+        exact = self._exact_rules(want, auth_norm, verified_only)
+        if exact and purpose_norm in (None, "all", "bylaw"):
+            top = (results[0]["score"] if results else 1.0) + 1.0
+            for k, h in enumerate(exact):
+                h["score"] = round(top + (len(exact) - k) * 0.01, 4)
+            seen = {h["doc_id"] for h in exact}
+            results = exact + [h for h in results if h["doc_id"] not in seen]
         return results[: max(1, top_k)]
+
+    def _exact_rules(self, want: Dict[str, Any], authority: Optional[str], verified_only: bool) -> List[Dict[str, Any]]:
+        """A question that names a society, a plot size and a rule has one right row in the rules table: that row comes
+        first, before any text that merely uses the same words."""
+        auth = authority if authority and authority != "ALL" else want["authority"]
+        if not (auth and want["parameters"]):
+            return []
+        from generation.rules_applied import _rows, _size_ok
+        hits = []
+        for r in _rows():
+            if r["authority"] != auth or r["parameter"] not in want["parameters"] or r["status"] == "reference_only_superseded":
+                continue
+            if verified_only and r["status"] != "verified_quote":
+                continue
+            if want["marla"] is not None:
+                lo, hi = r.get("plot_min_marla"), r.get("plot_max_marla")
+                if lo or hi:
+                    a, b = float(lo or 0), float(hi or 1e9)
+                    if not (a <= want["marla"] <= b if str(r.get("max_inclusive")) == "True" else a <= want["marla"] < b):
+                        continue
+                elif not _size_ok(r, want["marla"] * float(r.get("marla_sqft") or 225.0) / 9.0, want["marla"]):
+                    continue
+            order = 0 if r["scope"] in ("approved_scheme", "dha_residential", "dha_ir_residential", "cda_sectors", "bahria_residential") else 1
+            hits.append((order, r["rule_id"], r))
+        hits.sort(key=lambda h: (h[0], h[1]))
+        out = []
+        for _, rid, r in hits[:6]:
+            d = self.by_doc_id.get(rid) or {}
+            ok = r["status"] == "verified_quote"
+            out.append({"chunk_id": d.get("chunk_id", rid), "doc_id": rid, "purpose": "bylaw", "authority": auth, "clause": r["clause"],
+                        "page": r["pdf_page"], "parameter": r["parameter"], "status": r["status"],
+                        "citation": f"[{auth} Clause {r['clause']} p.{r['pdf_page']} ({rid})]" + ("" if ok else " (needs a check)"),
+                        "text": d.get("text") or f"{auth} {r['plot_label']}: {r['parameter']} = {r['value']} {r['value_unit']}. {r['quote']}",
+                        "score": 0.0, "raw_data": d.get("raw_data") or dict(r)})
+        return out
 
     def similar_plans(
         self,

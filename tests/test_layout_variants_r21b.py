@@ -39,7 +39,7 @@ def test_solver_variants_distinct_and_deterministic(monkeypatch):
         assert r.get("corridor_fallback") is False
 
     assert len(set(fps)) == 3
-    assert concepts == ["classic", "front_court", "rear_court"]
+    assert concepts[0] in ("classic", "wing") and concepts[1:] == ["front_court", "rear_court"]
 
     # Deterministic: same variant twice gives identical fingerprint & concept
     r1_again = solve(brief, 35.0, 65.0, storeys=2, authority="CDA", variant_index=1)

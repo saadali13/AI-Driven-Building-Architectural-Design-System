@@ -17,14 +17,17 @@ export interface StageShot {
   el: number;
   dist: number;
   y: number;
-  lift: number;
+  /** highest floor still standing: the floors over it lift away so its rooms can be seen */
+  cut: number;
 }
 
 export const SHOTS: StageShot[] = [
-  { az: 36, el: 11, dist: 1.86, y: 12, lift: 0 },
-  { az: 58, el: 27, dist: 2.42, y: 20, lift: 13 },
-  { az: 20, el: 62, dist: 2.35, y: 0, lift: 0 },
-  { az: -24, el: 5, dist: 1.72, y: 12, lift: 0 },
+  { az: 34, el: 9, dist: 1.8, y: 13, cut: 9 },
+  { az: 32, el: 47, dist: 1.95, y: 3, cut: 0 },
+  { az: 46, el: 45, dist: 2.12, y: 9, cut: 1 },
+  { az: 62, el: 36, dist: 2.25, y: 14, cut: 9 },
+  { az: 20, el: 64, dist: 2.3, y: 0, cut: 9 },
+  { az: -24, el: 5, dist: 1.68, y: 12, cut: 9 },
 ];
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -37,7 +40,9 @@ function shotAt(p: number): StageShot {
   const t = ease(Math.min(1, Math.max(0, (x - i - 0.22) / 0.56)));
   const a = SHOTS[i], b = SHOTS[i + 1];
   const mix = (k: keyof StageShot) => a[k] + (b[k] - a[k]) * t;
-  return { az: mix('az'), el: mix('el'), dist: mix('dist'), y: mix('y'), lift: mix('lift') };
+  // 9 means "whole house": going to or from it, floors leave from the top down
+  const c0 = Math.min(a.cut, 2.99), c1 = Math.min(b.cut, 2.99);
+  return { az: mix('az'), el: mix('el'), dist: mix('dist'), y: mix('y'), cut: c0 + (c1 - c0) * t };
 }
 
 function softDisc(inner: string): THREE.CanvasTexture {
@@ -58,9 +63,10 @@ function softDisc(inner: string): THREE.CanvasTexture {
 }
 
 function prepare(scene: Scene3D, light: boolean) {
-  const built = buildHouse(light ? { ...scene, furniture: scene.furniture.filter((f) => (f.type || '').includes('car')) } : scene);
+  const built = buildHouse(light ? { ...scene, furniture: scene.furniture.filter((f) => /car|bike|bed|sofa|dining|counter/.test(f.type || '')) } : scene);
   const { root, byLevel, ceilings } = built;
   [built.surroundGroup, built.ground, built.plainGround].forEach((o) => o && root.remove(o));
+  // the parked cars arrive later as real models, so they are kept out of the merge
   Object.values(byLevel).forEach((g) => mergeStaticGroup(g));
   Object.values(ceilings).forEach((g) => mergeStaticGroup(g));
 
@@ -141,9 +147,15 @@ function Stage({ scene, progress, reduced, light, drag, onFirstFrame }: {
     // the house stands to the right of the words on a wide screen, under them on a phone
     if (wide) cam.setViewOffset(size.width, size.height, -size.width * 0.225, 0, size.width, size.height);
     else cam.setViewOffset(size.width, size.height, 0, -size.height * 0.2, size.width, size.height);
-    for (const [lv, g] of Object.entries(model.byLevel)) g.position.y = Number(lv) * s.lift;
-    for (const [lv, g] of Object.entries(model.ceilings)) g.position.y = (Number(lv) + 0.92) * s.lift;
-    const onPlan = Math.max(0, 1 - Math.abs(p * (SHOTS.length - 1) - 2) * 1.7);
+    // floors over the one being shown rise out of the picture; its own ceiling goes with them
+    const place = (g: THREE.Object3D, at: number) => {
+      const k = Math.min(1, Math.max(0, at - s.cut));
+      g.position.y = k * k * 46;
+      g.visible = k < 0.97;
+    };
+    for (const [lv, g] of Object.entries(model.byLevel)) place(g, Number(lv));
+    for (const [lv, g] of Object.entries(model.ceilings)) place(g, Number(lv) + 0.98);
+    const onPlan = Math.max(0, 1 - Math.abs(p * (SHOTS.length - 1) - 4) * 1.7);
     model.marks.children.forEach((c) => {
       const m = (c as THREE.Line).material as THREE.Material;
       m.opacity = 0.18 + 0.82 * onPlan;
@@ -156,12 +168,13 @@ function Stage({ scene, progress, reduced, light, drag, onFirstFrame }: {
   return <primitive object={model.root} />;
 }
 
-export default function HeroHouse({ sceneUrl, reduced, progress, onReady, onError }: {
+export default function HeroHouse({ sceneUrl, reduced, progress, onReady, onScene, onError }: {
   sceneUrl: string;
   reduced: boolean;
   /** 0..1 along the pinned stage, written by the page on scroll */
   progress: React.MutableRefObject<number>;
   onReady?: () => void;
+  onScene?: (s: Scene3D) => void;
   onError?: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -182,7 +195,7 @@ export default function HeroHouse({ sceneUrl, reduced, progress, onReady, onErro
     let alive = true;
     fetch(sceneUrl)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: Scene3D) => { if (alive) setScene(d); })
+      .then((d: Scene3D) => { if (alive) { setScene(d); onScene?.(d); } })
       .catch(() => { if (alive) onError?.(); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

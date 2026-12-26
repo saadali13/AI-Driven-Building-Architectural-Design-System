@@ -558,7 +558,7 @@ def report(lay: Dict[str, Any], brief: str, rows: List[Dict[str, Any]]) -> List[
     bnames = [str(r.get("name", "")).upper() for r in (lay.get("basement_floor") or {}).get("rooms", [])]
     have = {
         "swimming pool": any("SWIMMING POOL" in n for n in names),
-        "home theatre / cinema room": any("THEATRE" in n for n in names + bnames),
+        "home theatre / cinema room": any("THEATRE" in n or "MEDIA" in n for n in names + bnames),
         "basement": bool(bnames),
         "lift / elevator": any(n == "LIFT" for n in names),
     }
@@ -571,7 +571,8 @@ def report(lay: Dict[str, Any], brief: str, rows: List[Dict[str, Any]]) -> List[
     for key in ("cinema", "games", "library", "steam", "hall"):
         if key in w:
             nm = _B_ROOMS[key][0]
-            hit = [n for n in names + bnames if nm in n]
+            hit = [n for n in names + bnames if nm in n or (key == "cinema" and "MEDIA" in n)]
+            out = [r for r in out if not (r.get("asked") == LABELS[key] and r.get("status") == "NOT_DESIGNED")]     # said once
             out.append({"asked": LABELS[key], "placed": len(hit), "met": bool(hit),
                         "status": "MET" if hit else "NOT_DESIGNED", "where": ["basement"] if nm in bnames else [],
                         "note": f"{LABELS[key]} designed" if hit else

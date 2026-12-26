@@ -115,8 +115,21 @@ git pull --ff-only && bash deploy/update.sh
 `update.sh` builds the website first, starts the new version, waits until it answers, and goes back to the old one if it
 does not. Check the folder name first (`ls ~`): on some servers it is `~/archicraft-app`.
 
-Reset and verification emails need `ARCHAI_SMTP_HOST`, `ARCHAI_SMTP_PORT`, `ARCHAI_SMTP_USER`, `ARCHAI_SMTP_PASSWORD` and
-`ARCHAI_SMTP_FROM` in the server's `.env`. `.env.example` lists every setting.
+## Emails (password reset, messages, quotations, receipts)
+The site sends nothing until the server's own `.env` has the mail settings. Your laptop's `.env` is a different file.
+1. Google account → Security → turn on 2-Step Verification.
+2. https://myaccount.google.com/apppasswords → name it "ArchiCraft" → copy the 16 letters.
+3. On the server: `cd ~/archicraft && bash deploy/setup_email.sh`. It asks for the Gmail address and the 16 letters (not
+   shown), saves them, restarts the API and sends a test email.
+4. Not arrived? Look in Spam, then `docker compose -f deploy/docker-compose.yml logs api | grep email`.
+On your own computer do the same with `setup_email.bat`.
+Gmail sends up to about 500 emails a day. For more, use a mail service (Brevo, Resend, Amazon SES) with your own domain and
+put its host, user and password in the same five lines.
+`.env.example` lists every setting.
+
+## Builders' rates
+`python -m generation.builder_quotes` (in the api container) opens each builder's page again and marks a rate that is no
+longer printed there. Run it once a month; new builders and rates go into `data/costs/builder_rates.csv` with the page address.
 The server restarts the site by itself after a reboot (`restart: unless-stopped`).
 
 ## Checks before showing it to anyone

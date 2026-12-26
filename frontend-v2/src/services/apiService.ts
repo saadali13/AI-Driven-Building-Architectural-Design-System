@@ -67,6 +67,37 @@ export interface InterviewReply {
   notes?: string[];
   assumed?: string[];
   error?: string;
+  stages?: { id: string; label: string; state: 'done' | 'now' | 'open' }[];
+  plot?: { w: number; l: number; box?: { x0: number; y0: number; x1: number; y1: number } | null; authority?: string };
+}
+
+/** One builder's rate for this house: printed on their website, or written in their ArchiCraft listing. */
+export interface BuilderRate {
+  id: string;
+  builder: string;
+  scope: string;
+  scope_label: string;
+  low: number;
+  high: number;
+  total_low: number;
+  total_high: number;
+  includes?: string;
+  excludes?: string;
+  page_date?: string;
+  read_on?: string;
+  url?: string;
+  note?: string;
+  changed?: boolean;
+  city?: string;
+  price_text?: string;
+  rating?: number | null;
+  reviews?: number;
+}
+
+export interface BuilderRatesReply {
+  success: boolean;
+  published: { items: BuilderRate[]; status: string; note?: string | null };
+  listed: BuilderRate[];
 }
 
 export interface LayoutOptionItem {
@@ -328,6 +359,7 @@ class ApiService {
     requirements?: any;
     history?: Array<{ role: string; text: string }>;
     choice?: { question_id: string; option_id: string } | number | string;
+    layout_option_id?: string;
   }): Promise<any> {
     const res = await apiFetch(`${this.baseUrl}/api/regenerate`, {
       method: 'POST',
@@ -730,6 +762,22 @@ class ApiService {
     }
     // the server ended the other sessions and set a fresh session cookie for this device
     return data;
+  }
+
+  async emailPrefs(change?: { designs?: boolean; people?: boolean }): Promise<{ prefs: { designs: boolean; people: boolean }; email_ready?: boolean }> {
+    const res = await apiFetch(`${this.baseUrl}/api/account/email-prefs`, change
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(change) }
+      : { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`Your email settings could not be ${change ? 'saved' : 'loaded'} (HTTP ${res.status}).`);
+    return res.json();
+  }
+
+  async builderRates(q: { city: string; sqft: number; marla?: number; tier?: string }): Promise<BuilderRatesReply> {
+    const p = new URLSearchParams({ city: q.city, sqft: String(Math.round(q.sqft)), tier: q.tier || 'standard' });
+    if (q.marla) p.set('marla', String(q.marla));
+    const res = await apiFetch(`${this.baseUrl}/api/cost/builders?${p}`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`The builders' rates could not be loaded (HTTP ${res.status}).`);
+    return res.json();
   }
 
   async quickCost(payload: {

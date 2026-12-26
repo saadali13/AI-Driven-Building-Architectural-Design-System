@@ -18,6 +18,12 @@ QA_FILE = os.path.join(PROJECT_ROOT, "data", "d9_qa_pairs", "qa_pairs.jsonl")
 OUT_FILE = os.path.join(PROJECT_ROOT, "output", "audit", "rag_eval.json")
 
 
+# The question file names six rules by ids that no index ever had. They are the rows below: society, plot size and
+# rule taken from the id itself, row looked up in data/rules/rules_table.csv.
+GOLD_ROWS = {"lda_cov_5m": ("R0034",), "lda_height_res": ("R0033",), "lda_front_5m": ("R0004",),
+             "lda_front_10m": ("R0007",), "lda_side_5m": ("R0006",), "lda_side_10m": ("R0009",)}
+
+
 def evaluate_rag():
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
     rag = RAGv2.get_instance()
@@ -40,7 +46,7 @@ def evaluate_rag():
 
     for q in eval_queries:
         question = q.get("question", "")
-        grounding_ids = set(q.get("grounding_ids", []))
+        grounding_ids = {r for g in q.get("grounding_ids", []) for r in GOLD_ROWS.get(g, (g,))}
 
         results = rag.search(query=question, top_k=10)
         retrieved_ids = [r["doc_id"] for r in results]

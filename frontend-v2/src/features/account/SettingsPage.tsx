@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BILLING_ENABLED } from '../../config/billing';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import * as Tabs from '@radix-ui/react-tabs';
 import {
   Bell,
@@ -21,6 +21,8 @@ import { getRoleHomeRoute, ROLE_LABELS } from '../../auth/permissions';
 import { SecuritySection } from './SecuritySection';
 
 export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = 'profile' }) => {
+  const [params] = useSearchParams();
+  const openTab = params.get('tab') || defaultTab;
   const { user, logout } = useAuth();
   const { preference, setPreference } = useTheme();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -30,11 +32,25 @@ export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = '
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const [notifPrefs, setNotifPrefs] = useState({
-    designReady: true,
-    commentsAndShares: true,
-    securityAlerts: true,
-  });
+  const [mail, setMail] = useState<{ designs: boolean; people: boolean } | null>(null);
+  const [mailNote, setMailNote] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    apiService.emailPrefs().then((d) => live && setMail(d.prefs)).catch((e) => live && setMailNote(e.message));
+    return () => { live = false; };
+  }, []);
+  const saveMail = async (change: { designs?: boolean; people?: boolean }) => {
+    const before = mail;
+    setMail((m) => (m ? { ...m, ...change } : m));
+    setMailNote(null);
+    try {
+      setMail((await apiService.emailPrefs(change)).prefs);
+      setMailNote('Saved.');
+    } catch (e: any) {
+      setMail(before);
+      setMailNote(e?.message || 'Your choice was not saved.');
+    }
+  };
 
   const notificationsPath = user ? `${getRoleHomeRoute(user.role)}/notifications` : '/login';
   const profilePath = user ? `${getRoleHomeRoute(user.role)}/profile` : '/login';
@@ -79,7 +95,7 @@ export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = '
         description="Profile, account, security, notification preferences, appearance, and billing."
       />
 
-      <Tabs.Root defaultValue={defaultTab} className="space-y-4">
+      <Tabs.Root defaultValue={openTab} className="space-y-4">
         <Tabs.List
           aria-label="Settings sections"
           className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-3"
@@ -217,8 +233,8 @@ export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = '
               <div className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-[var(--accent)]" />
                 <div>
-                  <h2 className="text-sm font-bold text-[var(--ink)]">Notification Preferences</h2>
-                  <p className="text-xs text-[var(--muted)]">Choose which studio alerts appear in your feed.</p>
+                  <h2 className="text-base font-semibold text-[var(--ink)]">Emails you get</h2>
+                  <p className="text-sm text-[var(--muted)]">Everything also appears in your feed on the site.</p>
                 </div>
               </div>
               <Link to={notificationsPath}>
@@ -227,44 +243,29 @@ export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = '
             </div>
 
             <div className="divide-y divide-[var(--border)]">
-              {(
-                [
-                  {
-                    key: 'designReady',
-                    title: 'Design generation & solver updates',
-                    desc: 'Notify when a floor plan, elevation, or cost estimate finishes.',
-                  },
-                  {
-                    key: 'commentsAndShares',
-                    title: 'Shared plans & comments',
-                    desc: 'Notify when an architect or reviewer comments on a plan pin.',
-                  },
-                  {
-                    key: 'securityAlerts',
-                    title: 'Security & sign-in alerts',
-                    desc: 'Notify on new sessions, password updates, or 2FA changes.',
-                  },
-                ] as const
-              ).map((item) => (
-                <label
-                  key={item.key}
-                  className="py-3 flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-[var(--ink)]">{item.title}</p>
-                    <p className="text-xs text-[var(--muted)]">{item.desc}</p>
-                  </div>
+              {([
+                { key: 'designs', title: 'My designs', desc: 'A design is ready, someone commented, or an architect finished a review.' },
+                { key: 'people', title: 'Messages and work', desc: 'Messages, shared designs, bids, quotations, milestones and consultations.' },
+              ] as const).map((item) => (
+                <label key={item.key} className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3">
+                  <span>
+                    <span className="block text-[15px] font-medium text-[var(--ink)]">{item.title}</span>
+                    <span className="block text-sm text-[var(--muted)]">{item.desc}</span>
+                  </span>
                   <input
                     type="checkbox"
-                    checked={notifPrefs[item.key]}
-                    onChange={(e) =>
-                      setNotifPrefs((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                    }
-                    className="h-4 w-4 accent-[var(--accent)] rounded"
+                    disabled={!mail}
+                    checked={mail?.[item.key] ?? false}
+                    onChange={(e) => void saveMail({ [item.key]: e.target.checked })}
+                    className="h-5 w-5 rounded accent-[var(--accent)]"
                   />
                 </label>
               ))}
+              <p className="py-3 text-sm text-[var(--muted)]">
+                Security, payment, verification and complaint emails are always sent.
+              </p>
             </div>
+            {mailNote && <p role="status" className="text-sm text-[var(--text-2)]">{mailNote}</p>}
           </Card>
         </Tabs.Content>
 

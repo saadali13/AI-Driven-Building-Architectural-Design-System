@@ -226,6 +226,15 @@ FURNITURE_CATALOG: Dict[str, Dict[str, Any]] = {
         "status": ENGINEERING_DEFAULT_LABEL,
     },
 
+    "motorbike": {
+        "name": "Motorbike (125 cc)",
+        "category": "vehicle",
+        "w_ft": 2.70,
+        "l_ft": 6.60,
+        "source": ENGINEERING_DEFAULT_LABEL,
+        "status": ENGINEERING_DEFAULT_LABEL,
+    },
+
     # --- DINING & STUDY ADDITIONS ---
     "dining_table_4seat": {
         "name": "4-Seater Dining Table & Chairs",
@@ -321,6 +330,12 @@ def get_symbol_primitives(symbol_type: str, w_ft: float, l_ft: float) -> Dict[st
 
     st = symbol_type.lower()
 
+    if "motorbike" in st:
+        # two wheels, tank and seat on the centre line, handlebar across the front
+        r = [[-0.18, -hl, 0.18, -hl + 1.9], [-0.18, hl - 1.9, 0.18, hl], [-0.36, -1.55, 0.36, 0.75], [-0.47, 0.45, 0.47, 1.85]]
+        primitives["detail_rects"] = r
+        primitives["detail_lines"] = [[[-hw, 1.55], [-0.3, 1.95], [0.3, 1.95], [hw, 1.55]]]
+        return primitives
     if "bed" in st and "nightstand" not in st and "bedside" not in st and "sofa" not in st:
         # 1. Headboard thickness at rear wall (y = hl)
         head_d = 0.35

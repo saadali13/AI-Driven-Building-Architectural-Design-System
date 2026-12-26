@@ -49,6 +49,8 @@ const SAMPLE_OPTIONS: LayoutOptionItem[] = [
   },
 ];
 
+import { NewVariationModal, RefineDesignDrawer } from '../features/workspace/RefineDesignDrawer';
+
 describe('R21c LayoutOptionsPicker & NewDesignPage variant selection', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -89,7 +91,7 @@ describe('R21c LayoutOptionsPicker & NewDesignPage variant selection', () => {
     expect(onSelect).toHaveBeenCalledWith(1);
   });
 
-  it('loads layout options on brief review and passes selected variant_index to startGenerateJob', async () => {
+  it('offers no layouts while the requirements are checked, and generates directly', async () => {
     vi.spyOn(apiService, 'readBrief').mockResolvedValue({
       prompt: '10 marla 35x65, 2 storey, 4 bedrooms, kitchen, lounge, car porch',
       plot: { width_ft: 35, length_ft: 65, label: '10 Marla' },
@@ -97,45 +99,49 @@ describe('R21c LayoutOptionsPicker & NewDesignPage variant selection', () => {
       understood_as: '10 Marla 2-storey house',
       checklist: ['4 bedrooms'],
     });
-    const getOptionsSpy = vi
-      .spyOn(apiService, 'getLayoutOptions')
-      .mockResolvedValue({ success: true, options: SAMPLE_OPTIONS });
-    const startJobSpy = vi
-      .spyOn(apiService, 'startGenerateJob')
-      .mockResolvedValue({ success: true, job_id: 'job-r21c-1' });
+    const getOptionsSpy = vi.spyOn(apiService, 'getLayoutOptions').mockResolvedValue({ success: true, options: SAMPLE_OPTIONS });
+    const startJobSpy = vi.spyOn(apiService, 'startGenerateJob').mockResolvedValue({ success: true, job_id: 'job-r21c-1' });
 
     render(
       <MemoryRouter>
         <NewDesignPage />
       </MemoryRouter>
     );
-
-    const textarea = screen.getByLabelText(/Describe your home/i);
-    fireEvent.change(textarea, {
+    fireEvent.change(screen.getByLabelText(/Describe your home/i), {
       target: { value: '10 marla 35x65, 2 storey, 4 bedrooms, kitchen, lounge, car porch' },
     });
-
     fireEvent.click(screen.getByRole('button', { name: /Prepare design brief/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('layout-options-picker')).toBeTruthy();
-    });
-
-    expect(getOptionsSpy).toHaveBeenCalled();
-    expect(screen.getByText('Front courtyard')).toBeTruthy();
-    expect(screen.queryByText(/front_court/i)).toBeNull();
-
-    fireEvent.click(screen.getByTestId('layout-option-1'));
-
-    const checkbox = screen.getByRole('checkbox');
-    fireEvent.click(checkbox);
-
+    fireEvent.click(await screen.findByRole('checkbox'));
+    expect(screen.queryByTestId('layout-options-picker')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Approve & Generate/i }));
+    await waitFor(() => expect(startJobSpy).toHaveBeenCalled());
+    expect(getOptionsSpy).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(startJobSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ variant_index: 1 })
-      );
+  it('offers three layouts when a new layout is asked for, and builds the one picked', async () => {
+    vi.spyOn(apiService, 'getProjectVersions').mockResolvedValue([]);
+    const getOptionsSpy = vi.spyOn(apiService, 'getLayoutOptions').mockResolvedValue({
+      success: true,
+      options: SAMPLE_OPTIONS.map((o) => ({ ...o, option_id: `tok.${o.variant_index}` })),
     });
+    const onConfirm = vi.fn();
+    render(<NewVariationModal open onClose={() => {}} busy={false} onConfirm={onConfirm} projectId="p1" currentVersion={1} brief="10 marla 35x65, 4 bedrooms" />);
+    fireEvent.click(await screen.findByTestId('layout-option-1'));
+    expect(getOptionsSpy).toHaveBeenCalledWith(expect.objectContaining({ prompt: '10 marla 35x65, 4 bedrooms', max_options: 3 }));
+    expect(onConfirm).toHaveBeenCalledWith(undefined, 'tok.1');
+  });
+
+  it('a layout request typed as a refinement opens the layouts instead of editing the plan', async () => {
+    vi.spyOn(apiService, 'getProjectVersions').mockResolvedValue([]);
+    const onSubmit = vi.fn();
+    const onOpenVariation = vi.fn();
+    render(
+      <RefineDesignDrawer open onClose={() => {}} currentVersion={1} busy={false} error={null} questions={null} onSubmit={onSubmit}
+        onAnswerChoice={() => {}} projectId="p1" onOpenVariation={onOpenVariation} />
+    );
+    fireEvent.change(screen.getByLabelText('What would you like to change?'), { target: { value: 'give me a different layout' } });
+    fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
+    expect(onOpenVariation).toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

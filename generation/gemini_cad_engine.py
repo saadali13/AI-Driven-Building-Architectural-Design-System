@@ -2556,7 +2556,10 @@ def synthesize_design(
                     _seen = set(_var.used(_own, _bk)["keys"])
                     typo_layout.setdefault("front_variation", _var.front_for(_own, _bk))
                     if _seen and _var.layout_key(typo_layout) in _seen:
+                        _t_var = time.monotonic()
                         for _k in range(1, 5):
+                            if time.monotonic() - _t_var > 8.0:
+                                break                    # a tight brief: few plans fit it, and each search is long
                             _alt = _program_solve(**dict(_solve_kw, variant_index=_v_idx + _k), explore_alternatives=False)
                             if _alt.get("success") and _var.layout_key(_alt) not in _seen:
                                 _alt["front_variation"] = typo_layout["front_variation"]
@@ -3671,6 +3674,9 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
     llm = extract_requirements_llm(brief, api_key) if brief else {}
     site = merge_llm_site(site, llm, brief)
     W, L = site.get("width_ft"), site.get("length_ft")
+    from generation.plot_context import four_sides as _four
+    if _four(brief) and site.get("plot_source") != "prompt":
+        W = L = None                    # the four sides say more than "10 marla"
     if not (W and L):
         # a shaped plot given by its edges ("30 ft on the road, 40 ft at the back, 60 ft deep") or corner points:
         # the rectangle around it is the plot; the shape itself is read later (plot_context)

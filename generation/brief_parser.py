@@ -302,10 +302,10 @@ def parse_brief(prompt: str, plot_w: float = 0, plot_l: float = 0, floors: int =
         r"\bno\s+(car\s+)?(porch|parking|garage)",
         r"without\s+(a\s+)?(car\s+)?(porch|parking|garage)",
         r"exclud\w+\s+(a\s+|the\s+)?(car\s+)?(porch|parking|garage)",
-        r"\b(bike|motor\s*bike|motorcycle|motor\s*cycle|cycle)\s+(parking|space|porch)\b(?![^.]{0,40}\bcar)",
         r"\bno\s+(car|cars|vehicle|gaari|gari)\b",
         r"\b(don'?t|do\s+not)\s+(have|own)\s+(a\s+)?car\b",
-    )
+    ) or (_has(t, r"\b(bike|motor\s*bike|motorcycle|motor\s*cycle|cycle)s?\s+(parking|space|porch)\b") and
+          not _has(t, r"\bcars?\b", r"\bgaa?ri\b", r"\bvehicle"))        # bikes only: no car porch
 
     # Cars
     m = re.search(r"\b(\d|one|single|two|double|three|triple)\s*(car|cars|vehicle|vehicles)\b", t)
@@ -353,7 +353,7 @@ def parse_brief(prompt: str, plot_w: float = 0, plot_l: float = 0, floors: int =
     req["garden"] = garden_mentions > roof_garden_mentions
     req["rear_lawn"] = _has(t, r"(rear|back)\s*(lawn|garden|yard)", r"(lawn|garden)\s*(at|in) (the )?(rear|back)")
 
-    req["drawing_room"] = not _has(t, r"no drawing", r"without (a )?drawing")
+    req["drawing_room"] = not _has(t, r"\b(no|without)\s+(a\s+|any\s+)?(separate\s+|formal\s+)?drawing")
     # only what the brief names is required (no drawing room / car porch is assumed when the brief is silent)
     req["drawing_stated"] = _has(t, r"drawing", r"majlis", r"formal\s+(guest|sitting)", r"guest\s+(sitting|lounge)")
     req["porch_stated"] = _has(t, r"porch", r"garage", r"parking", r"\bcars?\b", r"vehicle", r"drive ?way")

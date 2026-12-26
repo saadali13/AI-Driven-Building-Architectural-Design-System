@@ -254,7 +254,10 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                 scene["leaves"].append({"level": lv, "z0": round(z0, 3), "hinge": lf["hinge"],
                                         "tip": [round(tip[0], 3), round(tip[1], 3)],
                                         "h": 7.5 if str(o.get("kind", "")).startswith("main") else 7.0,
-                                        "ext": True, "open_tip": lf["tip"]})
+                                        "ext": True, "open_tip": lf["tip"],
+                                        **({"glazed": True} if lv >= 1 and not roof and any(
+                                            r.get("id") in (o.get("room_id"), o.get("from_id")) and _cat(r) in
+                                            ("bedroom", "lounge", "study", "drawing", "dining", "lobby") for r in rooms) else {})})
         # ---- floors and slabs ----
         built = []
         for r in rooms:
@@ -296,32 +299,18 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                 if _cat(r) != "stair":
                     continue
                 x0, y0, x1, y1 = _rect(r)
-                long_y = (y1 - y0) >= (x1 - x0)
-                n = max(14, int(round(H["ftf"] / 0.583)))
-                n1 = n // 2
-                rise = H["ftf"] / n
-                steps = []
-                run_len = ((y1 - y0) if long_y else (x1 - x0)) - 3.5
-                tread1 = max(0.75, run_len / max(1, n1))
-                tread2 = max(0.75, run_len / max(1, n - n1))      # an odd step count: the second flight has one more
-                for k in range(n):
-                    flight = 0 if k < n1 else 1
-                    j = k if flight == 0 else k - n1
-                    tread = tread1 if flight == 0 else tread2
-                    zt = z0 + (k + 1) * rise
-                    if long_y:
-                        half = (x1 - x0) / 2.0
-                        sx0, sx1 = (x0, x0 + half) if flight == 0 else (x0 + half, x1)
-                        sy0 = y0 + j * tread if flight == 0 else y1 - 3.5 - (j + 1) * tread
-                        steps.append([round(sx0, 3), round(sy0, 3), round(sx1, 3), round(sy0 + tread, 3), round(zt, 3)])
-                    else:
-                        half = (y1 - y0) / 2.0
-                        sy0, sy1 = (y0, y0 + half) if flight == 0 else (y0 + half, y1)
-                        sx0 = x0 + j * tread if flight == 0 else x1 - 3.5 - (j + 1) * tread
-                        steps.append([round(sx0, 3), round(sy0, 3), round(sx0 + tread, 3), round(sy1, 3), round(zt, 3)])
-                land = [x0, y1 - 3.5, x1, y1] if long_y else [x1 - 3.5, y0, x1, y1]
-                scene["stairs"].append({"level": lv, "z0": round(z0, 3), "steps": steps,
-                                        "landing": [round(v, 3) for v in land] + [round(z0 + n1 * rise, 3)]})
+                from generation.stairs import build as _stair, finish_for, kind_for
+                g = _stair(x0, y0, x1, y1, z0, H["ftf"], kind_for(layout, x1 - x0, y1 - y0))
+                st_ = {"level": lv, "z0": round(z0, 3), "steps": g["steps"], "kind": g["kind"],
+                       "finish": finish_for(recipe_key)}
+                if g["wedges"]:
+                    st_["wedges"] = g["wedges"]
+                if g["landing"]:
+                    st_["landing"] = [round(v, 3) for v in g["landing"]]
+                for k in ("centre", "hub"):
+                    if k in g:
+                        st_[k] = g[k]
+                scene["stairs"].append(st_)
         # ---- furniture (room_furnisher: the list the 2D plan and the checks use) ----
         for it in f.get("furniture") or []:
             on_porch = lv == 0 and it.get("room_id") in porch_ids
@@ -408,7 +397,7 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
         scene["front"] = {
             "recipe_key": front["recipe_key"], "style": front["style_name"], "variation": front["variation"]["id"],
             "colours": front["colours"],
-            "boxes": [{"kind": s["role"], "x0": round(s["x0"], 3), "y0": round(s["y0"], 3), "x1": round(s["x1"], 3),
+            "boxes": [{"kind": s.get("front_box") or s["role"], **{k: s[k] for k in ("material", "jamb", "rise") if s.get(k) is not None}, "x0": round(s["x0"], 3), "y0": round(s["y0"], 3), "x1": round(s["x1"], 3),
                        "y1": round(s["y1"], 3), "z0": round(s["z0"], 3), "z1": round(s["z1"], 3), "color": s["color"]}
                       for s in solids],
             "trees": front.get("trees", []),

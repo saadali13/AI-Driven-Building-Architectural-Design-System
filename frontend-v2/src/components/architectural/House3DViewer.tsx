@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { buildFurniture } from './houseFurniture';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
@@ -33,7 +34,7 @@ export interface Scene3D {
   leaves: { level: number; z0: number; hinge: Pt; tip: Pt; h: number }[];
   floors: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; finish: string; room: string }[];
   slabs: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; t: number }[];
-  stairs: { level: number; z0: number; steps: number[][]; landing: number[] }[];
+  stairs: { level: number; z0: number; steps: number[][]; landing?: number[]; kind?: string; finish?: string; wedges?: { poly: Pt[]; z: number }[]; centre?: Pt; hub?: number }[];
   parapets: { level: number; z0: number; h: number; kind: string; line: Pt[] }[];
   columns: { x: number; y: number; z0: number; z1: number; w: number }[];
   furniture: { level: number; z: number; type: string; x: number; y: number; w: number; l: number; rot: number }[];
@@ -44,7 +45,7 @@ export interface Scene3D {
   boundary: { h_front: number; h: number; t: number; gate: [number, number] | null };
   front?: {
     style?: string; variation?: string;
-    boxes: { kind: string; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; color: string }[];
+    boxes: { kind: string; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; color: string; material?: string; jamb?: number; rise?: number }[];
     trees: { x: number; y: number; r: number; trunk_h: number }[];
   };
   wells?: { level: number; x0: number; y0: number; x1: number; y1: number }[];
@@ -106,8 +107,8 @@ const TIME_PRESETS: Record<
     pos: [-45, 135, 55],
   },
   evening: {
-    skyTop: '#2E3A5C',
-    skyMid: '#7A6378',
+    skyTop: '#3B4F78',
+    skyMid: '#97879A',
     horizon: '#E89A5C',
     sunColor: '#FFB87A',
     sunInt: 2.7,
@@ -167,10 +168,14 @@ function finishCarMaterial(m: THREE.Material, paint: { hex: string; metal: numbe
     case 'trim': return make({ color: '#15171A', metalness: 0.1, roughness: 0.6 });
     case 'taillight': return make({ color: '#8E0E14', emissive: new THREE.Color('#5A0407'), emissiveIntensity: 0.7, roughness: 0.18, clearcoat: 1 });
     case 'headlight': return make({ color: '#F4F7FA', emissive: new THREE.Color('#DCE8F2'), emissiveIntensity: 0.35, roughness: 0.08, clearcoat: 1 });
+    case 'grille': return make({ color: '#0B0D0F', metalness: 0.5, roughness: 0.35, envMapIntensity: 1.2 });
+    case 'seat': return make({ color: '#17181A', metalness: 0, roughness: 0.75 });
+    case 'engine': return make({ color: '#6F6C64', metalness: 0.85, roughness: 0.4 });
+    case 'accent': return make({ color: '#A8834A', metalness: 0.9, roughness: 0.32 });
     default: return m;
   }
 }
-type CarKind = 'sedan' | 'suv' | 'supercar';
+type CarKind = 'sedan' | 'suv' | 'coupe' | 'supercar' | 'bike';
 const carGlbCache = new Map<CarKind, Promise<THREE.Group | null>>();
 function loadCarGlb(kind: CarKind): Promise<THREE.Group | null> {
   const existing = carGlbCache.get(kind);
@@ -466,16 +471,25 @@ function makeSkyTexture(tod: TimeOfDay): THREE.CanvasTexture | undefined {
 function makeCloudTexture(): THREE.CanvasTexture | undefined {
   if (typeof document === 'undefined') return undefined;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 64;
+  canvas.width = 512;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (!ctx) return undefined;
-  const grad = ctx.createRadialGradient(64, 32, 6, 64, 32, 56);
-  grad.addColorStop(0, 'rgba(255,255,255,0.75)');
-  grad.addColorStop(0.55, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 64);
+  // many soft puffs, larger in the middle and along a flat base; none reaches the edge of the picture
+  const rnd = seeded(41);
+  for (let i = 0; i < 90; i++) {
+    const t = rnd() * 2 - 1;
+    const env = Math.sqrt(1 - t * t);
+    const r = 14 + 34 * env * (0.4 + 0.6 * rnd());
+    const x = 256 + t * 178;
+    const y = 150 - rnd() * 74 * env;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.20)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.09)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -681,6 +695,53 @@ function applyWorldUVs(root: THREE.Object3D) {
 }
 
 // Shared material factory per scene build
+/** Pieces of the front that are not boxes: round columns, arches, gable ends and tiled lean-to roofs. */
+function facadeShape(bx: { kind: string; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; jamb?: number; rise?: number }, m: THREE.Material): THREE.Object3D | null {
+  const { x0, x1, y0, y1, z0, z1 } = bx;
+  const slab = (shape: THREE.Shape, depth: number) => {
+    const o = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 20 }), m);
+    o.position.z = -y1;
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  };
+  if (bx.kind === 'round_column') {
+    const g = new THREE.Group(), r = (x1 - x0) / 2, h = z1 - z0;
+    // base, tapered shaft with a slight swell, ring and capital as one turned profile
+    const prof = [[0, 0], [r * 1.22, 0], [r * 1.22, 0.28], [r * 1.05, 0.4], [r * 1.12, 0.52], [r * 0.9, 0.66], [r * 0.92, h * 0.35], [r * 0.78, h - 1.0], [r * 0.9, h - 0.92], [r * 0.8, h - 0.82], [r * 1.12, h - 0.5], [0, h - 0.5]];
+    const c = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 26), m);
+    c.position.set((x0 + x1) / 2, z0, -(y0 + y1) / 2);
+    c.castShadow = c.receiveShadow = true;
+    g.add(c, boxMesh(x0 - r * 0.24, y0 - r * 0.24, x1 + r * 0.24, y1 + r * 0.24, z1 - 0.5, z1, m));
+    return g;
+  }
+  if (bx.kind === 'arcade') {
+    const j = bx.jamb ?? 1, rise = bx.rise ?? 2, a = x0 + j, b = x1 - j, c = (a + b) / 2, hw = (b - a) / 2;
+    const s = new THREE.Shape();
+    s.moveTo(x0, z0); s.lineTo(x0, z1); s.lineTo(x1, z1); s.lineTo(x1, z0); s.lineTo(b, z0);
+    for (let k = 1; k <= 24; k++) s.lineTo(c + hw * Math.cos((Math.PI * k) / 24), z0 + rise * Math.sin((Math.PI * k) / 24));
+    s.lineTo(x0, z0);
+    return slab(s, y1 - y0);
+  }
+  if (bx.kind === 'pediment') {
+    const g = new THREE.Group(), c = (x0 + x1) / 2, o = Math.min(0.5, (y1 - y0) * 0.4);
+    const s = new THREE.Shape(); s.moveTo(x0, z0); s.lineTo(x1, z0); s.lineTo(c, z1); s.lineTo(x0, z0);
+    g.add(slab(s, y1 - y0));
+    for (const [ax, az, bxx, bz] of [[x0, z0, c, z1], [c, z1, x1, z0]]) {     // raking cornice, a little proud of the gable
+      const t = new THREE.Shape(); t.moveTo(ax, az); t.lineTo(bxx, bz); t.lineTo(bxx, bz + 0.3); t.lineTo(ax, az + 0.3); t.lineTo(ax, az);
+      g.add(slab(t, y1 - y0 + o));
+    }
+    return g;
+  }
+  if (bx.kind === 'eave') {
+    const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(y1 - y0, z1 - z0); s.lineTo(y1 - y0, z1 - z0 - 0.35); s.lineTo(0, -0.3); s.lineTo(0, 0);
+    const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }), m);
+    o.rotation.y = Math.PI / 2;
+    o.position.set(x0, z0, -y0);
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  }
+  return null;
+}
 function createMatFactory() {
   const cache = new Map<string, THREE.Material>();
   return (rawColor: string, opts: Partial<THREE.MeshStandardMaterialParameters> = {}, texKind?: TexKind, _repeat = 2) => {
@@ -837,123 +898,6 @@ function pitchedRoofCap(x0: number, y0: number, x1: number, y1: number, z0: numb
   return mesh;
 }
 
-function furniture(
-  f: Scene3D['furniture'][number],
-  pal: Record<string, string>,
-  mat: ReturnType<typeof createMatFactory>
-) {
-  const g = new THREE.Group();
-  const swap = f.rot === 90 || f.rot === 270;
-  const W = swap ? f.l : f.w;
-  const D = swap ? f.w : f.l;
-  const t = f.type || '';
-  const fabric = mat('#8C9AA8', { roughness: 0.9 });
-  const wood = mat(pal.wood_accent || '#8B5A2B', { roughness: 0.65 }, 'wood', 1);
-  const white = mat('#F5F5F2', { roughness: 0.5 });
-  const dark = mat('#2B2F36', { roughness: 0.45 });
-  const steel = mat('#B8BEC6', { metalness: 0.55, roughness: 0.35 });
-  const linen = mat('#E9E4DA', { roughness: 0.92 });
-  const add = (x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, m: THREE.Material) =>
-    g.add(boxMesh(x0 - W / 2, y0 - D / 2, x1 - W / 2, y1 - D / 2, z0, z1, m));
-
-  if (t.startsWith('bed')) {
-    add(0, 0, W, D, 0, 1.2, wood);
-    add(0.15, 0.1, W - 0.15, D - 0.4, 1.2, 1.9, linen);
-    add(0, D - 0.4, W, D, 0, 3.6, wood);
-    const pw = Math.min(2.2, (W - 0.6) / 2);
-    add(0.3, D - 2.0, 0.3 + pw, D - 0.6, 1.9, 2.3, white);
-    if (W > 4) add(W - 0.3 - pw, D - 2.0, W - 0.3, D - 0.6, 1.9, 2.3, white);
-    add(0.15, 0.1, W - 0.15, D * 0.45, 1.9, 2.0, mat('#7A8FA6'));
-  } else if (t.startsWith('sofa') || t === 'armchair') {
-    const cush = mat('#A9B5C0', { roughness: 0.9 });
-    add(0.1, 0.1, W - 0.1, D, 0.25, 1.1, fabric);
-    for (const [x, y] of [[0.15, 0.15], [W - 0.35, 0.15], [0.15, D - 0.35], [W - 0.35, D - 0.35]]) add(x, y, x + 0.2, y + 0.2, 0, 0.25, dark);
-    add(0, D - 0.75, W, D, 1.1, 3.0, fabric);
-    add(0, 0, 0.55, D, 1.1, 2.3, fabric);
-    add(W - 0.55, 0, W, D, 1.1, 2.3, fabric);
-    const nc = Math.max(1, Math.round((W - 1.1) / 2.2));
-    const cw = (W - 1.1) / nc;
-    for (let k = 0; k < nc; k++) {
-      add(0.55 + k * cw + 0.04, 0.1, 0.55 + (k + 1) * cw - 0.04, D - 0.75, 1.1, 1.6, cush);
-      add(0.55 + k * cw + 0.06, D - 1.15, 0.55 + (k + 1) * cw - 0.06, D - 0.75, 1.6, 2.8, cush);
-    }
-  } else if (t.includes('wardrobe') || t.includes('cupboard') || t.includes('almirah')) {
-    add(0, 0, W, D, 0, 7.0, wood);
-    for (let k = 1; k < Math.max(2, Math.round(W / 1.5)); k++) add(k * W / Math.max(2, Math.round(W / 1.5)) - 0.02, -0.02, k * W / Math.max(2, Math.round(W / 1.5)) + 0.02, 0.02, 0.3, 6.8, dark);
-  } else if (t.includes('nightstand') || t.includes('side_table')) {
-    add(0, 0, W, D, 0, 2.0, wood);
-  } else if (t.includes('coffee_table') || t.includes('dining_table') || t.includes('desk') || t.includes('table')) {
-    const h = t.includes('coffee') ? 1.4 : 2.5;
-    add(0, 0, W, D, h - 0.15, h, wood);
-    for (const [x, y] of [[0.1, 0.1], [W - 0.3, 0.1], [0.1, D - 0.3], [W - 0.3, D - 0.3]]) add(x, y, x + 0.2, y + 0.2, 0, h - 0.15, wood);
-  } else if (t.includes('chair')) {
-    add(0, 0, W, D, 1.4, 1.6, wood); add(0, D - 0.2, W, D, 1.6, 3.0, wood);
-    for (const [x, y] of [[0, 0], [W - 0.15, 0], [0, D - 0.15], [W - 0.15, D - 0.15]]) add(x, y, x + 0.15, y + 0.15, 0, 1.4, wood);
-  } else if (t.includes('tv')) {
-    add(0, 0, W, D, 0, 1.6, wood);
-    add(W * 0.15, D - 0.25, W * 0.85, D - 0.1, 2.6, 5.0, dark);
-  } else if (t.includes('counter') || t.includes('sink') || t.includes('hob') || t.includes('kitchen')) {
-    add(0, 0, W, D, 0, 2.8, white);
-    add(0, 0, W, D, 2.8, 3.0, mat('#5A5F66', { roughness: 0.4 }));
-    if (t.includes('sink')) add(W * 0.25, D * 0.2, W * 0.75, D * 0.8, 2.95, 3.0, steel);
-    if (t.includes('hob')) for (const [x, y] of [[0.3, 0.3], [0.3, 0.6], [0.6, 0.3], [0.6, 0.6]]) add(W * x - 0.3, D * y - 0.3, W * x + 0.3, D * y + 0.3, 3.0, 3.05, dark);
-    if (D > 1.5) add(0, D - 1.1, W, D, 5.0, 7.0, white);
-  } else if (t.includes('fridge') || t.includes('refrigerator')) {
-    add(0, 0, W, D, 0, 6.0, steel);
-  } else if (t.includes('water_closet') || t.includes('wc') || t.includes('toilet')) {
-    add(W * 0.2, D * 0.25, W * 0.8, D, 0, 1.3, white); add(W * 0.15, D - 0.6, W * 0.85, D, 1.3, 2.6, white);
-  } else if (t.includes('basin') || t.includes('vanity')) {
-    add(0, 0, W, D, 0, 2.7, wood); add(W * 0.2, D * 0.2, W * 0.8, D * 0.8, 2.7, 2.85, white);
-    add(0, D - 0.1, W, D, 3.5, 5.5, mat('#DDE7EE', { metalness: 0.65, roughness: 0.08 }));
-  } else if (t.includes('shower')) {
-    add(0, 0, W, D, 0, 0.2, white);
-    add(0, 0, W, 0.05, 0.2, 6.5, new THREE.MeshPhysicalMaterial({ color: '#CFE6F2', transparent: true, opacity: 0.4, roughness: 0.08, transmission: 0.65 }));
-  } else if (t.startsWith('car')) {
-    const suv = t.includes('suv');
-    const body = mat(suv ? '#6E7F91' : '#D5DAE0', { metalness: 0.45, roughness: 0.3 });
-    const carGlass = new THREE.MeshPhysicalMaterial({ color: '#2E3B48', metalness: 0.2, roughness: 0.08, clearcoat: 1.0 });
-    const alongY = D >= W;
-    const Lc = alongY ? D : W, Wc = (alongY ? W : D) - 0.3;
-    const hb = suv ? 3.1 : 2.6, hr = suv ? 5.4 : 4.5;
-    const prof = (pts: number[][]) => new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u * Lc, v)));
-    const lower = prof([[0, 0.75], [0, hb - 0.5], [0.04, hb - 0.1], [0.24, hb], [0.82, hb + 0.05], [0.97, hb - 0.2], [1, hb - 0.6], [1, 0.75]]);
-    const cabin = prof([[0.27, hb - 0.02], [0.37, hr - 0.15], [0.42, hr], [0.72, hr], [0.8, hr - 0.3], [0.86, hb + 0.03]]);
-    const place = (shape: THREE.Shape, width: number, m: THREE.Material) => {
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 });
-      geo.translate(0, 0, -width / 2);
-      const mesh = new THREE.Mesh(geo, m);
-      mesh.castShadow = true;
-      if (alongY) { mesh.rotation.y = Math.PI / 2; mesh.position.set(0, 0, D / 2); }
-      else mesh.position.set(-W / 2, 0, 0);
-      g.add(mesh);
-    };
-    place(lower, Wc, body);
-    place(cabin, Wc - 0.35, carGlass);
-    const lamp = (u0: number, u1: number, side: number, m: THREE.Material) => {
-      const a0 = u0 * Lc, a1 = u1 * Lc, w0 = side * (Wc / 2 - 0.9), w1 = side * (Wc / 2 - 0.15);
-      if (alongY) g.add(boxMesh(Math.min(w0, w1), a0 - D / 2, Math.max(w0, w1), a1 - D / 2, hb - 0.9, hb - 0.5, m));
-      else g.add(boxMesh(a0 - W / 2, Math.min(w0, w1), a1 - W / 2, Math.max(w0, w1), hb - 0.9, hb - 0.5, m));
-    };
-    const head = mat('#FFF6D8', { emissive: new THREE.Color('#FFF1C0'), emissiveIntensity: 0.35 }), tail = mat('#B3261E');
-    for (const sd of [-1, 1]) { lamp(-0.01, 0.02, sd, head); lamp(0.98, 1.01, sd, tail); }
-    const rimM = mat('#C9CED4', { metalness: 0.75, roughness: 0.25 });
-    for (const u of [0.18, 0.8]) for (const sd of [-1, 1]) {
-      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.6, 24), dark);
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.64, 16), rimM);
-      for (const m of [tyre, rim]) {
-        const off = sd * (Wc / 2 - 0.25);
-        if (alongY) { m.rotation.z = Math.PI / 2; m.position.set(off, 1.05, -(u * Lc - D / 2)); }
-        else { m.rotation.x = Math.PI / 2; m.position.set(u * Lc - W / 2, 1.05, -off); }
-        g.add(m);
-      }
-    }
-  } else {
-    add(0, 0, W, D, 0, 1.5, wood);
-  }
-  g.rotation.y = (f.rot * Math.PI) / 180;
-  g.position.set(f.x + f.w / 2, f.z, -(f.y + f.l / 2));
-  return g;
-}
 
 type QualityLevel = 'high' | 'medium' | 'low';
 
@@ -1584,17 +1528,19 @@ export function buildHouse(
           bx = { ...bx, x0: Math.max(bx.x0, frontSpan[0]), x1: Math.min(bx.x1, frontSpan[1]) };
         } else if (!inPlot((bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2)) continue;
       }
-      const isMetal = bx.kind === 'gate' || bx.kind === 'frame' || bx.kind === 'fin';
+      const isMetal = bx.material === 'metal' || (!bx.material && (bx.kind === 'gate' || bx.kind === 'frame' || bx.kind === 'fin'));
       const bxColor =
         bx.kind === 'boundary_wall'
           ? wallBaseHex
-          : isSpanish && isLoud(bx.color)
+          : isSpanish && isLoud(bx.color) && !/shutter|tile_band|beam|eave|soffit|grille/.test(bx.kind)
             ? '#DFD7C8'
             : bx.color;
       // material of the box: named by the scene, else read from its kind and colour
       const woody = /^#(8B5A2B|B45309|92400E|78350F)$/i.test(bx.color);
       const bxTex: TexKind | undefined =
-        bx.kind === 'roof_tiles' ? 'roof_tile'
+        bx.kind === 'roof_tiles' || bx.material === 'clay_tile' ? 'roof_tile'
+          : bx.material === 'wood' ? 'wood' : bx.material === 'stone' ? 'stone' : bx.material === 'brick' ? 'brick'
+            : bx.material === 'plaster' && bx.kind !== 'boundary_wall' ? 'plaster'
           : bx.kind === 'boundary_wall' ? facadeTex
             : bx.kind === 'cladding' ? (woody ? 'wood' : /^#9A3F25$/i.test(bx.color) ? 'brick' : 'stone')
               : woody && /soffit|fin|pergola/.test(bx.kind) ? 'wood'
@@ -1605,7 +1551,8 @@ export function buildHouse(
         : bx.kind === 'light'
           ? mat(bxColor, { emissive: new THREE.Color('#FFD28A'), emissiveIntensity: 0.85 })
           : mat(bxColor, isMetal && bxTex !== 'wood' ? { metalness: 0.35, roughness: 0.45 } : { roughness: 0.88 }, bxTex);
-      houseFacadeGroup(bx).add(boxMesh(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, m));
+      const shaped = facadeShape(bx, bx.kind === 'eave' ? mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3) : m);
+      houseFacadeGroup(bx).add(shaped || boxMesh(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, m));
     }
     if (isSpanish) {
       // Spanish tile coping along boundary wall & magenta bougainvillea clusters
@@ -1692,6 +1639,9 @@ export function buildHouse(
 
   // Plinth & car porch base (2 ft stone/terracotta band on Spanish)
   const plinthM = mat(isSpanish ? '#A97C5E' : (pal.plinth_color || '#9CA3AF'), { roughness: 0.88 }, isSpanish ? 'stone' : 'plaster', 2);
+  plinthM.polygonOffset = true; // behind a wall that stands on the same line
+  plinthM.polygonOffsetFactor = 2;
+  plinthM.polygonOffsetUnits = 2;
   for (const p of sc.plinth || []) { const m = extrude(p, [], 0, H.plinth, plinthM); root.add(m); walkable.push(m); }
   for (const pb of sc.porch_base || []) { const m = extrude(pb.poly, [], 0, pb.h, plinthM); root.add(m); walkable.push(m); }
 
@@ -1762,6 +1712,7 @@ export function buildHouse(
     const roofTileM = mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3);
     const vigaM = mat('#4A2E1F', { roughness: 0.7 }, 'wood', 1);
     const ridgeM = mat('#8E4425', { roughness: 0.65 });
+    const soffitM = mat(sc.palette?.wall_upper || '#EDE3D0', { roughness: 0.85, side: THREE.DoubleSide });
     if (topMainSlabs.length > 0) {
       const rx0 = Math.min(...topMainSlabs.map((s) => s.x0));
       const ry0 = Math.min(...topMainSlabs.map((s) => s.y0));
@@ -1773,19 +1724,44 @@ export function buildHouse(
       const slopeRad = (25 * Math.PI) / 180;
       const rise = Math.sin(slopeRad) * depth;
       const run = Math.cos(slopeRad) * depth;
-      const makeBand = (w: number, cx: number, cy: number, cz: number, rotY: number) => {
-        const g = new THREE.Group();
-        const tile = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, depth), roofTileM);
-        tile.rotation.x = slopeRad;
-        tile.castShadow = true;
-        tile.receiveShadow = true;
-        g.add(tile);
-        const fascia = new THREE.Mesh(new THREE.BoxGeometry(w, 0.32, 0.25), slabM);
-        fascia.position.set(0, -rise * 0.45, run * 0.48);
-        g.add(fascia);
-        g.position.set(cx, cy + rise * 0.35, cz);
-        g.rotation.y = rotY;
-        return g;
+      const overSlab = (x: number, y: number) => topMainSlabs.some((q) => x > q.x0 - 0.05 && x < q.x1 + 0.05 && y > q.y0 - 0.05 && y < q.y1 + 0.05);
+      const reach = run * 0.85, zIn = rz + rise * 0.85, zOut = rz - rise * 0.15;
+      roofTileM.side = THREE.DoubleSide;
+      /** One side of the tiled edge: from the parapet down and outward, closed underneath, cut at 45 degrees at an outer corner. */
+      const addEave = (ax: number, ay: number, bx: number, by: number, nx: number, ny: number) => {
+        const len = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / len, ty = (by - ay) / len;
+        // an outer corner: beyond this end there is no roof, neither straight on nor on the outer side
+        const corner = (x: number, y: number, dir: number) =>
+          !overSlab(x + tx * dir * 0.7 - nx * 0.7, y + ty * dir * 0.7 - ny * 0.7) && !overSlab(x + tx * dir * 0.7 + nx * 0.7, y + ty * dir * 0.7 + ny * 0.7);
+        const ea = corner(ax, ay, -1) ? 1 : 0, eb = corner(bx, by, 1) ? 1 : 0;
+        const at = (x: number, y: number, z: number): [number, number, number] => [x, z, -y];
+        const inner = (x: number, y: number, e: number, dir: number, z: number) => at(x - nx * 0.25 - tx * dir * e * 0.25, y - ny * 0.25 - ty * dir * e * 0.25, z);
+        const outer = (x: number, y: number, e: number, dir: number, z: number) => at(x + nx * reach + tx * dir * e * reach, y + ny * reach + ty * dir * e * reach, z);
+        const t = 0.3;
+        const P = [inner(ax, ay, ea, -1, zIn), inner(bx, by, eb, 1, zIn), outer(bx, by, eb, 1, zOut), outer(ax, ay, ea, -1, zOut)];
+        const Q = P.map(([x, y, z]) => [x, y - t, z] as [number, number, number]);
+        const tri: number[] = [];
+        const quad = (q0: number[], q1: number[], q2: number[], q3: number[]) => tri.push(...q0, ...q1, ...q2, ...q0, ...q2, ...q3);
+        quad(P[0], P[3], P[2], P[1]);
+        quad(P[3], Q[3], Q[2], P[2]);
+        quad(P[0], Q[0], Q[3], P[3]);
+        quad(P[1], P[2], Q[2], Q[1]);
+        const tiles = new THREE.BufferGeometry();
+        tiles.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+        tiles.computeVertexNormals();
+        const top = new THREE.Mesh(tiles, roofTileM);
+        top.name = 'eave-band';
+        top.castShadow = true;
+        top.receiveShadow = true;
+        eaveGroup.add(top);
+        // plastered underside, down to the wall
+        const under: number[] = [];
+        const wallA = at(ax - nx * 0.05, ay - ny * 0.05, rz - rise * 0.55), wallB = at(bx - nx * 0.05, by - ny * 0.05, rz - rise * 0.55);
+        for (const v of [Q[3], wallA, wallB, Q[3], wallB, Q[2]]) under.push(...v);
+        const ug = new THREE.BufferGeometry();
+        ug.setAttribute('position', new THREE.Float32BufferAttribute(under, 3));
+        ug.computeVertexNormals();
+        eaveGroup.add(new THREE.Mesh(ug, soffitM));
       };
       // sloped eave band only along the outer edges of the roof (an L-shaped or stepped roof no longer gets a
       // band floating across the open terrace): each slab edge minus the parts shared with a neighbour slab
@@ -1803,27 +1779,26 @@ export function buildHouse(
         return segs.filter(([s0, s1]) => s1 - s0 >= 1.0);
       };
       const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
-      const ext = run * 0.7;
       for (const s0 of topMainSlabs) {
         const others = topMainSlabs.filter((o) => o !== s0);
         // front edge (y0)
         for (const [a, b] of free(s0.x0, s0.x1, others.filter((o) => near(o.y1, s0.y0)).map((o) => [o.x0, o.x1] as [number, number]))) {
-          eaveGroup.add(makeBand(b - a + ext * 2, (a + b) / 2, rz, -s0.y0 + run * 0.35, 0));
+          addEave(a, s0.y0, b, s0.y0, 0, -1);
           for (let vx = a + 1.5; vx <= b - 1.5; vx += 3.0) {
             eaveGroup.add(boxMesh(vx - 0.16, s0.y0 - 1.4, vx + 0.16, s0.y0 + 0.2, rz - 0.55, rz - 0.2, vigaM));
           }
         }
         // back edge (y1)
         for (const [a, b] of free(s0.x0, s0.x1, others.filter((o) => near(o.y0, s0.y1)).map((o) => [o.x0, o.x1] as [number, number]))) {
-          eaveGroup.add(makeBand(b - a + ext * 2, (a + b) / 2, rz, -s0.y1 - run * 0.35, Math.PI));
+          addEave(a, s0.y1, b, s0.y1, 0, 1);
         }
         // left edge (x0)
         for (const [a, b] of free(s0.y0, s0.y1, others.filter((o) => near(o.x1, s0.x0)).map((o) => [o.y0, o.y1] as [number, number]))) {
-          eaveGroup.add(makeBand(b - a + ext * 2, s0.x0 - run * 0.35, rz, -(a + b) / 2, -Math.PI / 2));
+          addEave(s0.x0, a, s0.x0, b, -1, 0);
         }
         // right edge (x1)
         for (const [a, b] of free(s0.y0, s0.y1, others.filter((o) => near(o.x0, s0.x1)).map((o) => [o.y0, o.y1] as [number, number]))) {
-          eaveGroup.add(makeBand(b - a + ext * 2, s0.x1 + run * 0.35, rz, -(a + b) / 2, Math.PI / 2));
+          addEave(s0.x1, a, s0.x1, b, 1, 0);
         }
       }
       ceil(topMainLv).add(eaveGroup);
@@ -2087,7 +2062,13 @@ export function buildHouse(
     const leafGroup = new THREE.Group();
     if ((lf as { ext?: boolean }).ext) extLeaves.push(leafGroup); // closed from outside, out of the way in the walkthrough
     lvl(lf.level).add(leafGroup);
-    leafGroup.add(segMesh(lf.hinge, lf.tip, 0.15, lf.z0, lf.z0 + lf.h, leafM));
+    if ((lf as { glazed?: boolean }).glazed) {
+      // balcony door: glass in a slim frame, with a kick rail
+      const mid = (t: number): Pt => [lf.hinge[0] + (lf.tip[0] - lf.hinge[0]) * t, lf.hinge[1] + (lf.tip[1] - lf.hinge[1]) * t];
+      const gl = segMesh(lf.hinge, lf.tip, 0.05, lf.z0 + 0.1, lf.z0 + lf.h - 0.1, glassM); gl.castShadow = false; leafGroup.add(gl);
+      leafGroup.add(segMesh(lf.hinge, lf.tip, 0.16, lf.z0, lf.z0 + 0.5, frameM), segMesh(lf.hinge, lf.tip, 0.16, lf.z0 + lf.h - 0.2, lf.z0 + lf.h, frameM));
+      for (const [a, b] of [[0, 0.06], [0.47, 0.53], [0.94, 1]]) leafGroup.add(segMesh(mid(a), mid(b), 0.16, lf.z0, lf.z0 + lf.h, frameM));
+    } else leafGroup.add(segMesh(lf.hinge, lf.tip, 0.15, lf.z0, lf.z0 + lf.h, leafM));
     const hx = lf.hinge[0] + (lf.tip[0] - lf.hinge[0]) * 0.85;
     const hy = lf.hinge[1] + (lf.tip[1] - lf.hinge[1]) * 0.85;
     leafGroup.add(boxMesh(hx - 0.08, hy - 0.14, hx + 0.08, hy + 0.14, lf.z0 + 3.1, lf.z0 + 3.35, handleM));
@@ -2103,31 +2084,61 @@ export function buildHouse(
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize());
     return mesh;
   };
+  const stairGlass = new THREE.MeshStandardMaterial({ color: '#D7E6EA', transparent: true, opacity: 0.26, roughness: 0.04, metalness: 0.3, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+  const newelM = mat('#EFE9DD', { roughness: 0.55 });
   for (const st of sc.stairs) {
-    const n = st.steps.length, n1 = Math.floor(n / 2);
+    const g = lvl(st.level), fin = st.finish || 'glass';
+    const treadM = fin === 'timber' ? mat('#8A5F3C', { roughness: 0.5 }, 'wood', 1) : fin === 'iron' ? mat('#B9703F', { roughness: 0.6 }, 'tile', 1) : stepM;
+    const railM = fin === 'timber' ? mat('#6B4A30', { roughness: 0.5 }, 'wood', 1) : fin === 'baluster' ? mat('#6A4B35', { roughness: 0.45 }, 'wood', 1) : handM;
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
+    /** a hand rail over the inner edge of the steps, with the infill of the house style under it */
+    const rail = (pts: THREE.Vector3[]) => {
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[i + 1];
+        const top = p.clone().setY(p.y + 3);
+        if (fin === 'iron') { g.add(rod(p, top, 0.035, grilleM)); if (i % 2) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), grilleM); kn.position.copy(p).setY(p.y + 1.5); g.add(kn); } }
+        else if (fin === 'baluster') {
+          const b = new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0], [0.1, 0.25], [0.05, 0.4], [0.12, 1.0], [0.06, 1.7], [0.08, 2.5], [0.09, 2.9]].map(([r, h]) => new THREE.Vector2(r, h)), 10), newelM);
+          b.position.copy(p); b.castShadow = true; g.add(b);
+        } else if (fin === 'timber') g.add(rod(p, top, 0.05, railM));
+        else if (i % 4 === 0 || !q) g.add(rod(p, top, 0.045, mat('#C9CED2', { metalness: 0.9, roughness: 0.25 })));
+        if (!q) continue;
+        g.add(rod(top, q.clone().setY(q.y + 3), fin === 'baluster' || fin === 'timber' ? 0.1 : 0.06, railM));
+        if (fin === 'glass') {
+          const pg = new THREE.BufferGeometry().setFromPoints([p.clone().setY(p.y + 0.15), q.clone().setY(q.y + 0.15), q.clone().setY(q.y + 2.85), p.clone().setY(p.y + 2.85)]);
+          pg.setIndex([0, 1, 2, 0, 2, 3]); pg.computeVertexNormals();
+          pg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+          g.add(new THREE.Mesh(pg, stairGlass));
+        }
+      }
+    };
+    const n = st.steps.length;
     st.steps.forEach((s0) => {
       // the flight stands inside the stairwell walls: treads drawn to the wall's outer line showed on the facade
       const wide = Math.abs(s0[2] - s0[0]) >= Math.abs(s0[3] - s0[1]);
-      const s = wide ? [s0[0] + 0.45, s0[1], s0[2] - 0.45, s0[3], s0[4]] : [s0[0], s0[1] + 0.45, s0[2], s0[3] - 0.45, s0[4]];
-      const m = boxMesh(s[0], s[1], s[2], s[3], s[4] - 0.55, s[4], stepM);
-      lvl(st.level).add(m); walkable.push(m);
+      const s = st.kind === 'winder' ? s0 : wide ? [s0[0] + 0.45, s0[1], s0[2] - 0.45, s0[3], s0[4]] : [s0[0], s0[1] + 0.45, s0[2], s0[3] - 0.45, s0[4]];
+      const m = boxMesh(s[0], s[1], s[2], s[3], s[4] - 0.14, s[4], treadM);
+      g.add(m, boxMesh(s[0] + 0.03, s[1] + 0.03, s[2] - 0.03, s[3] - 0.03, s[4] - 0.62, s[4] - 0.14, newelM)); walkable.push(m);
     });
-    const ld = st.landing;
-    const lm = boxMesh(ld[0] + 0.45, ld[1] + 0.45, ld[2] - 0.45, ld[3] - 0.45, ld[4] - 0.5, ld[4], stepM);
-    lvl(st.level).add(lm); walkable.push(lm);
-    for (const [a, b2] of [[0, n1 - 1], [n1, n - 1]]) {
-      const sa = st.steps[a], sb = st.steps[b2];
-      if (!sa || !sb) continue;
-      const longY = Math.abs(sa[3] - sa[1]) < Math.abs(sa[2] - sa[0]);
-      const inner = (s: number[], first: boolean) => {
-        if (longY) { const x = first ? s[2] : s[0]; return new THREE.Vector3(x, s[4] + 3.0, -(s[1] + s[3]) / 2); }
-        const y = first ? s[3] : s[1]; return new THREE.Vector3((s[0] + s[2]) / 2, s[4] + 3.0, -y);
-      };
-      const p = inner(sa, a === 0), q = inner(sb, a === 0);
-      lvl(st.level).add(rod(p, q, 0.08, handM));
-      for (const s of [sa, sb, st.steps[Math.floor((a + b2) / 2)]]) {
-        const top = inner(s, a === 0);
-        lvl(st.level).add(rod(new THREE.Vector3(top.x, s[4], top.z), top, 0.05, handM));
+    for (const w of st.wedges || []) {
+      const m = extrude(w.poly, [], w.z - 0.14, 0.14, treadM);
+      g.add(m, extrude(w.poly, [], w.z - 0.66, 0.52, newelM)); walkable.push(m);
+    }
+    if (st.landing) {
+      const ld = st.landing;
+      const lm = boxMesh(ld[0] + 0.45, ld[1] + 0.45, ld[2] - 0.45, ld[3] - 0.45, ld[4] - 0.5, ld[4], treadM);
+      g.add(lm); walkable.push(lm);
+    }
+    if (st.kind === 'round' && st.wedges) {
+      rail(st.wedges.map((w) => { const [a, , , , e] = w.poly; return V((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, w.z); }));
+    } else {
+      const n1 = st.kind === 'winder' ? st.steps.findIndex((s, k) => k > 0 && s[4] - st.steps[k - 1][4] > (st.steps[1][4] - st.steps[0][4]) * 1.5) : Math.floor(n / 2);
+      const cut = n1 > 0 ? n1 : Math.floor(n / 2);
+      for (const [a, b2, first] of [[0, cut, true], [cut, n, false]] as [number, number, boolean][]) {
+        const seg = st.steps.slice(a, b2);
+        if (seg.length < 2) continue;
+        const longY = Math.abs(seg[0][3] - seg[0][1]) < Math.abs(seg[0][2] - seg[0][0]);
+        rail(seg.map((s) => longY ? V(first ? s[2] - 0.08 : s[0] + 0.08, (s[1] + s[3]) / 2, s[4]) : V((s[0] + s[2]) / 2, first ? s[3] - 0.08 : s[1] + 0.08, s[4])));
       }
     }
   }
@@ -2221,76 +2232,63 @@ export function buildHouse(
     }
   }
 
-  // Furniture (real GLB cars for sedan/suv/supercar with fallback + porch bounds fit)
-  const totalCars = sc.furniture.filter((f) => (f.type || '').includes('car')).length;
+  // Furniture and vehicles. Vehicles are real models; nothing boxy stands in for them while they load.
   const wantsSuper = /sports\s*car|super\s*car/i.test(brief || '');
+  const houseNo = Math.round(W * 7 + L * 3);
   let carIdx = 0;
   const carPaints: { car: number; mat: THREE.MeshPhysicalMaterial }[] = [];
+  const vehicles: Promise<unknown>[] = [];
   for (const f of sc.furniture) {
-    if ((f.type || '').includes('car')) {
-      const idx = carIdx++;
-      const ft = (f.type || '').toLowerCase();
-      const carKind: CarKind =
-        idx === 0 && wantsSuper
-          ? 'supercar'
-          : ft === 'car_suv' || ft.includes('suv')
-            ? 'suv'
-            : totalCars >= 2
-              ? idx % 2 === 0
-                ? 'sedan'
-                : 'suv'
-              : 'sedan';
-      const holder = new THREE.Group();
-      const cx = f.x + f.w / 2;
-      const cy = f.y + f.l / 2;
-      const fallback = furniture(f, pal, mat);
-      holder.add(fallback);
-      lvl(f.level).add(holder);
-      if (!useGlbCars) continue;
-      loadCarGlb(carKind).then((glb) => {
-        if (!glb) return;
-        const car = glb.clone();
-        // neighbouring cars never share a colour, and different houses start from different ones
-        const paint = CAR_PAINTS[(Math.round(W * 7 + L * 3) + idx * 3) % CAR_PAINTS.length];
-        car.traverse((obj: any) => {
-          if (!obj.isMesh) return;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          if (obj.material) {
-            const fin = (Array.isArray(obj.material) ? obj.material : [obj.material]).map((m: THREE.Material) => {
-              const nm = finishCarMaterial(m, paint);
-              if (m.name === 'paint') carPaints.push({ car: idx, mat: nm as THREE.MeshPhysicalMaterial });
-              return nm;
-            });
-            obj.material = Array.isArray(obj.material) ? fin : fin[0];
-          }
-        });
-        car.scale.setScalar(3.2808);
-        const swap = f.rot === 90 || f.rot === 270;
-        const w = swap ? f.l : f.w;
-        const d = swap ? f.w : f.l;
-        // Clamp within furniture/porch rectangle so car never pokes through walls or gate
-        const box = new THREE.Box3().setFromObject(car);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const fitLen = Math.max(w, d) - 0.35;
-        const fitWid = Math.min(w, d) - 0.25;
-        const fitFactor = Math.min(1, fitLen / Math.max(0.1, size.x), fitWid / Math.max(0.1, size.z));
-        if (fitFactor < 1) car.scale.multiplyScalar(fitFactor);
-        car.rotation.y = (d >= w ? -Math.PI / 2 : 0) + (f.rot * Math.PI) / 180;
-        car.position.set(cx, f.z, -cy);
-        holder.remove(fallback);
-        holder.add(car);
-        onAsyncAsset?.();
-      });
-    } else {
-      lvl(f.level).add(furniture(f, pal, mat));
+    const ft = (f.type || '').toLowerCase();
+    const isBike = ft === 'motorbike';
+    if (!isBike && !ft.startsWith('car')) {
+      const piece = buildFurniture(f, mat as never, pal.wood_accent || '#8B5A2B');
+      if (piece) lvl(f.level).add(piece);
+      continue;
     }
+    if (!useGlbCars) continue;
+    const idx = isBike ? 0 : carIdx++;
+    const kind: CarKind = isBike ? 'bike'
+      : idx === 0 && wantsSuper ? 'supercar'
+        : ft.includes('suv') ? 'suv'
+          : ft.includes('compact') ? 'sedan'
+            : (houseNo + idx) % 2 === 0 ? 'coupe' : 'sedan';
+    const holder = new THREE.Group();
+    lvl(f.level).add(holder);
+    vehicles.push(loadCarGlb(kind).then((glb) => {
+      if (!glb) return;
+      const car = glb.clone();
+      // neighbouring cars never share a colour, and different houses start from different ones
+      const paint = CAR_PAINTS[(houseNo + (isBike ? 4 : idx * 3)) % CAR_PAINTS.length];
+      car.traverse((obj: any) => {
+        if (!obj.isMesh || !obj.material) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const fin = (Array.isArray(obj.material) ? obj.material : [obj.material]).map((m: THREE.Material) => {
+          const nm = finishCarMaterial(m, paint);
+          if (m.name === 'paint' && !isBike) carPaints.push({ car: idx, mat: nm as THREE.MeshPhysicalMaterial });
+          return nm;
+        });
+        obj.material = Array.isArray(obj.material) ? fin : fin[0];
+      });
+      car.scale.setScalar(3.2808);
+      const swap = f.rot === 90 || f.rot === 270;
+      const w = swap ? f.l : f.w, d = swap ? f.w : f.l;
+      // inside its rectangle of the plan, so it never pokes through a wall or the gate
+      const size = new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3());
+      const fit = Math.min(1, (Math.max(w, d) - (isBike ? 0.1 : 0.35)) / Math.max(0.1, size.x), (Math.min(w, d) + (isBike ? 0.1 : 0.35)) / Math.max(0.1, size.z));
+      car.scale.multiplyScalar(fit);
+      car.rotation.y = (d >= w ? Math.PI / 2 : Math.PI) + (f.rot * Math.PI) / 180; // nose to the street, as the plan draws it
+      if (isBike) { car.rotation.x = 0; car.rotateX(-0.12); }        // on its side stand
+      car.position.set(f.x + f.w / 2, f.z, -(f.y + f.l / 2));
+      holder.add(car);
+      onAsyncAsset?.();
+    }));
   }
 
   applyWorldUVs(root);
 
-  return { root, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves };
+  return { root, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves, vehiclesReady: Promise.all(vehicles) };
 }
 
 export type ViewName = 'corner' | 'street' | 'left' | 'aerial' | 'rear' | 'top';
@@ -2414,13 +2412,16 @@ export default function House3DViewer({
     s3.add(cloudsGroup);
     const cloudTex = makeCloudTexture();
     if (cloudTex) {
-      const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.45, depthWrite: false, fog: false });
+      const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.8, depthWrite: false, fog: false });
       for (const [cx, cy, cz, sx, sy] of [
-        [-140, 140, -220, 140, 48],
-        [95, 165, -260, 180, 56],
-        [210, 125, -140, 130, 44],
-        [-210, 130, 80, 150, 50],
-        [60, 155, 220, 160, 52],
+        [-140, 118, -240, 150, 62],
+        [95, 150, -270, 190, 74],
+        [230, 112, -150, 140, 56],
+        [-230, 118, 80, 160, 62],
+        [60, 140, 240, 170, 66],
+        [-60, 96, -290, 120, 42],
+        [240, 100, 90, 130, 48],
+        [-180, 92, 230, 130, 46],
       ] as [number, number, number, number, number][]) {
         const sp = new THREE.Sprite(cloudMat);
         sp.position.set(cx, cy, cz);

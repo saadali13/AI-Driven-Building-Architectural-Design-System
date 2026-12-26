@@ -14,7 +14,37 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
-from shapely.geometry import box, Polygon
+
+
+class Polygon:
+    """An axis-aligned rectangle. Everything furniture placement measures is one, and plain numbers are some twenty
+    times faster than general polygons (furnishing was two thirds of the design search)."""
+    __slots__ = ("bounds", "area")
+
+    def __init__(self, x0: float, y0: float, x1: float, y1: float):
+        self.bounds = (x0, y0, x1, y1) if x0 <= x1 and y0 <= y1 else (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+        b = self.bounds
+        self.area = (b[2] - b[0]) * (b[3] - b[1])
+
+    def intersection(self, o: "Polygon") -> "Polygon":
+        a, b = self.bounds, o.bounds
+        x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+        return Polygon(x0, y0, x1, y1) if x1 > x0 and y1 > y0 else _NOTHING
+
+    def difference(self, o: "Polygon") -> "_Area":
+        return _Area(self.area - self.intersection(o).area)
+
+
+class _Area:
+    __slots__ = ("area",)
+
+    def __init__(self, area: float):
+        self.area = area
+
+
+_NOTHING = Polygon(0.0, 0.0, 0.0, 0.0)
+box = Polygon
+
 from shapely.ops import unary_union
 
 from generation.furniture_catalog import get_symbol_primitives
@@ -480,6 +510,34 @@ def _study(p: Placer) -> List[str]:
     return ["desk"]
 
 
+def _bikes(p: Placer, n: int) -> List[str]:
+    """Motorbikes in what the cars leave free: along a side wall first, nose to the street."""
+    done = 0
+    w, d = 2.7, 6.6
+    for _ in range(n):
+        spot = None
+        ys = [p.cy0 + k * 0.5 for k in range(int(max(0.0, p.L - d) / 0.5) + 1)]
+        xs = sorted((p.cx0 + k * 0.25 for k in range(int(max(0.0, p.W - w) / 0.25) + 1)),
+                    key=lambda x: min(x - p.cx0, p.cx1 - w - x))
+        for x in xs:
+            y = next((y for y in ys if p.free(box(x, y, x + w, y + d))), None)
+            if y is not None:
+                spot = (x, y, w, d, 180)
+                break
+        if spot is None:                      # across the back of the porch, behind the car
+            for y in reversed([p.cy0 + k * 0.25 for k in range(int(max(0.0, p.L - w) / 0.25) + 1)]):
+                x = next((x for x in (p.cx0 + 0.2 + k * 0.5 for k in range(int(max(0.0, p.W - d) / 0.5) + 1))
+                          if p.free(box(x, y, x + d, y + w))), None)
+                if x is not None:
+                    spot = (x, y, d, w, 90)
+                    break
+        if spot is None:
+            break
+        p.put_free("motorbike", *spot[:4], rot=spot[4], name="Motorbike")
+        done += 1
+    return [] if done >= n else [f"{n - done} motorbike(s)"]
+
+
 def _porch(p: Placer, cars: int) -> List[str]:
     if cars <= 0:
         return []
@@ -671,7 +729,7 @@ def furnish_room(room, doors, windows, rooms, plot_w, plot_l, cars: int = 0) -> 
     if cat in ("shop", "office", "classroom", "library", "restaurant", "reception"):
         return p.items, _commercial(p, cat, name)
     if cat == "porch":
-        miss = _porch(p, cars)
+        miss = _porch(p, cars) + _bikes(p, int(room.get("bikes") or 0))
     elif cat == "bedroom":
         miss = _bedroom(p, servant="SERVANT" in name)
     elif cat == "bath":

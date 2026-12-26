@@ -106,8 +106,20 @@ def front_solids(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     for bx in spec.get("boxes", []):
         if bx["kind"] == "roof_tiles":      # the massing lays the tiles as a sloped eave round the whole roof
             continue
+        if bx["kind"] == "round_column":
+            out.append(_solid("column", bx["x0"], bx["y0"], bx["x1"], bx["y1"], bx["z0"], bx["z1"], color=bx["color"], round=True,
+                              front_box="round_column", spec_kind=bx["kind"]))
+            continue
+        if bx["kind"] == "eave":
+            out.append(_solid("tile_eave", bx["x0"], bx["y0"], bx["x1"], bx["y1"], bx["z0"], bx["z1"], color=bx["color"],
+                              down="front", front_box="eave", spec_kind=bx["kind"], material=bx.get("material")))
+            continue
+        extra = {k: bx[k] for k in ("jamb", "rise") if k in bx}
+        if extra:
+            out.append(_solid(bx["kind"], bx["x0"], bx["y0"], bx["x1"], bx["y1"], bx["z0"], bx["z1"], color=bx["color"], spec_kind=bx["kind"], **extra))
+            continue
         out.append(_solid(bx["kind"], bx["x0"], bx["y0"], bx["x1"], bx["y1"], bx["z0"], bx["z1"], color=bx["color"],
-                          material=bx.get("material")))
+                          material=bx.get("material"), spec_kind=bx["kind"]))
     return out
 
 
@@ -338,7 +350,10 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 face = "front" if outward < 0 else "back"
             else:
                 face = "left" if outward < 0 else "right"
-            s["open"].append({"kind": "main" if str(d.get("kind", "")).startswith("main") else "door", "face": face,
+            # a door from a room to its balcony or terrace is a glazed door
+            glazed = i >= 1 and host.get("category") in ("bedroom", "lounge", "study", "drawing", "dining", "lobby")
+            s["open"].append({"kind": "main" if str(d.get("kind", "")).startswith("main") else "glazed" if glazed else "door",
+                              "face": face,
                               "a0": float(d["s"]), "a1": float(d["e"]), "z0": z0, "z1": z0 + 7.0})
 
     top = base[-1] + heights[-1] if base else plinth
@@ -418,8 +433,23 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             solids.append(mt)
             # safety railing round the mumty roof edge facing the street (flat mumty roofs only)
             if not tiled_roof:
-                solids.append(_solid("mumty_rail", x0, y0 - 0.4, x1, y0 - 0.25, top + mumty_h + 0.5,
-                                     top + mumty_h + 0.5 + 2.5))
+                # all four sides, open only where the spiral stair arrives
+                zr0, zr1 = top + mumty_h + 0.5, top + mumty_h + 0.5 + 2.9
+                sp_ = spiral_stair(layout)
+                for side_, u0, u1 in (("front", x0, x1), ("back", x0, x1), ("left", y0, y1), ("right", y0, y1)):
+                    runs = [(u0, u1)]
+                    if sp_ is not None and sp_["side"] == side_:
+                        c_ = sp_["x"] if side_ in ("front", "back") else sp_["y"]
+                        runs = [(u0, max(u0, c_ - 1.5)), (min(u1, c_ + 1.5), u1)]
+                    for a_, b_ in runs:
+                        if b_ - a_ < 0.5:
+                            continue
+                        if side_ in ("front", "back"):
+                            yy = y0 - 0.4 if side_ == "front" else y1 + 0.25
+                            solids.append(_solid("mumty_rail", a_, yy, b_, yy + 0.15, zr0, zr1))
+                        else:
+                            xx = x0 - 0.2 if side_ == "left" else x1 + 0.05
+                            solids.append(_solid("mumty_rail", xx, a_, xx + 0.15, b_, zr0, zr1))
             cap_x0 = max(0.0, x0 - (0.0 if x0 <= 0.5 else 0.4))
             cap_x1 = min(W, x1 + (0.0 if x1 >= W - 0.5 else 0.4))
             solids.append(_solid("cap", cap_x0, max(0.0, y0 - 0.4), cap_x1, min(L, y1 + 0.4), top + mumty_h, top + mumty_h + 0.5))
@@ -560,7 +590,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             "style": resolved_style, "recipe_key": getattr(rec, "key", None) or (front or {}).get("recipe_key"),
             "tiled_roof": tiled_roof, "arched": rec is not None and rec.opening_shape in ("arched", "cusped"),
             "tile_color": tile_col,
-            "facade_material": next((c_.material for c_ in (rec.cladding_zones if rec is not None else [])
+            "facade_material": (front or {}).get("facade_material") or next((c_.material for c_ in (rec.cladding_zones if rec is not None else [])
                                      if c_.location == "all_facade"), "plaster"),
             "labels": [str(f.get("label") or f"LEVEL {i}").upper() for i, f in enumerate(storeys)]}
 

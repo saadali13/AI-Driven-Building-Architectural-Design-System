@@ -6,6 +6,7 @@ import PillNav from '../../components/reactbits/PillNav/PillNav';
 import { FloorPlan2DViewer } from './FloorPlan2DViewer';
 import { ElevationWorkspacePanel } from './ElevationWorkspacePanel';
 import { AiVisualisationCard } from './AiVisualisationCard';
+import { BuilderRates } from '../../components/architectural/BuilderRates';
 import DesignCostPanel from '../../components/architectural/DesignCostPanel';
 import ArchitectReviewCard from './ArchitectReviewCard';
 import RagTracePanel from '../../components/architectural/RagTracePanel';
@@ -32,6 +33,9 @@ export type WorkspaceTabId = '2d' | 'elevation' | '3d' | 'cost' | 'rag' | 'assis
 interface DesignWorkspacePageProps {
   initialTab?: WorkspaceTabId;
 }
+
+/** the brief a picked layout was planned for: the design's own brief and what the client asked to be different */
+const withNote = (brief: string, note?: string) => (note ? `${brief.trim().replace(/[.\s]+$/, '')}. ${note}` : brief);
 
 const SOURCE_LABELS: Record<string, string> = {
   generate: 'Original',
@@ -387,7 +391,7 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
     }
   };
 
-  const handleNewVariationConfirm = async (note?: string) => {
+  const handleNewVariationConfirm = async (note?: string, layoutOptionId?: string) => {
     if (!design) return;
     const prevVer = currentVersion;
     setRefineBusy(true);
@@ -398,7 +402,8 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
         improvement_text: note || '',
         base_version: prevVer,
         mode: 'REGENERATE_COMPLETE',
-        prompt: design.brief || design.prompt,
+        prompt: withNote(design.brief || design.prompt || '', layoutOptionId ? note : undefined),
+        layout_option_id: layoutOptionId,
       });
       if (res?.change_applied === false) {
         setNewVarOpen(false);
@@ -696,7 +701,15 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
             </div>
             <ArchitectReviewCard rootId={rootProjectId || design.root_project_id || ''} version={currentVersion} readOnly={isReadOnly} />
             {design.design_cost ? (
+              <>
+              <BuilderRates
+                city={design.design_cost.city || 'Lahore'}
+                sqft={Number(design.design_cost.summary?.covered_sqft || 0)}
+                marla={Number(design.plot_width) * Number(design.plot_length) > 0 ? Math.round((Number(design.plot_width) * Number(design.plot_length)) / 22.5) / 10 : undefined}
+                tier={design.design_cost.tier}
+              />
               <DesignCostPanel cost={design.design_cost} />
+              </>
             ) : (
               <p className="text-xs text-slate-500">No <code className="font-mono">design_cost</code> payload available.</p>
             )}

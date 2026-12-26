@@ -22,6 +22,7 @@ import {
 } from '../../design-system';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { apiService } from '../../services/apiService';
+import { BuilderRates } from '../../components/architectural/BuilderRates';
 import { formatPKRCurrency } from '../../domain/currency';
 import { BackendProjectItem, getProjectId, getProjectTitle } from './projectHelpers';
 
@@ -219,7 +220,7 @@ export const CostEstimationPage: React.FC = () => {
     <div className="space-y-6 min-w-0">
       <PageHeader
         title="Cost Estimation"
-        description="Estimate construction budgets by house size or compare quantity-measured costs across your saved designs."
+        description="See what named builders ask for your house, and our own count from material prices beside it."
       />
 
       <Tabs
@@ -378,6 +379,16 @@ export const CostEstimationPage: React.FC = () => {
 
             {quickResult && (
               <>
+                <BuilderRates
+                  city={quickResult.city}
+                  sqft={Number(quickResult.covered_area_sqft || 0)}
+                  marla={inputMode === 'plot' && Number(plotWidth) * Number(plotLength) > 0 ? Math.round((Number(plotWidth) * Number(plotLength)) / 22.5) / 10 : undefined}
+                  tier={quickResult.tier}
+                />
+                <div className="pt-2">
+                  <h2 className="text-lg font-semibold text-ink-900">Our own count, from material prices</h2>
+                  <p className="text-sm text-[var(--text-2)]">Bricks, steel, cement and labour counted for this size and priced from our sourced price list. Compare it with the builders above.</p>
+                </div>
                 <Card padding="lg" className="space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">

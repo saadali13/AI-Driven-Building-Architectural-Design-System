@@ -1,0 +1,29 @@
+Python suite, 27 December 2026, round 3. File by file, live tests left out.
+845+ passed. These also failed before the round (missing index files, old fixtures, old counts):
+test_authority_switch.py: FAILED tests/test_authority_switch.py::test_smaller_house_on_bigger_plot_with_own_setback
+test_bylaws_rag.py: FAILED tests/test_bylaws_rag.py::test_end_to_end_10_marla_lahore
+test_call_budget.py: FAILED tests/test_call_budget.py::test_standard_profile_1_storey_call_budget
+test_contractor_prices_v2.py: FAILED tests/test_contractor_prices_v2.py::test_reviewer_can_message_homeowner_from_shared_project
+test_furniture_quality.py: FAILED tests/test_furniture_quality.py::test_symbols_v2_preview_sheet_exists
+test_g_series.py: FAILED tests/test_g_series.py::test_g4_door_to_nowhere_suppression
+test_layout_variants_r21b.py: FAILED tests/test_layout_variants_r21b.py::test_layout_intent_skips_llm_for_variants
+test_output_guard.py: FAILED tests/test_output_guard.py::test_output_directory_structure_and_safety
+test_plan_geometry_engine.py: FAILED tests/test_plan_geometry_engine.py::test_five_rooms_in_five_marla_fits_but_windowless_rooms_are_errors
+test_plan_geometry_engine.py: FAILED tests/test_plan_geometry_engine.py::test_first_floor_portion_brief_is_fulfilled_end_to_end
+test_plan_geometry_engine.py: FAILED tests/test_plan_geometry_engine.py::test_client_can_run_an_edited_script_and_converse
+test_plan_geometry_engine.py: FAILED tests/test_plan_geometry_engine.py::test_prompt_only_generation_reads_everything_from_the_prompt
+test_portion_servant_sizes.py: FAILED tests/test_portion_servant_sizes.py::test_three_upstairs_bedrooms_and_servant_at_back
+test_programmes_and_drawing.py: FAILED tests/test_programmes_and_drawing.py::test_regenerate_gives_different_valid_layouts
+test_rag_authority.py: FAILED tests/test_rag_authority.py::test_codes_are_not_filtered_by_authority
+test_s_series.py: FAILED tests/test_s_series.py::test_s1_style_recipes_catalog_completeness
+test_sharing.py: FAILED tests/test_sharing.py::test_share_read_only_and_revoke
+test_typology_hard_gates.py: ERROR tests/test_typology_hard_gates.py::test_dbee1b_car_porch_bounds
+test_typology_hard_gates.py: ERROR tests/test_typology_hard_gates.py::test_dbee1b_stair_misalignment_and_bounds
+test_typology_hard_gates.py: ERROR tests/test_typology_hard_gates.py::test_dbee1b_bedroom_bounds
+test_typology_hard_gates.py: ERROR tests/test_typology_hard_gates.py::test_dbee1b_bath_proportions_and_bounds
+test_typology_hard_gates.py: ERROR tests/test_typology_hard_gates.py::test_dbee1b_unsupported_front_balcony
+test_typology_matrix.py: FAILED tests/test_typology_matrix.py::test_typology_matrix_execution[item0]
+test_typology_matrix.py: FAILED tests/test_typology_matrix.py::test_typology_matrix_execution[item1]
+test_typology_matrix.py: FAILED tests/test_typology_matrix.py::test_typology_matrix_execution[item3]
+test_typology_matrix.py: FAILED tests/test_typology_matrix.py::test_typology_matrix_execution[item5]
+test_typology_matrix.py: FAILED tests/test_typology_matrix.py::test_typology_matrix_execution[item7]

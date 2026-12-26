@@ -21,13 +21,13 @@
 
 | | |
 |---|---|
-| **An architect's interview** | One question at a time, each worked out from the last answer. It counts the bedrooms your family needs, notices when two cars will not fit your front, and writes the brief for you. English or Roman Urdu. |
-| **Layouts to choose from** | Up to four checked plans that differ in rooms, sizes and position. What you pick is what is built. Ask again and you get new ones. |
+| **An architect's interview** | One question at a time, each worked out from the last answer. It counts the bedrooms your family needs, asks for the real shape of an uneven plot, and tries the plan on your plot before it writes the brief. If something will not fit, you choose what gives. English or Roman Urdu. |
+| **Layouts to choose from** | Ask for a new layout and get three checked plans of different shapes: rooms round a lounge, a bedroom wing along a gallery, a front or rear courtyard. What you pick becomes the next version. |
 | **Bylaw checks with the clause** | Setbacks, coverage and storeys for LDA, CDA, DHA, RDA and Bahria, each with its document, clause and page. |
 | **Front elevation** | A square-on view of the 3D model with real materials and shadows, level marks and dimensions. |
 | **3D house** | Orbit it, open the floors, walk inside, change the time of day or the car's colour, save a picture or a GLB. |
 | **CAD file** | DXF with A2 sheets: plans, roof, front and street elevation, door and window schedule, real dimension objects. |
-| **PKR estimate** | A bill of quantities measured from the plan and priced from dated sources. |
+| **PKR estimate, two ways** | What named builders print on their own websites and what verified contractors list here, beside a bill of quantities measured from the plan. Each rate has its date and link. |
 | **People to build it** | Portals for architects, contractors and administrators, with jobs, bids, reviews and messages. |
 
 <table>
@@ -51,7 +51,7 @@ flowchart LR
     D --> E["Layout solver"]
     E --> F{"Hard validator"}
     F -- fails --> E
-    F -- passes --> G["Client picks<br/>a layout"]
+    F -- passes --> G["Best plan, or three<br/>to choose from"]
     G --> H["One 3D model"]
     H --> I["Plans, elevation, 3D,<br/>DXF, quantities, cost"]
 ```
@@ -182,7 +182,7 @@ It builds first and restarts after. If the new version does not answer, it start
 | `ARCHAI_MAX_BODY_BYTES` | No | Maximum HTTP request body size |
 | `ARCHAI_SOLVER_WORKERS` / `ARCHAI_DESIGN_WORKERS` | No | Worker concurrency (set `1` on smaller 2-core VMs) |
 | `ARCHAI_PHOTOREAL_DAILY` | No | Daily photorealistic generation limit per user (default `10`) |
-| `ARCHAI_SMTP_HOST`, `ARCHAI_SMTP_PORT`, `ARCHAI_SMTP_USER`, `ARCHAI_SMTP_PASSWORD`, `ARCHAI_SMTP_FROM` | No | SMTP settings for verification, welcome, and password-reset emails |
+| `ARCHAI_SMTP_HOST`, `ARCHAI_SMTP_PORT`, `ARCHAI_SMTP_USER`, `ARCHAI_SMTP_PASSWORD`, `ARCHAI_SMTP_FROM` | No | SMTP settings for all emails: password reset, messages, quotations, receipts. Run `python scripts/setup_email.py` to fill and test them |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | Google OAuth sign-in |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | GitHub OAuth sign-in |
 | `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET` | No | Facebook OAuth sign-in |

@@ -278,7 +278,12 @@ def _draw_floor(doc, msp, dm: Dict[str, Any], dx: float, floor_title: str) -> No
         ua = st.get("up_arrow") or {}
         if ua.get("start") and ua.get("end"):
             s, e = _xy(ua["start"], dx), _xy(ua["end"], dx)
-            msp.add_line(s, e, dxfattribs={"layer": "A-STRS"})
+            if ua.get("path"):
+                pts_ = [_xy(q, dx) for q in ua["path"]]
+                msp.add_lwpolyline(pts_, dxfattribs={"layer": "A-STRS"})
+                s = pts_[-2]
+            else:
+                msp.add_line(s, e, dxfattribs={"layer": "A-STRS"})
             ang = math.atan2(e[1] - s[1], e[0] - s[0])
             for da in (2.6, -2.6):
                 msp.add_line(e, (e[0] + 0.6 * math.cos(ang + da), e[1] + 0.6 * math.sin(ang + da)),
@@ -291,7 +296,7 @@ def _draw_floor(doc, msp, dm: Dict[str, Any], dx: float, floor_title: str) -> No
         if not name:
             continue
         typ = str(it.get("type") or "")
-        layer = "A-FURN-CARS" if typ.startswith("car") else ("A-FURN-PLNT" if any(
+        layer = "A-FURN-CARS" if typ.startswith("car") or typ == "motorbike" else ("A-FURN-PLNT" if any(
             k in typ for k in ("tree", "plant", "shrub")) else "A-FURN")
         cx = float(it.get("x_ft", 0)) + float(it.get("w_ft", 0)) / 2.0 + dx
         cy = float(it.get("y_ft", 0)) + float(it.get("l_ft", 0)) / 2.0

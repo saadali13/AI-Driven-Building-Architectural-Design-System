@@ -37,7 +37,7 @@ _DEFAULT = {"wall": "#EDEAE3", "mumty": "#E4E1DA", "parapet": "#E4E1DA", "cap": 
             "hedge": "#4A7C3A", "water": "#7DD3FC", "terrace_floor": "#C9B79C", "tank": "#2F3337",
             "mumty_rail": "#2B2F36", "cover": "#D9D6CF", "cover_post": "#3A4047"}
 _GLASS_ROLES = {"rail", "glass_slot"}
-_METAL_ROLES = {"gate", "frame", "fin", "pier", "coping", "pergola_post"}
+_METAL_ROLES = {"gate", "frame", "fin", "pier", "coping", "pergola_post", "window_box", "post", "grille"}
 
 
 # materials (see _materials)
@@ -252,6 +252,7 @@ def _openings(mesh: _Mesh, s: Dict[str, Any], frame_c: str):
         a0, a1, z0, z1 = o["a0"], o["a1"], o["z0"], o["z1"]
         kind = o.get("kind", "window")
         is_door = kind in ("door", "main")
+        glazed = kind == "glazed"
         fill = "#5F4330" if kind == "main" else ("#6E503A" if is_door else "#9CC9E4")
         off, fo = (0.04, 0.07) if _ARCH["on"] and kind in ("window", "main") else (-REVEAL_FT + 0.02, -REVEAL_FT + 0.14)
         if f in ("front", "back"):
@@ -277,7 +278,14 @@ def _openings(mesh: _Mesh, s: Dict[str, Any], frame_c: str):
         if not is_door and a1 - a0 > 2.4:
             m = (a0 + a1) / 2.0
             mesh.quad(*q(m - 0.06, m + 0.06, z0, z1, yf), frame_c)
-        if not is_door:                 # projecting stone sill
+        if glazed:                      # two glass leaves with a kick rail and pull handles
+            m = (a0 + a1) / 2.0
+            mesh.quad(*q(m - 0.09, m + 0.09, z0, z1, yf), frame_c)
+            mesh.quad(*q(a0, a1, z0, z0 + 0.55, yf), frame_c)
+            mesh.quad(*q(a0, a1, z0 + 5.6, z0 + 5.72, yf), frame_c)
+            for hx in (m - 0.22, m + 0.14):
+                mesh.quad(*q(hx, hx + 0.08, z0 + 2.7, z0 + 3.8, yf), "#C9CDD0")
+        elif not is_door:                 # projecting stone sill
             mesh.cur = SCREED
             so = 0.28
             if off < 0:             # the sill runs into the reveal
@@ -354,11 +362,11 @@ def _spiral(mesh: "_Mesh", s: Dict[str, Any]) -> None:
 
 # car paints: white, silver, graphite, deep red, navy, forest, champagne, sky blue
 CAR_PAINTS = ("#F3F4F4", "#B9BEC3", "#43484E", "#8E2A2A", "#27405F", "#2F4F43", "#C2AF92", "#6E92AE")
-_CAR_PARTS = ("#F3F4F4", "#1D252B", "#24272A", "#C8CCD0", "#1B1C1E", "#A9AEB3", "#A3262A", "#EDEFEF")
+_CAR_PARTS = ("#F3F4F4", "#1D252B", "#24272A", "#C8CCD0", "#1B1C1E", "#A9AEB3", "#A3262A", "#EDEFEF", "#A8834A")
 _CARS: Dict[str, Any] = {}
 
 
-def _car(mesh: "_Mesh", item: Dict[str, Any], z: float, paint: str) -> None:
+def _car(mesh: "_Mesh", item: Dict[str, Any], z: float, paint: str, odd: bool = False) -> None:
     """The parked car of the plan's furniture list (generation/assets/cars.npz: triangles in 1/200 ft, front +x)."""
     if not _CARS:
         try:
@@ -366,13 +374,14 @@ def _car(mesh: "_Mesh", item: Dict[str, Any], z: float, paint: str) -> None:
                 _CARS.update({k: f[k] for k in f.files})
         except (OSError, ValueError):
             _CARS["missing"] = True
-    kind = "suv" if "suv" in str(item.get("type")) else "sedan"
+    typ = str(item.get("type"))
+    kind = "bike" if typ == "motorbike" else "suv" if "suv" in typ else "coupe" if typ == "car_sedan" and odd else "sedan"
     if kind + "_v" not in _CARS:
         return
     v = _CARS[kind + "_v"].astype(np.float64) / 200.0
     parts = _CARS[kind + "_m"]
     w, d = float(item["w_ft"]), float(item["l_ft"])
-    th = (-math.pi / 2 if d >= w else 0.0) + math.radians(float(item.get("rotation_deg", 0) or 0))
+    th = (math.pi / 2 if d >= w else math.pi) + math.radians(float(item.get("rotation_deg", 0) or 0))
     k = min(1.0, (max(w, d) - 0.35) / np.ptp(v[:, :, 0]), (min(w, d) - 0.1) / np.ptp(v[:, :, 2]))
     x, y, zz = v[:, :, 0] * k, v[:, :, 1] * k, v[:, :, 2] * k
     X = x * math.cos(th) + zz * math.sin(th) + float(item["x_ft"]) + w / 2
@@ -614,8 +623,8 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
     for fl_ in (layout.get("floors") or [])[:1]:       # the cars parked in the porch
         porch_z = max(0.05, m["plinth"] - min(0.5, m["plinth"] * 0.33))
         n_c = int(W * 7 + L * 3 + len(str(layout.get("style") or "")))
-        for i_c, it in enumerate(f_ for f_ in (fl_.get("furniture") or []) if "car" in str(f_.get("type"))):
-            _car(mesh, it, porch_z if elevation else 0.3, CAR_PAINTS[(n_c + i_c * 3) % len(CAR_PAINTS)])
+        for i_c, it in enumerate(f_ for f_ in (fl_.get("furniture") or []) if str(f_.get("type")).startswith("car") or f_.get("type") == "motorbike"):
+            _car(mesh, it, porch_z if elevation else 0.3, CAR_PAINTS[(n_c + i_c * 3) % len(CAR_PAINTS)], odd=(int(round(W * 7 + L * 3)) + i_c) % 2 == 0)
     for s in m["solids"]:
         r = s["role"]
         if elevation and (r in ("boundary_wall", "boundary_panel", "gate", "gate_main", "gate_wicket", "hedge", "lawn",
@@ -755,11 +764,28 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             _arcade(mesh, s, col)
             continue
         if r == "mumty_rail":      # steel railing: top rail and posts
-            mesh.box(x0, y0, x1, y1, z1 - 0.15, z1, "#2B2F36", spec=0.35)
-            px = x0
-            while px <= x1 + 1e-6:
-                mesh.box(px, y0, min(px + 0.12, x1), y1, z0, z1, "#2B2F36", spec=0.35)
-                px += 1.5
+            for zz_ in (z1 - 0.12, z0 + (z1 - z0) * 0.66, z0 + (z1 - z0) * 0.33):
+                mesh.box(x0, y0, x1, y1, zz_, zz_ + 0.12, "#2B2F36", spec=0.35)
+            ax_ = (x1 - x0) >= (y1 - y0)
+            pa, pb = (x0, x1) if ax_ else (y0, y1)
+            n_p = max(1, int(round((pb - pa) / 1.5)))
+            for k in range(n_p + 1):
+                pp = min(pa + k * (pb - pa) / n_p, pb - 0.12)
+                if ax_:
+                    mesh.box(pp, y0, pp + 0.12, y1, z0, z1, "#2B2F36", spec=0.35)
+                else:
+                    mesh.box(x0, pp, x1, pp + 0.12, z0, z1, "#2B2F36", spec=0.35)
+            continue
+        if r == "pediment":        # a triangular gable end: moulded front, sloping top
+            mx_, cc_ = (x0 + x1) / 2, _hex(col)
+            g = mesh.new_group()
+            mesh.tri((x0, y0, z0), (mx_, y0, z1), (x1, y0, z0), cc_, group=g)
+            mesh.tri((x0, y1, z0), (x1, y1, z0), (mx_, y1, z1), cc_, group=g)
+            for a_, b_ in (((x0, z0), (mx_, z1)), ((mx_, z1), (x1, z0))):
+                o_ = min(0.5, (y1 - y0) * 0.4)
+                mesh.quad((a_[0], y0 - o_, a_[1] + 0.3), (b_[0], y0 - o_, b_[1] + 0.3), (b_[0], y1, b_[1] + 0.3), (a_[0], y1, a_[1] + 0.3), cc_)
+                mesh.quad((a_[0], y0 - o_, a_[1]), (b_[0], y0 - o_, b_[1]), (b_[0], y0 - o_, b_[1] + 0.3), (a_[0], y0 - o_, a_[1] + 0.3), cc_ * 0.97)
+                mesh.quad((a_[0], y0 - o_, a_[1]), (b_[0], y0 - o_, b_[1]), (b_[0], y0, b_[1]), (a_[0], y0, a_[1]), cc_ * 0.8)
             continue
         if r == "terrace_floor" and (x1 - x0) > 6 and (y1 - y0) > 4:
             for (px_, py_) in ((x0 + 1.0, y0 + 1.0), (x1 - 1.0, y0 + 1.0)):
@@ -794,7 +820,7 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
             _wall_with_holes(mesh, dict(s, x0=x0, x1=x1, open=cut), col, top)
         else:
             mesh.box(x0, y0, x1, y1, z0, z1, col, top=top, spec=0.35 if r in _METAL_ROLES else 0.05,
-                     bottom=r in ("slab", "cover"))
+                     bottom=r in ("slab", "cover", "canopy", "soffit", "chajja", "entablature", "moulding", "window_box"))
         if s.get("open"):
             _openings(mesh, s, frame_c)
             # wall lanterns beside the main door and street-side doors
@@ -835,8 +861,57 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
 
 
 # ------------------------------------------------------------------------------------------------- rasteriser
+def _raster_small(sx, sy, depth, H, W, zbuf, ids, idx, closer_is_greater, mask_tris):
+    """Draws the triangles whose box is at most 24 pixels wide and high; returns the others."""
+    X, Y = sx[idx], sy[idx]
+    x_lo = np.floor(X.min(axis=1))
+    y_lo = np.floor(Y.min(axis=1))
+    span = np.maximum(np.ceil(X.max(axis=1)) - x_lo, np.ceil(Y.max(axis=1)) - y_lo)
+    zf, idf = zbuf.reshape(-1), ids.reshape(-1)
+    mf = mask_tris.reshape(-1) if mask_tris is not None else None
+    lo = 0
+    for k in (2, 4, 8, 14, 24):
+        sel = np.nonzero((span > lo) & (span <= k) | ((span <= 0) & (lo == 0)))[0]
+        lo = k
+        gy, gx = np.mgrid[0:k + 1, 0:k + 1]
+        gx, gy = gx.ravel().astype(np.float32), gy.ravel().astype(np.float32)
+        chunk = max(1, 600_000 // len(gx))
+        for c in range(0, len(sel), chunk):
+            q = sel[c:c + chunk]
+            t = idx[q]
+            px, py = x_lo[q, None] + gx[None, :], y_lo[q, None] + gy[None, :]
+            xs, ys = px + 0.5, py + 0.5
+            x0, x1, x2 = (X[q, j, None] for j in range(3))
+            y0, y1, y2 = (Y[q, j, None] for j in range(3))
+            den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+            good = np.abs(den) >= 1e-9
+            den = np.where(good, den, 1.0)
+            w0 = ((y1 - y2) * (xs - x2) + (x2 - x1) * (ys - y2)) / den
+            w1 = ((y2 - y0) * (xs - x2) + (x0 - x2) * (ys - y2)) / den
+            w2 = 1.0 - w0 - w1
+            inside = good & (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4) & (px >= 0) & (px < W) & (py >= 0) & (py < H)
+            r, col = np.nonzero(inside)
+            if not len(r):
+                continue
+            D = depth[t]
+            d = w0[r, col] * D[r, 0] + w1[r, col] * D[r, 1] + w2[r, col] * D[r, 2]
+            at = py[r, col].astype(np.int64) * W + px[r, col].astype(np.int64)
+            win = (d > zf[at]) if closer_is_greater else (d < zf[at])
+            if mf is not None:
+                win &= mf[at] < d
+            at, d, r = at[win], d[win], r[win]
+            o = np.argsort(d if closer_is_greater else -d, kind="stable")       # the nearest is written last and stays
+            zf[at[o]] = d[o]
+            idf[at[o]] = t[r[o]]
+    return idx[span > 24]
+
+
 def _raster(sx, sy, depth, H, W, zbuf, ids, idx, closer_is_greater: bool, mask_tris=None):
-    """sx, sy, depth: (N,3) per vertex. Writes nearest triangle index into ids where it wins the depth test."""
+    """sx, sy, depth: (N,3) per vertex. Writes nearest triangle index into ids where it wins the depth test.
+    Small triangles (nearly all of them: leaves, cars, railings) are drawn many at a time, the large ones one by one."""
+    idx = np.asarray(idx)
+    if len(idx) > 64:
+        idx = _raster_small(sx, sy, depth, H, W, zbuf, ids, idx, closer_is_greater, mask_tris)
     for t in idx:
         x0, x1, x2 = sx[t]
         y0, y1, y2 = sy[t]
@@ -1065,7 +1140,7 @@ def _sky(H, W, haze):
 
 
 def render_view(layout: Dict[str, Any], out_path: str, side: int = 1, front: Optional[Dict[str, Any]] = None,
-                title: str = "", size: Tuple[int, int] = (1600, 1100), ss: float = 1.6,
+                title: str = "", size: Tuple[int, int] = (1600, 1100), ss: float = 1.35,
                 style: Optional[str] = None, _prep: Optional[Dict[str, Any]] = None,
                 elev: Optional[Tuple[float, float, float, float]] = None, elev_face: str = "front",
                 az: float = 33.0, el: float = 11.5, fill: float = 0.84):

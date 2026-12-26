@@ -104,14 +104,19 @@ def _size_ok(r: Dict[str, str], sqyd: float, marla: float) -> bool:
     return True
 
 
-def secondary_setbacks(authority: str, sqyd: float, frontage_ft: float, marla: float) -> Dict[str, Dict[str, str]]:
-    """Best matching setback rows (front, rear, side1, side2) among rows that still need a check."""
+def secondary_setbacks(authority: str, sqyd: float, frontage_ft: float, marla: float, brief: str = "") -> Dict[str, Dict[str, str]]:
+    """Best matching rows (setbacks, coverage, storeys) among rows that still need a check. Where the society has two
+    tables for one plot size (Bahria: Safari Valley / Phase VIII) the brief decides; without a phase the row that asks
+    for more open space is used, so the design is inside both."""
+    phase8 = bool(re.search(r"phase\s*[-:]?\s*(8|viii)\b", (brief or "").lower()))
+    safari = "safari" in (brief or "").lower()
     cands: Dict[str, List[Tuple[int, int, Dict[str, str]]]] = {}
     for r in _rows():
         if r["authority"] != authority or r["status"] in _SKIP_STATUS or r["status"] == "verified_quote":
             continue
         p = r["parameter"]
-        if p not in ("front_setback_ft", "rear_setback_ft", "side1_setback_ft", "side2_setback_ft", "side_setback_ft"):
+        if p not in ("front_setback_ft", "rear_setback_ft", "side1_setback_ft", "side2_setback_ft", "side_setback_ft",
+                     "max_ground_coverage_pct", "max_storeys_excl_basement"):
             continue
         if not _size_ok(r, sqyd, marla) or not _frontage_ok(r.get("frontage_ft", ""), frontage_ft):
             continue
@@ -120,7 +125,12 @@ def secondary_setbacks(authority: str, sqyd: float, frontage_ft: float, marla: f
     out = {}
     for p, lst in cands.items():
         lst.sort(key=lambda t: (t[0], t[1]))
-        out[p] = lst[0][2]
+        same = [t[2] for t in lst if t[:2] == lst[0][:2]]
+        named = [r for r in same if (phase8 and "phase viii" in r["plot_label"].lower()) or
+                 (safari and "safari" in r["plot_label"].lower())]
+        pick = named or same
+        less = p in ("max_ground_coverage_pct", "max_storeys_excl_basement")
+        out[p] = sorted(pick, key=lambda r: (_num(r["value"]) or 0.0) * (1 if less else -1))[0]
     # one document for all four values (never mix schedules)
     if out:
         doc = min(out.values(), key=lambda r: _DOC_ORDER.get(r["doc_id"], 5))["doc_id"]

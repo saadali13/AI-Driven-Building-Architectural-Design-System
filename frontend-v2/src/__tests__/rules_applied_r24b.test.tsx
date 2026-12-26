@@ -96,8 +96,7 @@ describe('R24b BriefReviewGate Rules Applied & Non-standard Plot Note', () => {
     expect(screen.queryByTestId('authority-assumed-note')).toBeNull();
   });
 
-  it('shows yellow Authority assumed note + selector when authority is omitted, and Retry on layout options timeout', () => {
-    const onRetry = vi.fn();
+  it('shows yellow Authority assumed note + selector when authority is omitted', () => {
     const onAuth = vi.fn();
     const reading: BriefReading = {
       prompt: '36x58, 2 storey, 3 bedrooms, kitchen, TV lounge',
@@ -123,18 +122,13 @@ describe('R24b BriefReviewGate Rules Applied & Non-standard Plot Note', () => {
         onReAnalyse={noop}
         onBack={noop}
         onApproveAndGenerate={noop}
-        layoutOptions={[]}
-        onSelectVariant={noop}
-        layoutOptionsError="Layout options are taking longer than usual"
-        onRetryLayoutOptions={onRetry}
         onAuthorityChange={onAuth}
       />
     );
 
     expect(screen.getByTestId('authority-assumed-note')).toBeTruthy();
     expect(screen.getByText(/Authority assumed: LDA Lahore\. Please confirm\./i)).toBeTruthy();
-    expect(screen.getByText('Layout options are taking longer than usual')).toBeTruthy();
-    screen.getByRole('button', { name: 'Retry' }).click();
-    expect(onRetry).toHaveBeenCalled();
+    // layouts are offered when a new one is asked for, never while the requirements are checked
+    expect(screen.queryByTestId('layout-options-picker')).toBeNull();
   });
 });

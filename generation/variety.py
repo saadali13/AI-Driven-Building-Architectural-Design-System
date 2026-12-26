@@ -95,6 +95,12 @@ def _spots(layout: Dict[str, Any]) -> Dict[Tuple[int, str], Tuple[float, float, 
     return out
 
 
+def _turned(layout: Dict[str, Any]) -> Dict[str, Any]:
+    """The same plan mirrored left to right (room places only)."""
+    w = float(layout.get("plot_width_ft") or max((r["x_ft"] + r["w_ft"] for f in layout.get("floors", []) for r in f.get("rooms", [])), default=0))
+    return {**layout, "floors": [{**f, "rooms": [{**r, "x_ft": w - r["x_ft"] - r["w_ft"]} for r in f.get("rooms", [])]} for f in layout.get("floors", [])]}
+
+
 def likeness(a: Dict[str, Any], b: Dict[str, Any]) -> float:
     """0 = nothing in common, 1 = the same plan: the share of rooms that sit in the same place at the same size."""
     sa, sb = _spots(a), _spots(b)
@@ -155,6 +161,8 @@ def _points(layout: Dict[str, Any], facts: Dict[str, Any], others: List[Dict[str
         pts.append("Garden court at the front")
     if concept in ("rear_court", "twin_court"):
         pts.append("Private court at the back")
+    if concept == "wing":
+        pts.append("Bedrooms in their own wing")
 
     def area(s):
         a, b = s.split(" ft")[0].split(" x ")
@@ -196,7 +204,7 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
     pool: List[Tuple[int, float, Dict[str, Any]]] = []
     seen = set()
     first = None
-    for vi in (0, 1, 2, 3):
+    for vi in (0, 1, 2, 3, 4):
         if vi and time.monotonic() - t0 > budget_s * (0.55 if len(pool) >= want + 2 else 0.8):
             break
         res = solve(brief, w, l_, storeys=storeys, authority=authority, variant_index=vi, style=style, req=req,
@@ -226,19 +234,29 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
     face = {id(p[2]): _street_glass(p[2]) >= 3.0 for p in fresh}
     fresh.sort(key=lambda p: not face[id(p[2])])
     chosen: List[Dict[str, Any]] = [fresh[0][2]]
-    # as different as possible, then a little closer if nothing else is left; near-twins are never offered
-    for limit, need_face in ((0.45, True), (0.6, True), (0.45, False), (0.7, True), (0.7, False)):
+    # another house shape first, as different as possible, then a little closer if nothing else is left; near-twins
+    # are never offered
+    def shape(lay: Dict[str, Any]) -> str:
+        return str((lay.get("concept") or {}).get("id"))
+
+    turned: List[int] = []                               # options that are an earlier plan turned round, offered last
+    for limit, need_face, new_shape, flips in ((0.6, True, True, False), (0.45, True, False, False), (0.6, True, False, False), (0.45, False, False, False),
+                                               (0.7, True, False, False), (0.7, False, False, False), (0.6, False, False, True)):
         while len(chosen) < want:
             best = None
             for _, q, lay in fresh:
                 if any(lay is c for c in chosen) or (need_face and not face[id(lay)]):
                     continue
-                near = max(likeness(lay, c) for c in chosen)
+                if new_shape and shape(lay) in {shape(c) for c in chosen}:
+                    continue
+                near = max(likeness(lay, c) if flips else max(likeness(lay, c), likeness(_turned(lay), c)) for c in chosen)
                 if near <= limit and (best is None or near < best[0]):
                     best = (near, lay)
             if best is None:
                 break
             chosen.append(best[1])
+            if flips:
+                turned.append(len(chosen) - 1)
     facts = [_facts(c) for c in chosen]
     out = []
     token = uuid.uuid4().hex
@@ -256,7 +274,7 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
         out.append({"label": names[i], "variant_index": i, "option_id": f"{token}.{i}", "concept": lay.get("concept"),
                     "key": layout_key(lay),
                     "corridor_fallback": bool(lay.get("corridor_fallback")), "plan": _plan(lay),
-                    "plot": {"w": float(w), "l": float(l_)}, "facts": facts[i], "points": _points(lay, facts[i], others),
+                    "plot": {"w": float(w), "l": float(l_)}, "facts": facts[i], "points": (["The same plan turned round, porch on the other side"] if i in turned else []) + _points(lay, facts[i], others)[: 3 if i in turned else 4],
                     "front": {"id": fid, "label": fv.label, "wall": fv.wall_upper, "base": fv.wall_base, "accent": fv.accent},
                     **_layout_fingerprint(lay)})
         shelf["layouts"].append(lay)

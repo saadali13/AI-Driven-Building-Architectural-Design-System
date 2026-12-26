@@ -510,6 +510,19 @@ class DrawingModelGenerator:
                         "flight": 2,
                     })
 
+            from generation.stairs import kind_for, plan_lines
+            s_kind = kind_for(layout_data, sw, sl)
+            turned = plan_lines(sx + 0.0, sy + 0.0, sx + sw, sy + sl, s_kind)
+            if turned:
+                pa = turned["path"]
+                stair_primitives.append({
+                    "room_id": sr.get("id"), "stair_type": s_kind, "floor_to_floor_height_ft": 10.0,
+                    "total_risers": len(pa), "riser_height_in": round(120.0 / len(pa), 2), "flight_width_ft": 3.5,
+                    "tread_depth_ft": 0.84, "flights_drawn": 1 if s_kind == "round" else 2, "landing_depth_ft": 0.0,
+                    "treads": [{"step_num": 0, "line": ln_, "flight": 1} for ln_ in turned["lines"]],
+                    "up_arrow": {"start": pa[0], "end": pa[-1], "label": "UP", "path": pa},
+                })
+                continue
             stair_primitives.append({
                 "room_id": sr.get("id"),
                 "stair_type": stair_type,

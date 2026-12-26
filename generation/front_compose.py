@@ -32,17 +32,20 @@ PILLAR_W = 1.0
 
 # brief words -> style (most specific first)
 _STYLE_WORDS: List[Tuple[str, str]] = [
+    (r"box[\s-]*frame", "modern_box_frame"),               # the full name of a style beats a room word ("rear courtyard")
     (r"\bmission\b", "spanish_mission"), (r"hacienda", "spanish_hacienda"), (r"andalus", "spanish_andalusian"),
     (r"mediterranean", "spanish_mediterranean"), (r"spanish", "spanish_revival_villa"),
     (r"pakistani\s*classic|classic(?:al)?\s*pakistani|desi\s*classic", "classical_pakistani_classic"),
     (r"colonial", "classical_colonial"), (r"georgian", "classical_georgian"), (r"palladian", "classical_palladian"),
     (r"neo-?classical|greek|roman|classic(?:al)?", "classical_pakistani_classic"),
     (r"mughal", "traditional_mughal"), (r"haveli", "traditional_haveli"), (r"multani|kashi", "traditional_multani_kashi"),
-    (r"jaali|courtyard", "traditional_jaali_courtyard"), (r"vernacular|exposed\s*brick|brick\s*house", "traditional_brick_vernacular"),
+    (r"jaali|courtyard\s*style", "traditional_jaali_courtyard"),
+    (r"vernacular|exposed\s*brick|brick\s*house", "traditional_brick_vernacular"),
     (r"industrial|steel\s*and\s*brick|brick\s*and\s*steel", "modern_brick_and_steel_industrial"),
     (r"tropical", "modern_tropical_modern"), (r"minimal|all\s*white|simple\s*white", "modern_minimal_white"),
     (r"\bwood(?:en)?\b|timber|\bstone\b|luxury|luxurious", "modern_stone_wood_contemporary"),
     (r"modern|contemporary", "modern_box_frame"),
+    (r"courtyard", "traditional_jaali_courtyard"),         # only when the brief names no style at all
 ]
 
 # brief words -> composition features the user asked for
@@ -517,7 +520,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
     if fv.balcony == "recessed" and not terraces:
         notes.append("This plan has no first-floor front terrace, so the recessed balcony option does not apply.")
 
-    if str(layout.get("building_use") or "") in ("commercial", "plaza", "school", "restaurant"):
+    commercial = str(layout.get("building_use") or "") in ("commercial", "plaza", "school", "restaurant")
+    if commercial:
         # commercial frontage: open to the parking (no boundary wall or gates at the front), no house pergola,
         # glazed shop / hall fronts on the ground floor
         segments, gates, pillars, hedges, planters = [], [], [], [], []
@@ -539,7 +543,7 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                 boxes.append(_box("frame", x0 - 0.25, x1 + 0.25, y_face - 0.45, y_face, top, top + 0.6,
                                   colours.get("frame", "#1E293B")))
         reasons.append("commercial building: open frontage to the parking, glazed fronts on the ground floor")
-    return {
+    spec = {
         "version": 1, "recipe_key": recipe_key, "style_name": rec.name, "family": fam, "variation": fv.to_dict(),
         "plot_width_ft": W, "plot_class": pclass, "storeys": storeys, "brief_features": feats,
         "colours": colours, "composition": comp, "reasons": reasons, "skipped": skipped, "notes": notes,
@@ -550,6 +554,12 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                                   y_back=_terrace_back(layout, p)) for p in terraces] if fv.balcony == "recessed" else [],
         "heights": {"roof_z": roof_z, "top_z": top_z, "plinth": H["plinth"], "ftf": H["ftf"]},
     }
+    if not commercial and "minimal" not in feats:
+        from generation.facade_detail import detail, feature_text
+        spec["boxes"] = detail(layout, spec, m, _box, _wall_minus_holes)
+        spec["facade_material"] = "plaster" if fam in ("classical", "spanish") and "georgian" not in recipe_key else None
+        spec["signature"] = feature_text(spec)
+    return spec
 
 
 def _terrace_back(layout: Dict[str, Any], p: Dict[str, Any]) -> float:
@@ -579,6 +589,7 @@ def summary(spec: Dict[str, Any]) -> Dict[str, Any]:
                "pilasters": "pilaster", "tiled_roof": "roof_tiles", "decor_boundary": "boundary_panel", "lights": "light"}
     feats = [nice[c] for c in spec["composition"] if c in nice and (kind_of.get(c) in present or c == "planters")]
     return {"style": spec["style_name"], "recipe_key": spec["recipe_key"], "variation": v["id"],
+            "signature": spec.get("signature"),
             "variation_label": v["label"], "gate": spec["boundary"]["gate_label"],
             "wicket_gate": any(g["kind"] == "wicket" for g in spec["boundary"]["gates"]),
             "colours": spec["colours"], "features": feats, "why": spec["reasons"], "not_possible": spec["skipped"],
@@ -626,7 +637,7 @@ def consistency(layout: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
         f"ground {spec['colours']['ground']}, upper {spec['colours']['upper']}, accent {spec['colours']['accent']}")
     # roof tiles are laid by the massing and the viewer as one sloped eave round the roof, not box by box
     kinds = sorted(b["kind"] for b in spec["boxes"] if b["kind"] != "roof_tiles")
-    mk = sorted(s["role"] for s in ms["solids"] if s["role"] in set(kinds))
+    mk = sorted(s["spec_kind"] for s in ms["solids"] if s.get("spec_kind"))
     sk = sorted(b["kind"] for b in (sc.get("front") or {}).get("boxes", []) if b["kind"] in set(kinds))
     chk("facade elements", kinds == mk == sk, f"{len(kinds)} elements ({', '.join(sorted(set(kinds))) or 'none'}) "
         f"in elevation, 3D and walkthrough" if kinds == mk == sk else f"elevation {kinds}, 3D {mk}, walkthrough {sk}")

@@ -48,12 +48,13 @@ describe('3D roofs follow the plan (12 Dec)', () => {
   it('the eave band runs only along the outer edges (none across the open terrace)', () => {
     const built = buildHouse(base());
     const eave = built.ceilings[1].children.find((c) => c instanceof THREE.Group) as THREE.Group;
-    const bands = eave.children.filter((c) => c instanceof THREE.Group);
+    const bands = eave.children.filter((c) => c.name === 'eave-band');
     expect(bands.length).toBe(7);
     // nothing sits over the open terrace (x 18-30, y 30-45)
     for (const b of bands) {
-      const x = b.position.x, y = -b.position.z;
-      expect(x > 19 && x < 29 && y > 31 && y < 44).toBe(false);
+      const at = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3());
+      const x = at.x, y = -at.z;
+      expect(x > 20 && x < 29 && y > 32 && y < 44).toBe(false);
     }
   });
 

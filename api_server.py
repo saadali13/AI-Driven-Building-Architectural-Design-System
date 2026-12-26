@@ -1871,6 +1871,36 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                              "furnished": furnished, "floors": floors, **sh})
             return
 
+        elif path == "/api/cost/builders":
+            # what named builders ask: rates printed on their own websites, and rates verified contractors list here
+            if not self._require_user():
+                return
+            from generation import builder_quotes as _bq
+            query = parse_qs(url.query)
+
+            def _num_q(k, lo, hi):
+                try:
+                    v = float(query.get(k, [""])[0])
+                    return v if lo <= v <= hi else None
+                except ValueError:
+                    return None
+            sqft = _num_q("sqft", 100, 60000)
+            if sqft is None:
+                self._send_json({"success": False, "error": "Covered area is required."}, status_code=422)
+                return
+            city = str(query.get("city", ["Lahore"])[0])[:40]
+            tier = str(query.get("tier", ["standard"])[0])
+            tier = tier if tier in ("economy", "standard", "premium") else "standard"
+            here = []
+            try:
+                from store import community as _cm
+                here = _bq.listed(_cm.mk_listings(self._user(), {"category": "contractors", "page_size": "200"}, {})[1].get("items") or [], city, sqft)
+            except Exception as e_l:
+                print(f"[builders] listings not read: {type(e_l).__name__}")
+            self._send_json({"success": True, "city": city, "tier": tier, "sqft": sqft,
+                             "published": _bq.published(city, sqft, _num_q("marla", 1, 200), tier), "listed": here})
+            return
+
         elif path == "/api/projects/costs":
             # cost summary of up to 4 of the user's projects side by side (same quantity-based estimate as the
             # workspace Cost tab), for the Cost Estimation page
@@ -2591,6 +2621,9 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             pw = float(current["plot_width_ft"])
                         if payload.get("plot_length") is None and current.get("plot_length_ft"):
                             pl = float(current["plot_length_ft"])
+                        if current.get("authority_switched") and current.get("brief"):
+                            # the design follows another society than the first prompt names: its own brief counts
+                            prompt = str(current["brief"])
                         if payload.get("floors") is None:
                             _st = current.get("storeys") or len([f for f in current["floors"]
                                                                 if not f.get("roof") and str(f.get("label", "")).upper() != "ROOF"])
@@ -2668,6 +2701,21 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             design["api_calls_used"] = 0
                         self._send_json(design)
 
+                    # 0. one of the layouts offered for this brief was picked: exactly that one becomes the next version
+                    if payload.get("layout_option_id"):
+                        from generation import variety as _var_pick
+                        _picked = _var_pick.take(payload.get("layout_option_id"), (self._user() or {}).get("id") or "guest")
+                        if not _picked:
+                            self._send_json({"success": False, "change_applied": False, "version": base_version,
+                                             "error": "These layouts are no longer kept. Please ask for new ones."}, status_code=409)
+                            return
+                        pw, pl = float(_picked["plot_width_ft"]), float(_picked["plot_length_ft"])
+                        floors = int(_picked.get("storeys") or floors)
+                        style = str(_picked.get("style") or style)
+                        _finish(_synth(checked_layout=_picked), "regenerate_variant",
+                                "The layout you picked" + (f", with your request: {message}" if message else "."))
+                        return
+
                     # 1. the client answers a pending question (option id, or its number in the message)
                     choice = payload.get("choice") or payload.get("option_id")
                     if pending and not choice and message:
@@ -2699,6 +2747,14 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         if pending.get("brief"):
                             prompt = str(pending["brief"])
                         if pending.get("kind") == "edit":
+                            if o_sel.get("id") == "keep_old":
+                                self._send_json({"success": True, "status": "INFO", "project_id": pid, "version": base_version,
+                                                 "assistant_message": "Nothing changed. The design stays as it is.",
+                                                 "message": "Nothing changed. The design stays as it is.",
+                                                 "change_applied": False, "api_calls_used": 0})
+                                return
+                            if o_sel["layout"].get("authority_switched"):
+                                prompt = str(o_sel["layout"].get("brief") or prompt)
                             _finish(_synth(checked_layout=o_sel["layout"]), "edit_in_place", o_sel["label"])
                         elif isinstance(o_sel.get("patch"), dict) and o_sel["patch"].get("_program"):
                             # an alternative to a brief that could not be designed as written (checked option)
@@ -2737,6 +2793,10 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         ed = _le.edit(current, message)
                         if ed["status"] == "APPLIED":
                             _clear_pending()
+                            if ed.get("style"):
+                                style = ed["style"]
+                            if ed["layout"].get("authority_switched"):
+                                prompt = str(ed["layout"].get("brief") or prompt)
                             _finish(_synth(checked_layout=ed["layout"]), "edit_in_place", ed.get("summary"))
                             return
                         if ed["status"] == "NEEDS_USER_CHOICE":
@@ -2886,7 +2946,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
         elif path == "/api/interview/turn":
             # the architect's interview: one question at a time, each following from the answers so far
             try:
-                from generation.architect_interview import turn as _iv_turn
+                from generation.architect_interview import check_fit as _iv_fit, turn as _iv_turn
                 _iv_llm = None
                 if os.environ.get("ARCHAI_LLM_OFF") != "1":
                     from generation.gemini_config import GeminiConfig as _GC
@@ -2894,7 +2954,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         from generation.gemini_cad_engine import call_gemini_json as _iv_llm
                 self._send_json(_iv_turn(str(payload.get("brief") or ""),
                                          payload.get("turns") if isinstance(payload.get("turns"), list) else [],
-                                         finish=bool(payload.get("finish")), llm=_iv_llm))
+                                         finish=bool(payload.get("finish")), llm=_iv_llm, check=_iv_fit))
             except Exception:
                 import traceback
                 traceback.print_exc()
@@ -3034,6 +3094,10 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         res = apply_cache_busting(res, 1)
 
                     keep_design_version(res, job_user, source="generate")
+                    if job_user and isinstance(res, dict) and res.get("success", True) and res.get("floors"):
+                        from store import emails as _emails
+                        _emails.for_notice(int(job_user["id"]), "design_ready", "Your design is ready", str(payload.get("prompt") or "")[:300],
+                                           f"/workspace/{res.get('root_project_id') or res.get('project_id') or ''}")
                     return res
                 except ValueError:
                     raise   # a brief problem: the message goes to the user as the job error

@@ -60,7 +60,8 @@ def _area_sqft(num: str, unit: str) -> float:
 
 def parse_site_constraints(brief: str, plot_w: float = 0.0, plot_l: float = 0.0) -> Dict[str, Any]:
     """Client's own site instructions. Empty dict values mean 'not said' (bylaw / solver defaults apply)."""
-    t = _norm(brief)
+    # the lengths of an uneven plot's own sides ("front 35 ft, back 42 ft, left 65 ft ...") are not open spaces
+    t = _norm(re.sub(r"(?:irregular|uneven)\s+plot\s+with\s+front[^.;]*?right\s*(?:side\s*)?\d+(?:\.\d+)?\s*(?:ft|feet)?", "irregular plot", brief or "", flags=re.I))
     c: Dict[str, Any] = {"setbacks": {}, "footprint_sqft": None, "placement": None, "front_lawn_ft": None,
                          "rear_lawn_ft": None, "understood": [], "not_understood": []}
     sb = c["setbacks"]
@@ -92,9 +93,31 @@ def parse_site_constraints(brief: str, plot_w: float = 0.0, plot_l: float = 0.0)
             else:
                 sb[side] = v
                 c["understood"].append(f"{side} setback {v:g} ft")
+    # "setback front 15 ft and sides 10 ft", "15 ft front and 10 ft sides setback": every side named with a figure in a
+    # sentence about setbacks
+    for sent in re.split(r"[.;\n]", t):
+        if "setback" not in sent:
+            continue
+        side_w = r"\b(front|rear|back|left|right|both\s*sides?|sides?)\b"
+        hits = [(m_.start(), m_.group(1), m_.group(2)) for m_ in re.finditer(
+            side_w + r"\s*(?:side\s*)?(?:setback\s*)?(?:is|of|=|:|to|should be|par|pe|se)?\s*" + _NUM + r"\s*ft(?!\s*(?:wide|road|deep|lawn|x))", sent)]
+        hits += [(m_.start(), m_.group(2), m_.group(1)) for m_ in re.finditer(
+            _NUM + r"\s*ft\s*(?:setback\s*)?(?:on|at|in|from|for|to)?\s*(?:the\s*)?" + side_w + r"(?!\s*(?:lawn|garden|road|yard|\d))", sent)]
+        for _, word, num in sorted(hits):
+            v = _n(num)
+            keys = ("left", "right") if "side" in word else ("rear",) if word in ("rear", "back") else (word,)
+            if any(k in sb for k in keys):
+                continue
+            for k in keys:
+                sb[k] = v
+            c["understood"].append(f"{'side setbacks' if len(keys) == 2 else keys[0] + ' setback'} {v:g} ft")
     if not sb:
-        mm = re.search(r"setback\s*(?:is|of|=|:)?\s*" + _NUM + r"\s*ft", t)
-        if mm:
+        mm = re.search(r"setback\s*(?:is|of|=|:|to)?\s*" + _NUM + r"\s*ft", t) or re.search(_NUM + r"\s*ft\s*setback", t)
+        if mm and plot_w and plot_w - 2 * _n(mm.group(1)) < 26.0:
+            # 12 ft kept open on every side of a 35 ft plot would leave no house: people mean the front
+            sb["front"] = _n(mm.group(1))
+            c["understood"].append(f"front setback {sb['front']:g} ft (one figure given, read as the front)")
+        elif mm:
             v = _n(mm.group(1))
             sb.update(front=v, rear=v, left=v, right=v)
             c["understood"].append(f"setback {v:g} ft (read as all sides)")
@@ -138,7 +161,8 @@ def parse_site_constraints(brief: str, plot_w: float = 0.0, plot_l: float = 0.0)
                 d = round(a / plot_w, 2)
                 c[key] = d
                 c["understood"].append(f"{key[:-3].replace('_', ' ')} {a:,.0f} sq ft = {d:g} ft deep across the {plot_w:g} ft plot")
-        elif re.search(words + r"[^.;,]{0,25}(?:remaining|rest|balance|left over|leftover)", t):
+        elif re.search(words + r"[^.;,]{0,25}(?:remaining|rest|balance|left over|leftover)", t) or \
+                re.search(r"(?:remaining|rest|balance|left\s*over|leftover)[^.;]{0,40}" + words, t):
             c["understood"].append(f"{key[:-3].replace('_', ' ')}: the remaining space")
     # a lawn / garden wished for without a size ("a small lawn in front", "garden at the back"): kept as a wish,
     # checked against the designed plan in the requirement report

@@ -83,6 +83,7 @@ const MessagesPage = lazy(() => import('./features/community/MessagesPage').then
 const ComplaintsPage = lazy(() => import('./features/community/ComplaintsPage').then((m) => ({ default: m.ComplaintsPage })));
 const SharedProjectsPage = lazy(() => import('./features/community/SharedProjectsPage').then((m) => ({ default: m.SharedProjectsPage })));
 const ProfilePage = lazy(() => import('./features/account/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const OpenFromEmail = lazy(() => import('./features/auth/OpenFromEmail').then((m) => ({ default: m.OpenFromEmail })));
 const SettingsPage = lazy(() => import('./features/account/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 const HomeownerDashboardPage = lazy(() => import('./features/homeowner/HomeownerDashboardPage').then((m) => ({ default: m.HomeownerDashboardPage })));
@@ -402,6 +403,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/app/admin/*" element={<Navigate to="/admin" replace />} />
 
             {/* Legacy /app/* Redirects */}
+            <Route path="/open" element={<ProtectedRoute><OpenFromEmail /></ProtectedRoute>} />
             <Route path="/app" element={<RoleRedirect />} />
             <Route path="/app/dashboard" element={<RoleRedirect />} />
             <Route path="/app/designs/new" element={<Navigate to="/app/homeowner/new-design" replace />} />

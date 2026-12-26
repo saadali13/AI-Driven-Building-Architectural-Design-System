@@ -6,6 +6,7 @@ import { BILLING_ENABLED } from '../../config/billing';
 import { FinalCta, HouseGallery, PricingSection, ProductBento, ProfessionalsSection, TrustSection } from './LandingSections';
 import { HERO_COST, HERO_HOUSE, HERO_RULES, formatCrore } from './siteFacts';
 import { useMedia, useSmoothScroll } from './smoothScroll';
+import type { Scene3D } from '../../components/architectural/House3DViewer';
 import SpecularButton from '../../components/reactbits/SpecularButton/SpecularButton';
 
 // Website 1 landing (Night Studio). The previous landing is kept in _backup_web1/phase1/.
@@ -34,26 +35,36 @@ function hasWebGLSupport(): boolean {
   }
 }
 
-const PANELS: { id: string; title: string; body: string; facts?: { k: string; v: string }[]; link?: { to: string; label: string } }[] = [
+interface Panel { id: string; title: string; body: string; level?: number; facts?: { k: string; v: string }[]; link?: { to: string; label: string } }
+const PANELS: Panel[] = [
   { id: 'start', title: '', body: '' },
   {
-    id: 'floors',
-    title: 'Every floor, opened up.',
-    body: 'The walls, doors and stairs here are the ones in the floor plan. Change the plan and the 3D house, the elevation and the cost follow.',
-    facts: [
-      { k: 'Floors', v: String(HERO_HOUSE.storeys) },
-      { k: 'Bedrooms', v: String(HERO_HOUSE.bedrooms) },
-    ],
+    id: 'ground',
+    level: 0,
+    title: 'Ground floor',
+    body: 'Guests come in past the porch and sit in the drawing room. The family has the lounge in the middle, with the kitchen beside it and a bedroom at the quiet end.',
+  },
+  {
+    id: 'first',
+    level: 1,
+    title: 'First floor',
+    body: 'Bedrooms upstairs, each with its own bath. The front one opens to a balcony over the street, and the family gets a second lounge.',
+  },
+  {
+    id: 'roof',
+    level: 2,
+    title: 'Roof',
+    body: 'The stair ends in a mumty with a door to an open roof. A steel spiral stair climbs to the water tank, and a railing goes all the way round.',
   },
   {
     id: 'rules',
-    title: 'Drawn inside your setbacks.',
+    title: 'Drawn inside your setbacks',
     body: `The dashed line is where you may build. For this plot it comes from the ${HERO_RULES.authority} byelaws, clause ${HERO_RULES.clause}.`,
     facts: HERO_RULES.rows.slice(0, 3).map((r) => ({ k: r.label, v: r.value })),
   },
   {
     id: 'street',
-    title: 'Seen from your street.',
+    title: 'Seen from your street',
     body: 'Walk around it, go inside, or hand the CAD file to your architect. You know the size of the budget before anyone digs.',
     facts: [
       { k: HERO_HOUSE.plot, v: HERO_HOUSE.sizeFt },
@@ -63,13 +74,32 @@ const PANELS: { id: string; title: string; body: string; facts?: { k: string; v:
   },
 ];
 
-/** The first screens: one pinned 3D stage, four short messages. Without WebGL or motion it is a still picture and text. */
+/** The rooms of one floor with their sizes, read from the model on the screen. */
+function roomsOf(scene: Scene3D | null, level?: number): { k: string; v: string }[] {
+  if (!scene || level === undefined) return [];
+  const nice = (n: string) => n.toLowerCase().replace(/(^|\s)([a-z])/g, (m) => m.toUpperCase()).replace(/\bTv\b/, 'TV');
+  return scene.rooms
+    .filter((r) => r.level === level && (r.enclosed !== false || ['porch', 'terrace', 'balcony', 'outdoor'].includes(r.category || '')))
+    .filter((r) => !/BATH|DRESSING|PASSAGE|LAWN|OPEN|OTS|DRIVE|SETBACK|PATH|COURT/i.test(r.name))
+    .reduce<{ k: string; a: number; v: string; n: number }[]>((list, r) => {
+      const k = nice(r.name), a = (r.x1 - r.x0) * (r.y1 - r.y0), same = list.find((q) => q.k === k);
+      if (same) { same.a += a; same.n += 1; same.v = `${Math.round(same.a).toLocaleString()} sq ft`; }
+      else list.push({ k, a, n: 1, v: `${Math.round(r.x1 - r.x0)} × ${Math.round(r.y1 - r.y0)} ft` });
+      return list;
+    }, [])
+    .sort((p, q) => q.a - p.a)
+    .slice(0, 6)
+    .map(({ k, v }) => ({ k, v }));
+}
+
+/** The first screens: one pinned 3D stage, one floor at a time. Without WebGL or motion it is a still picture and text. */
 const HeroStage: React.FC<{ reduced: boolean; startPath: string }> = ({ reduced, startPath }) => {
   const navigate = useNavigate();
   const [webglFailed, setWebglFailed] = useState(() => !hasWebGLSupport());
   const load3D = useDeferred3D(!webglFailed);
   const [ready3D, setReady3D] = useState(false);
   const [active, setActive] = useState(0);
+  const [scene, setScene] = useState<Scene3D | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const pinned = !reduced && !webglFailed;
@@ -124,7 +154,7 @@ const HeroStage: React.FC<{ reduced: boolean; startPath: string }> = ({ reduced,
       ref={sectionRef}
       aria-labelledby="hero-title"
       className="relative -mt-[4.75rem] text-white"
-      style={pinned ? { height: `${PANELS.length * 90 + 40}svh` } : undefined}
+      style={pinned ? { height: `${PANELS.length * 82 + 40}svh` } : undefined}
     >
       <div className={`${pinned ? 'sticky top-0' : 'relative'} h-[100svh] min-h-[560px] overflow-hidden stage-ground`}>
         {webglFailed ? (
@@ -141,7 +171,7 @@ const HeroStage: React.FC<{ reduced: boolean; startPath: string }> = ({ reduced,
           load3D && (
             <Suspense fallback={null}>
               <div data-testid="hero-3d-container" className={`absolute inset-0 transition-opacity duration-700 ${ready3D ? 'opacity-100' : 'opacity-0'}`}>
-                <HeroHouse sceneUrl={HERO_HOUSE.scene} reduced={reduced} progress={progress} onReady={() => setReady3D(true)} onError={() => setWebglFailed(true)} />
+                <HeroHouse sceneUrl={HERO_HOUSE.scene} reduced={reduced} progress={progress} onReady={() => setReady3D(true)} onScene={setScene} onError={() => setWebglFailed(true)} />
               </div>
             </Suspense>
           )
@@ -165,6 +195,16 @@ const HeroStage: React.FC<{ reduced: boolean; startPath: string }> = ({ reduced,
                   <div className="max-w-[30rem] space-y-5">
                     <h2 className="font-sans text-[clamp(2rem,4vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.02em]">{pn.title}</h2>
                     <p className="text-base leading-relaxed text-white/80 sm:text-lg">{pn.body}</p>
+                    {pn.level !== undefined && (
+                      <dl className="hidden max-w-[24rem] divide-y divide-white/12 border-y border-white/12 min-[420px]:block">
+                        {roomsOf(scene, pn.level).map((f) => (
+                          <div key={f.k} className="flex justify-between gap-6 py-2 text-sm sm:text-base">
+                            <dt className="text-white/75">{f.k}</dt>
+                            <dd className="font-medium tabular-nums">{f.v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
                     {pn.facts && (
                       <dl className="flex flex-wrap gap-x-8 gap-y-3">
                         {pn.facts.map((f) => (

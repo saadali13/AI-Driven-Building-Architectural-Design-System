@@ -65,7 +65,7 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
   const floors: any[] = Array.isArray(design.floors_detail) ? design.floors_detail : [];
   const storeys = Number(design.layout_json?.storeys || design.storeys) || Math.max(1, floors.filter((f) => !/roof/i.test(f.name || '')).length);
   const rooms = floors.flatMap((f) => f.rooms || []);
-  const beds = Number(design.bedrooms) || rooms.filter((r: any) => r.category === 'bedroom').length;
+  const beds = Number(design.bedrooms) || rooms.filter((r: any) => r.category === 'bedroom' && !/SERVANT/i.test(String(r.name))).length;
   const baths = Number(design.bathrooms) || rooms.filter((r: any) => r.category === 'bath').length;
   const w = design.plot?.width_ft || design.plot_width_ft, l = design.plot?.length_ft || design.plot_length_ft;
   const marla = design.plot?.marla || design.reading?.plot?.marla;
@@ -165,7 +165,9 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
                   return (
                     <li key={i} className="flex gap-2.5 text-[15px] text-ink-900">
                       {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-label="Included" /> : <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" aria-label="Not included" />}
-                      <span>{t.charAt(0).toUpperCase() + t.slice(1)}{!ok && <span className="text-[var(--warning)]">, not in this design</span>}</span>
+                      <span>{t.charAt(0).toUpperCase() + t.slice(1)}{!ok && <span className="text-[var(--warning)]">, not in this design</span>}
+                        {!ok && r.note && <span className="block text-sm text-[var(--text-2)]">{r.note}</span>}
+                      </span>
                     </li>
                   );
                 })}

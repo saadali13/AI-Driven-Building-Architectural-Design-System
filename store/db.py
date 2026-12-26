@@ -98,6 +98,12 @@ CREATE TABLE IF NOT EXISTS user_flags (
     suspended_reason TEXT,
     last_seen_at REAL
 );
+CREATE TABLE IF NOT EXISTS email_prefs (
+    user_id INTEGER PRIMARY KEY,
+    designs INTEGER NOT NULL DEFAULT 1,
+    people INTEGER NOT NULL DEFAULT 1,
+    updated_at REAL NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at REAL NOT NULL,

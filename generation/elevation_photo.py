@@ -81,7 +81,7 @@ def render(layout: Dict[str, Any], out_path: str, spec: Optional[Dict[str, Any]]
     ppf = px_width / (W + left + right)
     view = (-9.0, W + 9.0, 0.0, top_z + sky)
     vw, vh = int(round((view[1] - view[0]) * ppf)), int(round((view[3] - view[2]) * ppf))
-    pic = render_view(layout, "", front=spec, size=(vw, vh), ss=1.35, _prep=prep, elev=view, elev_face=face)
+    pic = render_view(layout, "", front=spec, size=(vw, vh), ss=1.25, _prep=prep, elev=view, elev_face=face)
     below = int(11.5 * ppf) if ppf * 11.5 < 760 else 760
     margin = int(1.2 * ppf)
     H_px = margin + vh + below

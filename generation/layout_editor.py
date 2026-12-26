@@ -105,7 +105,7 @@ def reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> Di
     ps._merge_requirements(lay, prog, site, site_req)
     lay["program"] = prog.__dict__
     lay["requirements_report"] = ps.requirement_report(lay, prog) + ps._site_report(lay, site, site_req)
-    for k in ("site_constraints", "variant", "clarifications"):
+    for k in ("site_constraints", "variant", "clarifications", "stair_kind", "authority_switched", "program_override", "front_variation"):
         if k in layout:
             lay[k] = copy.deepcopy(layout[k])
     lay["site_plan"] = dict(layout.get("site_plan") or {}, measured=ps.measure_site(lay), bylaw=site.bylaw)
@@ -470,15 +470,28 @@ def resize_options(layout, lv, room, grow_ft: Optional[float] = None, target_are
 
 
 def _redesign(layout, accept: Optional[Callable] = None, prog: Optional[ps.Programme] = None,
-              exclude_current: bool = True) -> Optional[Dict[str, Any]]:
+              exclude_current: bool = True, like: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """Another valid plan of the brief; with `like`, the one that stays closest to that plan."""
     prog = prog or programme_of(layout)
     sig = (layout.get("variant") or {}).get("signature")
     r = ps.solve(str(layout.get("brief") or ""), float(layout["plot_width_ft"]), float(layout["plot_length_ft"]),
                  prog.storeys, str(layout.get("authority") or "LDA"), style=str(layout.get("style") or "modern"),
-                 max_evals=60, prog_override=prog, explore_alternatives=False,
+                 max_evals=60, prog_override=prog, budget_s=14.0 if like else None, explore_alternatives=False,
                  site_req=layout.get("site_constraints"), verify_options=False,
-                 exclude_signatures=[sig] if (sig and exclude_current) else None, accept=accept)
-    return r if r.get("success") else None
+                 exclude_signatures=[sig] if (sig and exclude_current) else None, accept=accept,
+                 **({"keep_pool": True} if like else {}))
+    if not r.get("success"):
+        return None
+    if like:
+        from generation.variety import likeness
+        pool = [lay for _, lay in (r.pop("_pool", None) or []) if lay.get("floors")]
+        best = max(pool, key=lambda q: likeness(like, q), default=None)
+        if best is not None and likeness(like, best) > likeness(like, r) + 0.05:
+            r = dict({k: v for k, v in r.items() if k not in best}, **best)
+    for k in ("authority_switched", "stair_kind"):
+        if layout.get(k):
+            r[k] = layout[k]
+    return r
 
 
 _PROG_FLAG = {"dirty_kitchen": "dirty_kitchen", "drawing": "drawing", "study": "study", "dining": "dining",
@@ -692,47 +705,243 @@ def _sb_text(b: Dict[str, Any]) -> str:
     return f"front {b['front']:g} ft, rear {b['rear']:g} ft, {side}"
 
 
+_PLACE_WORDS = (r"(?:in|at|of|for|under|from|by)?\s*\b(?:dha\s*(?:phase\s*[-\w]*)?\s*(?:lahore|islamabad|rawalpindi|isb|rwp|pindi)?|"
+                r"bahria\s*(?:town)?\s*(?:lahore|islamabad|rawalpindi|pindi)?|lda\s*(?:lahore)?|cda\s*(?:islamabad)?|rda\s*(?:rawalpindi)?|"
+                r"defence\s*lahore|lahore|islamabad|rawalpindi|pindi)\b(?:\s*(?:rules?|bylaws?|society))?")
+_AUTH_PLACE = {"LDA": "LDA Lahore", "CDA": "CDA Islamabad", "RDA": "RDA Rawalpindi", "DHA_LAHORE": "DHA Lahore",
+               "DHA_ISB_RWP": "DHA Islamabad", "BAHRIA_RWP_ISB": "Bahria Town Rawalpindi"}
+
+
+def brief_for(brief: str, auth: str) -> str:
+    """The brief with its society replaced: the old name in it would otherwise pick the old society's rules again."""
+    t = re.sub(_PLACE_WORDS, " ", brief or "", flags=re.I)
+    t = re.sub(r"\s+([,.;])", r"\1", re.sub(r"\s{2,}", " ", t)).strip(" ,.;")
+    return f"{t}, {_AUTH_PLACE.get(str(auth).upper(), _auth_name(auth))}"
+
+
+def _rule_text(b: Dict[str, Any], site) -> str:
+    out = _sb_text(b) + f", at most {site.coverage_pct:g} % ground coverage"
+    return out + (f", {int(site.max_storeys)} storeys" if site.max_storeys else "")
+
+
+def _broken_by(layout: Dict[str, Any], b: Dict[str, Any]) -> List[str]:
+    """The rooms and strips of this plan that stand in the new society's setbacks, in plain words."""
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    m = ps.measure_site(layout)
+    out: List[str] = []
+    if not m:
+        return out
+    gf = _floor(layout, 0)["rooms"]
+    built = [r for r in gf if _enclosed(r) or "PORCH" in str(r.get("name", "")).upper()]
+
+    def names(test):
+        return ", ".join(sorted({_nice(r) for r in built if test(_rect(r))})[:4])
+    if m["front"] + 0.3 < b["front"]:
+        out.append(f"the front needs {b['front']:g} ft and has {m['front']:g} ft ({names(lambda q: q[1] < b['front'] - 0.05)} would stand in it)")
+    if m["rear"] + 0.3 < b["rear"]:
+        out.append(f"the back needs {b['rear']:g} ft and has {m['rear']:g} ft ({names(lambda q: q[3] > L - b['rear'] + 0.05)} would stand in it)")
+    if b["side"] > 0.1:
+        if b.get("one_side"):
+            if max(m["left"], m["right"]) + 0.3 < b["side"]:
+                out.append(f"one side needs {b['side']:g} ft and the wider one has {max(m['left'], m['right']):g} ft")
+        else:
+            for k, t in (("left", lambda q: q[0] < b["side"] - 0.05), ("right", lambda q: q[2] > W - b["side"] + 0.05)):
+                if m[k] + 0.3 < b["side"]:
+                    out.append(f"the {k} side needs {b['side']:g} ft and has {m[k]:g} ft ({names(t)} would stand in it)")
+    return out
+
+
 def change_authority(layout: Dict[str, Any], new_auth: str) -> Dict[str, Any]:
-    """Keep the plan and check it against another society's bylaws; re-plan only when the plan breaks them."""
+    """Keep the plan and check it against another society's rules. Same rules: said so. Plan still legal: kept.
+    Otherwise the client is told what breaks and chooses; nothing moves without an answer."""
     old_auth = str(layout.get("authority") or "LDA")
     W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
     prog = programme_of(layout)
     brief = str(layout.get("brief") or "")
     site_req = layout.get("site_constraints")
-    so = ps.make_site(W, L, old_auth, brief, prog.storeys, site_req=site_req)
-    sn = ps.make_site(W, L, new_auth, brief, prog.storeys, site_req=site_req)
+    b_old, b_new = brief_for(brief, old_auth), brief_for(brief, new_auth)
+    so = ps.make_site(W, L, old_auth, b_old, prog.storeys)
+    sn = ps.make_site(W, L, new_auth, b_new, prog.storeys)
     bo, bn = so.bylaw, sn.bylaw
     o_name, n_name = _auth_name(old_auth), _auth_name(new_auth)
     if str(new_auth).upper() == old_auth.upper():
         return {"status": "NEEDS_USER_CHOICE", "questions": [{
-            "id": "same_authority", "question": f"This design already follows {n_name} ({_sb_text(bn)}). "
+            "id": "same_authority", "question": f"This design already follows {n_name} ({_rule_text(bn, sn)}). "
             "Which society should it follow instead?", "options": []}]}
     same = all(abs(float(bo[k]) - float(bn[k])) < 0.05 for k in ("front", "rear", "side")) and \
         bool(bo.get("one_side")) == bool(bn.get("one_side"))
     cand = copy.deepcopy(layout)
-    cand["authority"] = new_auth
-    cand["front_setback_ft"], cand["rear_setback_ft"], cand["side_setback_ft"] = bn["front"], bn["rear"], bn["side"]
+    cand.update(authority=new_auth, brief=b_new, authority_switched=new_auth,
+                front_setback_ft=bn["front"], rear_setback_ft=bn["rear"], side_setback_ft=bn["side"])
     checked = reanalyse(cand, prog)
+    checked["authority_switched"] = new_auth
     plot = f"{W:g} x {L:g} ft"
-    if checked.get("success"):
+    broken = _broken_by(layout, bn)
+    if checked.get("success") and not broken:
+        diff = "" if (abs(so.coverage_pct - sn.coverage_pct) < 0.05 and so.max_storeys == sn.max_storeys) else \
+            f" Other limits differ: {n_name} allows {sn.coverage_pct:g} % ground coverage ({o_name} {so.coverage_pct:g} %)" + \
+            (f" and {int(sn.max_storeys)} storeys" if sn.max_storeys else "") + "; this design is inside them."
         if same:
             summary = (f"{o_name} and {n_name} have the same setbacks for a {plot} plot ({_sb_text(bn)}), "
-                       f"so the layout stays the same; it is now checked against {n_name}.")
+                       f"so the layout stays the same; it is now checked against {n_name}." + diff)
         else:
             summary = (f"Same layout kept: it already meets {n_name} setbacks ({_sb_text(bn)}; "
-                       f"{o_name} was {_sb_text(bo)}).")
+                       f"{o_name} was {_sb_text(bo)})." + diff)
         return {"status": "APPLIED", "layout": checked, "summary": summary,
                 "result": f"checked against {n_name}: valid design", "same_setbacks": same}
-    red = _redesign(cand, prog=prog, exclude_current=False)
+    why = broken or _errors(checked)
+    opts: List[Dict[str, Any]] = []
+    # the client's own larger setbacks stay; only the old society's figures go
+    red = _redesign(cand, prog=prog, exclude_current=False, like=layout)
+    if red is not None:
+        red.update(authority_switched=new_auth)
+        opts.append(_option("move_rooms", f"Move the rooms to fit {n_name}: {_plan_change(layout, red)}", red))
+    if prog.beds_total > 1 and red is None:
+        import dataclasses
+        less = dataclasses.replace(prog, beds_total=prog.beds_total - 1, beds_pinned=False, beds_per_level={})
+        r2 = _redesign(cand, prog=less, exclude_current=False, like=layout)
+        if r2 is not None:
+            r2.update(authority_switched=new_auth)
+            opts.append(_option("one_bed_less", f"Fit {n_name} with {less.beds_total} bedrooms instead of {prog.beds_total}", r2))
+    if opts:
+        opts.append(_option("keep_old", f"Keep this layout and stay with {o_name}", copy.deepcopy(layout), "nothing changes"))
+    text = (f"{n_name} rules for a {plot} plot are {_rule_text(bn, sn)}; {o_name} was {_sb_text(bo)}. "
+            f"This layout breaks them: {'; '.join(why[:3])}. ")
+    if not opts:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "authority_no_fit", "question": text + f"The brief does not fit {n_name} on this plot as it is, so the design "
+            f"stays with {o_name}. You can remove a room or add a storey and ask again.", "options": []}]}
+    return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "authority_breaks_layout", "question": text + "What should I do?",
+                                                          "options": opts}]}
+
+
+def _plan_change(old: Dict[str, Any], new: Dict[str, Any]) -> str:
+    a, b = ps.measure_site(old), ps.measure_site(new)
+    from generation.variety import likeness
+    k = likeness(old, new)
+    how = "almost the same plan" if k > 0.75 else "a similar plan" if k > 0.45 else "a new arrangement of the same rooms"
+    return (f"{how}, house {b['house_w']:g} x {b['house_d']:g} ft (now {a['house_w']:g} x {a['house_d']:g} ft)"
+            if a and b else how)
+
+
+# ----------------------------------------------------------------------------------------------
+# changes to what the house contains: "add a study", "one more bedroom", "front setback 15 ft", "2 bikes", "round stairs"
+# ----------------------------------------------------------------------------------------------
+_ADD = r"\b(add|include|need|want|also|give|put|make|provide|chahiye|chahie|lagao|daal)\b"
+_ADDABLE = [("study", r"\bstudy|home office"), ("prayer", r"prayer|namaz"), ("laundry", r"laundry"), ("gym", r"\bgym\b"),
+            ("store", r"\bstore\b(?!y)|storage"), ("powder", r"powder|guest (?:bath|toilet|washroom)"), ("dining", r"\bdining"),
+            ("dirty_kitchen", r"dirty kitchen|mess kitchen"), ("servant", r"servant"), ("drawing", r"drawing room|baithak")]
+_ADD_NAME = {"study": "a study", "prayer": "a prayer room", "laundry": "a laundry", "gym": "a gym", "store": "a store",
+             "powder": "a powder room", "dining": "a dining area", "dirty_kitchen": "a dirty kitchen",
+             "servant": "a servant quarter", "drawing": "a drawing room"}
+
+
+def programme_change(layout: Dict[str, Any], message: str) -> Optional[Dict[str, Any]]:
+    """The room list / parking / stair / setbacks after the message, or None when it asks for none of these."""
+    import dataclasses
+    from generation.feasibility_engine import requested_bikes
+    from generation.site_planner import merge_constraints, parse_site_constraints
+    from generation.stairs import KINDS, wanted as stair_wanted
+    m = " " + (message or "").lower() + " "
+    prog = programme_of(layout)
+    ch: Dict[str, Any] = {}
+    said: List[str] = []
+    site_req, stair = None, None
+    drop = re.search(_REMOVE, m)
+    add = re.search(_ADD, m) and not drop
+    if add:
+        for flag, pat in _ADDABLE:
+            if re.search(pat, m) and not getattr(prog, flag):
+                ch[flag] = True
+                if flag == "servant":
+                    ch["servant_bath"] = True
+                said.append(f"{_ADD_NAME[flag]} added")
+    W2 = {"one": 1, "a": 1, "an": 1, "another": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+    num = r"(\d|one|two|three|four|five|six|a|an|another)"
+    mb = re.search(r"\b" + num + r"\s+(?:more|extra|additional)\s+bed\s*rooms?|(?:add|extra)\s+" + num + r"?\s*(?:more\s+)?bed\s*rooms?", m)
+    if mb and not drop:
+        w = mb.group(1) or mb.group(2) or "one"
+        k = int(w) if w.isdigit() else W2[w]
+        ch.update(beds_total=prog.beds_total + k, beds_pinned=False, beds_per_level={})
+        said.append(f"{prog.beds_total + k} bedrooms instead of {prog.beds_total}")
+    else:
+        mt = re.search(r"\b(\d|one|two|three|four|five|six)\s*bed\s*rooms?\s*(?:instead|only|total|in total)?|bed\s*rooms?\s*(?:to|=)\s*(\d)", m)
+        if mt and re.search(r"\b(make|change|only|instead|reduce|total|want|need|to)\b", m):
+            w = mt.group(1) or mt.group(2)
+            k = int(w) if w.isdigit() else W2[w]
+            if k != prog.beds_total and k >= 1:
+                ch.update(beds_total=k, beds_pinned=False, beds_per_level={})
+                said.append(f"{k} bedrooms instead of {prog.beds_total}")
+    mc = re.search(r"\b(no|without|\d|one|two|three)\s*[- ]?cars?\b", m)
+    if mc:
+        k = {"no": 0, "without": 0, "one": 1, "two": 2, "three": 3}.get(mc.group(1))
+        k = int(mc.group(1)) if k is None else k
+        if k != prog.cars:
+            ch["cars"] = k
+            said.append(f"porch for {k} car{'s' if k != 1 else ''}" if k else "no car porch")
+    if re.search(r"bikes?\b|motor\s*cycles?", m):
+        k = 0 if drop or re.search(r"\bno\s+(motor)?", m) and not requested_bikes(m) else requested_bikes(m)
+        if k != prog.bikes:
+            ch["bikes"] = k
+            said.append(f"parking for {k} motorbike{'s' if k != 1 else ''}" if k else "no motorbike parking")
+    if re.search(r"stair", m):
+        stair = stair_wanted(m)
+        if stair:
+            ch["round_stair"] = stair == "round"
+            said.append(KINDS[stair].lower())
+    if re.search(r"set\s*-?back|lawn|open space", m):
+        c = parse_site_constraints(message, float(layout["plot_width_ft"]), float(layout["plot_length_ft"]))
+        patch = {k: c[k] for k in ("front_lawn_ft", "rear_lawn_ft") if c.get(k)}
+        if c["setbacks"]:
+            patch["setbacks"] = c["setbacks"]
+        if patch:
+            site_req = merge_constraints(layout.get("site_constraints") or {}, patch)
+            said += [u for u in c["understood"] if "setback" in u or "lawn" in u]
+    if not said:
+        return None
+    return {"prog": dataclasses.replace(prog, **ch), "site_req": site_req, "stair": stair, "said": said}
+
+
+def style_request(message: str, layout: Dict[str, Any]) -> Optional[str]:
+    """The house style a message asks for ("make it spanish"), when it asks for nothing else."""
+    from generation.brief_parser import _STYLES
+    m = (message or "").lower()
+    if not re.search(r"\b(style|look|front|elevation|facade|make it|change (it )?to|convert)\b", m) or programme_change(layout, message):
+        return None
+    if re.search(r"\b(kitchen|bed\s*room|bath|lounge|drawing|porch|setback)\b", m):
+        return None
+    return next((label for pat, label in _STYLES if re.search(pat, m)), None)
+
+
+def apply_programme(layout: Dict[str, Any], message: str) -> Optional[Dict[str, Any]]:
+    c = programme_change(layout, message)
+    if c is None:
+        return None
+    cand = copy.deepcopy(layout)
+    if c["site_req"] is not None:
+        cand["site_constraints"] = c["site_req"]
+        s = ps.make_site(float(layout["plot_width_ft"]), float(layout["plot_length_ft"]), str(layout.get("authority") or "LDA"),
+                         str(layout.get("brief") or ""), c["prog"].storeys, site_req=c["site_req"])
+        if s.questions:
+            q = s.questions[0]
+            return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": q["id"], "question": q["question"], "options": []}]}
+    if c["stair"]:
+        cand["stair_kind"] = c["stair"]
+    what = "; ".join(c["said"])
+    what = what[:1].upper() + what[1:]
+    if c["stair"] and c["stair"] != "round" and len(c["said"]) == 1 and not programme_of(layout).round_stair:
+        lay = reanalyse(cand, c["prog"])            # the stair turns differently inside its own room: nothing else moves
+        lay["stair_kind"] = c["stair"]
+        return {"status": "APPLIED", "layout": lay, "summary": what + " - same layout", "result": "checked: valid design"}
+    red = _redesign(cand, prog=c["prog"], exclude_current=False, like=layout)
     if red is None:
         return {"status": "NEEDS_USER_CHOICE", "questions": [{
-            "id": "authority_no_fit",
-            "question": (f"Under {n_name} ({_sb_text(bn)}) this brief does not fit on a {plot} plot. "
-                         "Remove a room, add a storey or keep " + o_name + "?"), "options": []}]}
-    return {"status": "APPLIED", "layout": red,
-            "summary": (f"Re-planned for {n_name}: setbacks {_sb_text(bn)} (were {_sb_text(bo)} under {o_name}); "
-                        "same rooms and storeys."),
-            "result": "checked: valid design", "same_setbacks": False}
+            "id": "change_no_fit", "question": f"{what}: this does not fit this plot with everything else you asked for, so nothing was "
+            "changed. Tell me which room can go, or if a storey can be added.", "options": []}]}
+    if c["stair"]:
+        red["stair_kind"] = c["stair"]
+    red["program_override"] = c["prog"].__dict__
+    return {"status": "APPLIED", "layout": red, "summary": f"{what}: {_plan_change(layout, red)}", "result": "checked: valid design"}
 
 
 # ----------------------------------------------------------------------------------------------
@@ -776,6 +985,11 @@ def interpret(message: str, layout: Dict[str, Any]) -> Dict[str, Any]:
     if re.search(_REMOVE, m) and rooms:
         into = rooms[1][1] if len(rooms) > 1 else None
         return {"op": "merge", "level": rooms[0][0], "room": rooms[0][1], "into": into}
+    sized = re.search(r"\b(?:make|set|change|should be|want|need)\b[^.]*?(\d+(?:\.\d+)?)\s*(?:ft|')?\s*(?:x|by|\*)\s*(\d+(?:\.\d+)?)", m)
+    if sized and rooms and not re.search(_GROW + "|" + _SHRINK, m):
+        a_ = float(sized.group(1)) * float(sized.group(2))
+        return {"op": "resize", "level": rooms[0][0], "room": rooms[0][1], "grow_ft": None, "target_area": a_,
+                "shrink": a_ < _area(rooms[0][1])}
     grow, shrink = re.search(_GROW, m), re.search(_SHRINK, m)
     if (grow or shrink) and rooms:
         d = re.search(r"\bby\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|')", m)
@@ -796,6 +1010,17 @@ def edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
     new_auth = authority_request(message)
     if new_auth:
         return change_authority(layout, new_auth)
+    st = style_request(message, layout)
+    if st:
+        lay = copy.deepcopy(layout)
+        lay["style"] = st
+        lay.pop("front_variation", None)
+        return {"status": "APPLIED", "layout": lay, "style": st, "summary": f"Front changed to {st}; the floor plan stays the same",
+                "result": "same plan"}
+    if not re.search(_GROW + "|" + _SHRINK, (message or "").lower()) or re.search(r"set\s*-?back|lawn", (message or "").lower()):
+        done = apply_programme(layout, message)
+        if done is not None:
+            return done
     it = interpret(message, layout)
     op = it.get("op")
     if op is None:

@@ -220,6 +220,8 @@ def _notify(con, user_id: int, title: str, body: str = "", link: str = "", kind:
             "INSERT INTO notices(id, user_id, kind, title, body, link, created_at) VALUES(?,?,?,?,?,?,?)",
             (uuid.uuid4().hex, int(user_id), kind, title[:200], body[:400], link[:300], _now()),
         )
+        from . import emails
+        emails.for_notice(int(user_id), kind, title, body, link)
     except Exception:
         pass
 

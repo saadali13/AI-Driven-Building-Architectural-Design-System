@@ -300,6 +300,9 @@ def render_drawing_model_to_axis(
             if str(it.get("type", "")).startswith("car"):
                 _draw_car(ax, it, lw_thin, lw_light)
                 continue
+            if it.get("type") == "motorbike":
+                _draw_bike(ax, it, lw_thin, lw_light)
+                continue
             if "tree" in str(it.get("type", "")) and _shaped:
                 try:
                     from shapely.geometry import Point as _SPt, Polygon as _SPoly2
@@ -350,8 +353,10 @@ def render_drawing_model_to_axis(
                             fontsize=fs * 0.45, color=INK_DIMS, zorder=6.6)
         # UP Arrow
         up = st.get("up_arrow", {})
+        if up.get("path"):
+            ax.plot([q[0] for q in up["path"]], [q[1] for q in up["path"]], color=INK_CUT_LINE, lw=lw_med, zorder=6.7)
         if "start" in up and "end" in up:
-            ax.annotate("", xy=up["end"], xytext=up["start"],
+            ax.annotate("", xy=up["end"], xytext=(up["path"][-2] if up.get("path") else up["start"]),
                         arrowprops=dict(arrowstyle="->", color=INK_CUT_LINE, lw=lw_med), zorder=6.7)
             ax.text(up["start"][0] + 0.35, up["start"][1], "UP", ha="left", va="center",
                     fontsize=fs * 0.55, fontweight="bold", color=INK_CUT_LINE, zorder=6.7)
@@ -595,6 +600,21 @@ def _draw_tree(ax, cx, cy, r, lw_thin, kind=None):
                 color="#28451D", linewidth=lw_thin * 0.35, alpha=0.6, zorder=5.35)
     if kind == "broadleaf":
         ax.add_patch(Circle((cx, cy), 0.07 * r, facecolor="#6B4F36", edgecolor="none", zorder=5.4))
+
+
+def _draw_bike(ax, it, lw_thin, lw_light):
+    """Plan symbol of a parked motorbike: wheels, tank, seat and handlebar."""
+    from matplotlib.patches import FancyBboxPatch
+    from matplotlib.transforms import Affine2D
+    w, l = float(it["w_ft"]), float(it["l_ft"])
+    cx, cy, L = float(it["x_ft"]) + w / 2.0, float(it["y_ft"]) + l / 2.0, max(w, l)
+    tr = Affine2D().rotate_deg_around(0, 0, float(it.get("rotation_deg", 0)) % 360).translate(cx, cy) + ax.transData
+    ink = "#27313D"
+    for y0, h, ww, fc in ((-L / 2, 1.9, 0.36, "#3A4554"), (L / 2 - 1.9, 1.9, 0.36, "#3A4554"), (-1.55, 2.3, 0.72, "#C3CAD3"),
+                          (0.45, 1.4, 0.95, "#E3E7EC")):
+        ax.add_patch(FancyBboxPatch((-ww / 2, y0), ww, h, boxstyle="round,pad=0,rounding_size=0.15", facecolor=fc, edgecolor=ink,
+                                    linewidth=lw_light, zorder=5.3, transform=tr))
+    ax.plot([-1.2, -0.3, 0.3, 1.2], [1.55, 1.95, 1.95, 1.55], color=ink, linewidth=lw_light * 1.4, zorder=5.5, transform=tr)
 
 
 def _draw_car(ax, it, lw_thin, lw_light):

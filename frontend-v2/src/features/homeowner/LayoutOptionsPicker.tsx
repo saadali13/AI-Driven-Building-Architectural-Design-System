@@ -5,6 +5,7 @@ import { MiniPlan } from './MiniPlan';
 
 const CONCEPT_LABELS: Record<string, string> = {
   classic: 'Classic band plan',
+  wing: 'Bedroom wing along a gallery',
   front_court: 'Front courtyard',
   rear_court: 'Rear courtyard',
   twin_court: 'Courtyard house',

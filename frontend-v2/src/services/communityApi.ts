@@ -130,6 +130,12 @@ export function normalizeNoticeLink(link?: string, role?: string): string | null
     // a design shared with you: homeowners keep it under Shared, professionals under their projects
     return appRole === 'homeowner' ? '/app/homeowner/shared' : `/app/${appRole}/projects`;
   }
+  // short addresses that mean "my own page for this", whatever the role
+  const mine = /^\/(verification|complaints|marketplace\/my-listings|settings)(\/[A-Za-z0-9-]+)?(\?.*)?$/.exec(link);
+  if (mine) {
+    const page = mine[1] === 'marketplace/my-listings' ? 'listings' : mine[1];
+    return `/app/${appRole}/${page}${mine[3] || ''}`;
+  }
   return link;
 }
 

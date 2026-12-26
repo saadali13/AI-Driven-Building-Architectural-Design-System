@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge } from '../../design-system';
 import { buildLiveBriefChips } from './liveBriefChips';
-import { apiService, LayoutOptionItem } from '../../services/apiService';
+import { apiService } from '../../services/apiService';
 import { formatDimensionsFtIn, REFERENCE_PLOT_PRESETS } from '../../domain/units';
 import { formatPKRWithUnit } from '../../domain/currency';
 import { trimInput } from '../../utils/postel';
@@ -27,7 +27,6 @@ import { BriefChecklist } from './BriefChecklist';
 import { GuidedFormMethod } from './GuidedFormMethod';
 import { InterviewMethod } from './InterviewMethod';
 import { BriefReviewGate, BriefReading } from './BriefReviewGate';
-import { LayoutOptionsPicker } from './LayoutOptionsPicker';
 import { DesignResultView } from './DesignResultView';
 import { GenerationProgressCard, resolveGenerationStageIndex } from './GenerationProgressCard';
 import { PlotImageCard, PlotImageDetails } from './PlotImageCard';
@@ -96,13 +95,6 @@ export const NewDesignPage: React.FC = () => {
     return '';
   });
   const [budgetTier, setBudgetTier] = useState<'economy' | 'standard' | 'luxury'>('standard');
-  const [variantIndex, setVariantIndex] = useState<number>(0);
-  const [layoutOptions, setLayoutOptions] = useState<LayoutOptionItem[]>([]);
-  const [layoutOptionsLoading, setLayoutOptionsLoading] = useState(false);
-  const [layoutOptionsError, setLayoutOptionsError] = useState<string | null>(null);
-  const layoutOptionsPromptRef = useRef<string>('');
-  const layoutSeqRef = useRef(0);
-  const shownKeysRef = useRef<string[]>([]);
 
   // Extraction / Brief reading & Improve prompt
   const [analyzing, setAnalyzing] = useState(false);
@@ -432,78 +424,9 @@ export const NewDesignPage: React.FC = () => {
     }
   };
 
-  const fetchLayoutOptionsForPrompt = useCallback(
-    async (rawPrompt: string, readingOverride?: BriefReading | null, opts?: { fresh?: boolean }) => {
-      const trimmed = rawPrompt.trim();
-      if (!trimmed) return;
-      const fresh = Boolean(opts?.fresh);
-      if (!fresh && layoutOptionsPromptRef.current === trimmed) return;
-      if (layoutOptionsPromptRef.current !== trimmed) shownKeysRef.current = [];
-      layoutOptionsPromptRef.current = trimmed;
-      const mine = ++layoutSeqRef.current;
-      setLayoutOptionsLoading(true);
-      setLayoutOptionsError(null);
-      if (!fresh) {
-        setLayoutOptions([]);
-        setVariantIndex(0);
-      }
-      const timeoutId = window.setTimeout(() => {
-        if (mine !== layoutSeqRef.current) return;
-        layoutSeqRef.current++;
-        setLayoutOptionsLoading(false);
-        setLayoutOptionsError('Layout options are taking longer than usual');
-      }, 75000);
-      try {
-        const r = readingOverride ?? briefReadingRef.current;
-        const res = await apiService.getLayoutOptions({
-          prompt: trimmed,
-          plot_width: r?.plot?.width_ft,
-          plot_length: r?.plot?.length_ft,
-          floors: r?.storeys || undefined,
-          authority: r?.authority || undefined,
-          style: r?.style,
-          max_options: 3,
-          ...(shownKeysRef.current.length ? { exclude_keys: shownKeysRef.current } : {}),
-        });
-        if (mine !== layoutSeqRef.current) return;
-        const incoming = Array.isArray(res?.options) ? res.options : [];
-        if (incoming.length > 0) {
-          shownKeysRef.current = [...shownKeysRef.current, ...incoming.map((o) => o.key || '').filter(Boolean)].slice(-40);
-          setLayoutOptions(incoming);
-          setVariantIndex(incoming[0].variant_index);
-        } else {
-          setLayoutOptionsError('No layout variations found; you can still approve and generate.');
-        }
-      } catch {
-        if (mine === layoutSeqRef.current) setLayoutOptionsError('Layout options are taking longer than usual');
-      } finally {
-        window.clearTimeout(timeoutId);
-        if (mine === layoutSeqRef.current) setLayoutOptionsLoading(false);
-      }
-    },
-    []
-  );
-
-  useEffect(() => {
-    if (stage === 'brief_review' || stage === 'result') {
-      const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
-      if (active) {
-        fetchLayoutOptionsForPrompt(active);
-      }
-    }
-  }, [stage, promptText, designResult?.brief, designResult?.prompt, fetchLayoutOptionsForPrompt]);
-
-  const handleApproveAndGenerate = async (overrideVariantIndex?: unknown) => {
+  const handleApproveAndGenerate = async () => {
     const activePrompt = promptText.trim();
     if (!activePrompt) return;
-
-    const chosenVariant =
-      typeof overrideVariantIndex === 'number' && Number.isInteger(overrideVariantIndex)
-        ? overrideVariantIndex
-        : variantIndex;
-    if (typeof overrideVariantIndex === 'number' && Number.isInteger(overrideVariantIndex)) {
-      setVariantIndex(overrideVariantIndex);
-    }
 
     setStage('generating');
     setGenError(null);
@@ -519,8 +442,7 @@ export const NewDesignPage: React.FC = () => {
       reading: briefReading && (briefReading.prompt || '').trim() === activePrompt ? briefReading : undefined,
       budget_tier: budgetTier,
       currency: 'PKR',
-      variant_index: chosenVariant,
-      layout_option_id: layoutOptions.find((o) => o.variant_index === chosenVariant)?.option_id,
+      variant_index: 0,
     };
 
     try {
@@ -1093,22 +1015,11 @@ export const NewDesignPage: React.FC = () => {
           onApproveAndGenerate={handleApproveAndGenerate}
           analyzing={analyzing}
           generating={false}
-          layoutOptions={layoutOptions}
-          selectedVariant={variantIndex}
-          onSelectVariant={setVariantIndex}
-          layoutOptionsLoading={layoutOptionsLoading}
-          layoutOptionsError={layoutOptionsError}
-          onRetryLayoutOptions={() => {
-            layoutOptionsPromptRef.current = '';
-            void fetchLayoutOptionsForPrompt(promptText);
-          }}
           onAuthorityChange={(nextAuth) => {
             setAuthorityOverride(nextAuth);
             const updatedPrompt = `${trimInput(promptText)}, ${nextAuth} bylaws`;
             setPromptText(updatedPrompt);
-            layoutOptionsPromptRef.current = '';
             void runBriefRead(updatedPrompt);
-            void fetchLayoutOptionsForPrompt(updatedPrompt);
           }}
         />
       )}
@@ -1302,35 +1213,6 @@ export const NewDesignPage: React.FC = () => {
                     onNewVariation={() => setNewVarOpen(true)}
                     onShare={() => setShareOpen(true)}
                   >
-                    {!isReadOnly && (layoutOptionsLoading || layoutOptions.length > 0 || layoutOptionsError) && (
-                      <div className="space-y-3">
-                        <LayoutOptionsPicker
-                          title="Other layouts for this brief"
-                          subtitle="Pick one and it is built as a new design. This one stays in My Projects."
-                          options={layoutOptions}
-                          selectedVariant={-1}
-                          onSelectVariant={(idx) => handleApproveAndGenerate(idx)}
-                          loading={layoutOptionsLoading}
-                          error={layoutOptionsError}
-                          onRetry={() => {
-                            layoutOptionsPromptRef.current = '';
-                            void fetchLayoutOptionsForPrompt((designResult?.brief || designResult?.prompt || promptText || '').trim());
-                          }}
-                          disabled={refineBusy}
-                        />
-                        <Button
-                          variant="secondary"
-                          disabled={layoutOptionsLoading || refineBusy}
-                          onClick={() => {
-                            const active = (designResult?.brief || designResult?.prompt || promptText || '').trim();
-                            void fetchLayoutOptionsForPrompt(active, undefined, { fresh: true });
-                          }}
-                          leftIcon={<RotateCcw className="h-4 w-4" />}
-                        >
-                          Show different layouts
-                        </Button>
-                      </div>
-                    )}
                   </DesignResultView>
 
                   <ShareProjectModal
@@ -1444,16 +1326,19 @@ export const NewDesignPage: React.FC = () => {
                       setRefineOpen(true);
                     }}
                     busy={refineBusy}
-                    onConfirm={async () => {
+                    brief={designResult.brief || designResult.prompt || promptText}
+                    onConfirm={async (note, layoutOptionId) => {
+                      const base = (designResult.brief || designResult.prompt || promptText || '').trim();
                       const prevVer = designResult.version || 1;
                       setRefineBusy(true);
                       try {
                         const res = await apiService.regenerateWithImprovement({
                           plan_id: designResult.project_id || pid,
-                          improvement_text: '',
+                          improvement_text: note || '',
                           base_version: prevVer,
                           mode: 'REGENERATE_COMPLETE',
-                          prompt: designResult.brief || designResult.prompt || promptText,
+                          prompt: note && layoutOptionId ? `${base.replace(/[.\s]+$/, '')}. ${note}` : base,
+                          layout_option_id: layoutOptionId,
                         });
                         if (res?.change_applied === false) {
                           setNewVarOpen(false);

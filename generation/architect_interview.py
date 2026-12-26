@@ -19,7 +19,13 @@ import json
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-MAX_QUESTIONS = 14
+MAX_QUESTIONS = 18
+# the parts of the talk, shown to the client as progress
+STAGES = (("site", "Plot and rules"), ("people", "Family"), ("rooms", "Rooms"), ("outside", "Parking and garden"), ("look", "Look and budget"))
+STAGE_OF = {"plot": "site", "plot_shape": "site", "plot_sides": "site", "place": "site", "phase": "site", "open_space": "site", "house_size": "site",
+            "facing": "site", "family": "people", "ground_bed": "people", "portion_entry": "people", "tight": "rooms", "tight2": "rooms", "trouble": "people", "rent": "people", "guests": "people",
+            "guest_stay": "people", "cars": "outside", "cars_fit": "outside", "bikes": "outside", "garden": "outside", "courtyard": "outside",
+            "style": "look", "budget": "look"}
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
        "aik": 1, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chay": 6, "chhe": 6,
        "saat": 7, "aath": 8, "single": 1, "double": 2, "a": 1, "couple": 2}
@@ -79,6 +85,14 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     st = ans.get("storeys", "")
     f["storeys"] = _storeys(st) or site.get("storeys") or _storeys(low)
     f["place"] = _place(ans.get("place") or "") or _place(text) or (ans.get("place") or None)
+    ph = re.search(r"\bphase\s*[- ]?\s*(\d+|[ivx]+)\b", ans.get("phase", "") or text, re.I)
+    if f["place"] and ph and "phase" not in f["place"].lower():
+        head, _c, city = f["place"].partition(",")
+        city = city.strip() or next((c for c in ("Rawalpindi", "Islamabad", "Lahore", "Karachi", "Multan") if c.lower() in low), "")
+        f["place"] = f"{head} Phase {ph.group(1).upper()}" + (f", {city}" if city and city not in head else "")
+    elif f["place"] == "Bahria Town":
+        city = next((c for c in ("Rawalpindi", "Islamabad", "Lahore", "Karachi") if c.lower() in low), "")
+        f["place"] += f", {city}" if city else ""
     f["corner"] = _said(low, r"corner plot|corner wala|two roads|link road") or None
     m = re.search(r"\b(north|south|east|west)(?:[- ]?(east|west))?\b(?:[- ]*(facing|side|open))?", ans.get("facing", "") or "", re.I) or \
         re.search(r"\b(north|south|east|west)[- ]?facing\b|\bfac(?:es|ing)\s+(north|south|east|west)\b", low)
@@ -92,8 +106,9 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     f["elder"] = "your parents" if both or not one else "your " + {"ammi": "mother", "walida": "mother", "abbu": "father", "abu": "father"}.get(one.group(1), one.group(1))
     m = re.search(rf"\b{_N}\s+(?:small |young |little |school[- ]going |grown[- ]?up )*(?:kids?|child(?:ren)?|bach\w+|sons?|daughters?|bet[aei]\w*)", fam)
     kids = _n(m.group(1)) if m else 0
-    sons = re.search(rf"\b{_N}\s+(?:sons?|bet[ae])\b", fam)
-    girls = re.search(rf"\b{_N}\s+(?:daughters?|beti\w*)\b", fam)
+    _N1 = _N[:-1] + r"|a)"
+    sons = re.search(rf"\b{_N1}\s+(?:sons?|bet[ae])\b", fam)
+    girls = re.search(rf"\b{_N1}\s+(?:daughters?|beti\w*)\b", fam)
     if sons and girls:
         kids = _n(sons.group(1)) + _n(girls.group(1))
     f["kids"] = kids or (1 if re.search(r"\b(a|my) (son|daughter|child|baby|kid)\b", fam) else 0)
@@ -110,6 +125,21 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     f["cars"] = _cars(ans["cars_fit"]) if ans.get("cars_fit") and _cars(ans["cars_fit"]) is not None else _cars(ans["cars"]) if ans.get("cars") else (int(parsed.get("cars") or 0) if parsed.get("cars_stated") else
                                                                     0 if parsed.get("no_porch") else None)
     g = ans.get("ground_bed", "")
+    from generation.feasibility_engine import requested_bikes
+    from generation.plot_context import four_sides
+    b_ = ans.get("bikes", "")
+    f["bikes"] = (0 if _NO.search(b_) else requested_bikes(b_) or _n((re.search(rf"\b{_N}\b", b_.lower()) or [0, 0])[1])) if b_ else \
+        (requested_bikes(low) or (0 if re.search(r"\b(no|without)\s+(motor)?\s*bikes?\b", low) else None))
+    sd = ans.get("plot_sides", "")
+    f["sides"] = four_sides(f"irregular plot, {sd}" if sd else low)
+    f["uneven"] = bool(f["sides"]) or bool(re.search(r"\b(irregular|uneven|not (?:a )?(?:rectangle|equal)|tedha|tedhi|l[- ]shaped plot|triang\w+)\b", low))
+    f["stair"] = None
+    if (f["storeys"] or 2) > 1:
+        from generation.stairs import wanted
+        f["stair"] = wanted(ans.get("stairs", "") or low)
+    f["open_space"] = _open_space(ans.get("open_space", ""), low)
+    hs = re.search(r"(\d+(?:\.\d+)?)\s*(marla|kanal)", ans.get("house_size", ""), re.I)
+    f["house_size"] = f"{hs.group(1)} {hs.group(2).lower()}" if hs else None
     f["ground_bed"] = (False if _NO.search(g) or "upstairs" in g.lower() else True) if g else \
         (True if f["stairs_hard"] or re.search(r"(ground[- ]floor|neeche|downstairs)[^.]{0,24}(bed|room)|(bed|room)[^.]{0,24}(ground[- ]floor|neeche|downstairs)", low) else None)
 
@@ -148,8 +178,36 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     f["budget"] = f"{b.group(1)} {b.group(2)}" if b else None
     f["priority"] = ans.get("priority")
     f["trouble"] = ans.get("trouble")
+    # what the client gave up when the wishes did not fit
+    for key in ("tight", "tight2", "fit", "fit2", "fit3"):
+        t = ans.get(key, "").lower()
+        if t:
+            f["storeys"] = (_storeys(t) if re.search(r"floors?\b|(?:build|design) \d+ storeys", t) else None) or f["storeys"]
+            m = re.search(r"\b(\d+) bedrooms?\b(?! on ground)", re.sub(r"\(.*?\)|instead of.*", "", t))
+            f["beds"] = int(m.group(1)) if m else f["beds"]
+            m = re.search(r"car porch for (\d)", t)
+            f["cars"] = int(m.group(1)) if m else 0 if "no car porch" in t else f["cars"]
+            if "minimum setbacks" in t:
+                f["open_space"] = None
+            if "whole buildable area" in t:
+                f["house_size"] = None
+            if "distribute the bedrooms" in t:
+                f["ground_bed"] = None
+            for r in ("drawing", "study", "prayer", "servant", "courtyard", "dirty_kitchen", "store", "laundry"):
+                if re.search(rf"\b(no|drop the)\b[^.;,(]*\b{r.replace('_', ' ')}", t):
+                    f[r] = False
     f["env"] = envelope(f)
     return f
+
+
+def _open_space(ans: str, low: str) -> Optional[str]:
+    """The client's own open spaces in words the site planner reads, or None when they keep to the rule."""
+    if ans:
+        if _NO.search(ans) or not re.search(r"\d", ans):
+            return None
+        return ans.strip().rstrip(".") if "setback" in ans.lower() else "setback " + ans.strip().rstrip(".")
+    m = re.search(r"(?:setback[^.;]*?\d[^.;]*|(?:front|back|rear|sides?)\s*setback[^.;]*?\d[^.;]*)", low)
+    return m.group(0).strip() if m else None
 
 
 def _storeys(t: str) -> Optional[int]:
@@ -219,10 +277,31 @@ def envelope(f: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if not e:
             return None
         return {"w": round(e["x1"] - e["x0"], 1), "l": round(e["y1"] - e["y0"], 1), "front": round(e["y0"], 1),
-                "authority": getattr(ctx, "authority", "")}
+                "box": {k: round(float(e[k]), 2) for k in ("x0", "y0", "x1", "y1")}, "authority": getattr(ctx, "authority", ""),
+                "max_storeys": int(ctx.max_storeys) if getattr(ctx, "max_storeys", None) else None}
     except Exception as exc:
         print(f"[interview] envelope not available: {exc}")
         return None
+
+
+# Floor area each room usually takes with its walls, small plot / larger plot, in sq ft. Used only to judge while we talk
+# whether the wishes still fit the ground; the drawing engine measures the real plan.
+_TAKES = {"bed": (170, 225), "lounge": (140, 200), "kitchen": (75, 105), "stair": (85, 95), "car": (165, 180), "bike": (35, 40), "drawing": (130, 185),
+          "dirty_kitchen": (45, 55), "servant": (110, 130), "study": (75, 95), "prayer": (50, 60), "store": (30, 40), "laundry": (35, 45),
+          "courtyard": (60, 130)}
+
+
+def fill(f: Dict[str, Any], *more: str) -> float:
+    """How full the buildable ground is with everything agreed so far (1.0 = nothing left), and with `more` added."""
+    env, n = f.get("env"), f.get("storeys") or 2
+    if not env or not f.get("beds"):
+        return 0.0
+    k = 0 if f["w"] * f["l"] < 1500 else 1
+    use = {"bed": f["beds"] + (1 if f["guest_bed"] and not f["answers"].get("bedrooms") else 0), "lounge": 1 + (0.6 if n > 1 else 0),
+           "kitchen": 1 + (0.8 if f["separate_entry"] else 0), "stair": n if n > 1 else 0, "car": f["cars"] if f["cars"] is not None else 1, "bike": f["bikes"] or 0}
+    for r in ("drawing", "dirty_kitchen", "servant", "study", "prayer", "store", "laundry", "courtyard"):
+        use[r] = 1 if (f.get(r) or r in more) and not (r == "servant" and n > 1) else 0          # on two floors it goes on the roof
+    return sum(_TAKES[r][k] * c for r, c in use.items()) * 1.08 / (env["w"] * env["l"] * n)
 
 
 def suggest_beds(f: Dict[str, Any]) -> Tuple[int, List[str]]:
@@ -272,14 +351,22 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
             _opt(("5 marla, 25x45", "25x45, 5 marla"), ("7 marla, 30x55", "30x55, 7 marla"), ("10 marla, 35x65", "35x65, 10 marla"),
                  ("1 kanal, 50x90", "50x90, 1 kanal")), "For example 30x60 or 8 marla", required=True, again=True)
         return out
-    if not f["shape_given"]:
+    if not f["shape_given"] and not f["sides"] and not (f["uneven"] and "plot_sides" not in done):
         add(97, "plot_shape", f"{marla:g} marla is often {size}, and I am working with that for now. Is it right, or are your front and depth different?"
             if marla else f"I am working with {size}. Is that right?", "A few feet on the front can cost or save a whole room.",
-            _opt((f"Yes, {w:g} x {l_:g}", f"{w:g}x{l_:g}")), "Front x depth, for example 33x68")
+            _opt((f"Yes, {w:g} x {l_:g}", f"{w:g}x{l_:g}"), ("The sides are not equal", f"{w:g}x{l_:g}, irregular plot, the sides are not equal")),
+            "Front x depth, for example 33x68")
+    if f["uneven"] and not f["sides"] and not re.search(r"corners?\s*\(", f["text"]):
+        add(98, "plot_sides", "An uneven plot is no problem, I only need its real shape. How long is each side: front, back, left and right?",
+            "The house stays square inside it and the uneven strip becomes garden or passage. Your title deed or site plan has these figures.",
+            (), "For example: front 35, back 42, left 65, right 68")
     if not f["place"]:
         add(95, "place", f"Where is the plot? City, and the society if it is in one.",
             "Each authority has its own setbacks, so the same plot gives a different house in DHA and in LDA.",
             _opt("Lahore, LDA", "DHA Lahore", "Islamabad, CDA", "Bahria Town", "Karachi"), "City or society")
+    if f["place"] and not re.search(r"\bphase\b|sector|\bblock\b|lahore|karachi", f["text"], re.I) and re.search(r"bahria", f["place"], re.I):
+        add(94, "phase", f"Which phase of {f['place'].split(',')[0]} is it, and in which city?", "Bahria's sizes and open spaces are not the same in every phase.",
+            _opt(("Phase 8, Rawalpindi", "Bahria Town Phase 8 Rawalpindi"), ("Phase 1 to 7, Rawalpindi", "Bahria Town Phase 7 Rawalpindi"), ("Bahria Lahore", "Bahria Town Lahore"), ("Bahria Karachi", "Bahria Town Karachi")))
     if not f["family_known"]:
         add(92, "family", "Tell me about the people who will live here. Who are they, and roughly what ages?",
             "I plan the bedrooms and the stairs around people, not around a number.",
@@ -294,7 +381,7 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
                       f"For around {n} bedrooms, " + ("two floors will be comfortable. " if (w or 0) * (l_ or 0) < 4000 else "one or two floors could work. ")
                       + "How many floors do you want to build now?" if f["family_known"] else "How many floors do you want to build now?")
         add(88, "storeys", ask, "Floors decide how much stays open around the house, and what it costs.",
-            _opt("Ground floor only", "Ground and first floor", "Three floors"))
+            _opt("Ground floor only", "Ground and first floor", *(["Three floors"] if not env or (env["max_storeys"] or 3) >= 3 else [])))
     if f["beds"] is None and f["family_known"]:
         n, why = suggest_beds(f)
         add(86, "bedrooms", f"From what you told me I count {n} bedrooms: {_join(why)}. Does that suit you, or do you want it different?",
@@ -303,6 +390,20 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
     elif f["beds"] is None:
         add(84, "bedrooms", "How many bedrooms do you need?", "Every bedroom also needs a bathroom and an outside window.",
             _opt(("2", "2 bedrooms"), ("3", "3 bedrooms"), ("4", "4 bedrooms"), ("5", "5 bedrooms")))
+    full = fill(f)
+    tight_id = "tight" if "tight" not in done else "tight2"
+    if full > 1.03 and f["beds"] and f["storeys"] and f["cars"] is not None:
+        n, b = f["storeys"], f["beds"]
+        can: List[Tuple[str, str]] = []
+        if n < min(3, env["max_storeys"] or 3):
+            can.append((f"Add a floor, {n + 1} in all", f"Build {n + 1} floors"))
+        if b > 1:
+            can.append((f"One bedroom less, {b - 1}", f"{b - 1} bedroom{'s' if b > 2 else ''}"))
+        for r in ("servant", "study", "drawing", "courtyard", "prayer"):
+            if f.get(r) and len(can) < 4:
+                can.append((f"Leave out the {r}{' room' if r in ('drawing', 'prayer', 'servant') else ''}", f"No {r}{' room' if r in ('drawing', 'prayer', 'servant') else ''}"))
+        add(93, tight_id, f"Let me stop you here. {f['beds']} bedroom{'s' if b > 1 else ''} and the rest you asked for need more than the {env['w']:g} x {env['l']:g} ft we may build on"
+            + (" with one floor" if n == 1 else f", even on {n} floors") + ". What would you rather change?", "Better to decide it now than to find small dark rooms in the drawing.", _opt(*can))
     if f["parents"] and f["ground_bed"] is None and (f["storeys"] or 2) > 1:
         add(85, "ground_bed", f"You said {f['elder']} will live with you. Should that bedroom be on the ground floor, away from the stairs?",
             "It takes the place of about one more room downstairs, so I settle it before anything else is placed.",
@@ -326,7 +427,30 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
         add(90, "cars_fit", f"Two cars side by side need about {_double_porch():g} ft and your front is {w:g} ft. That leaves almost no room beside them for a front room. What matters more to you?",
             "I would rather settle this now than hide it in the drawing.",
             _opt(("Keep two cars", "Keep 2 cars, no drawing room"), ("One car and a drawing room", "1 car porch and a drawing room")))
-    if f["drawing"] is None and (f["cars"] or 0) < 3:
+    if f["bikes"] is None and f["cars"] is not None:
+        add(77 if f["cars"] == 0 else 64, "bikes", ("No car then. " if f["cars"] == 0 else "Besides the car" + ("s" if f["cars"] > 1 else "") + ", ") + ("How" if f["cars"] == 0 else "how")
+            + " many motorbikes are kept at home?", "A bike needs only a small bay, but if I do not plan it, it ends up blocking the entrance.",
+            _opt(("One", "1 motorbike"), ("Two", "2 motorbikes"), ("None", "No motorbike")))
+    if env and f["open_space"] is None and w * l_ >= 1500:
+        big, fr = w * l_ >= 4000, env["front"]
+        more = int(5 * round((max(fr, 5) + (10 if big else 5)) / 5))
+        ask = (f"The rule keeps {fr:g} ft open in front. " if fr else "") + "Do you want to build up to the limit, or leave more open than the rule asks?"
+        add(63, "open_space", ask, "More open ground is always allowed, less is not. What you leave open becomes lawn.",
+            _opt(("Keep to the rule", "No, keep to the rule"), (f"More in front, {more} ft", f"setback front {more} ft"),
+                 *([("A smaller house, large lawns", f"setback front {more} ft, smaller house with lawns")] if big else [])), "For example: front 15 ft, sides 10 ft")
+    if re.search(r"smaller house", f["answers"].get("open_space", ""), re.I) and not f["house_size"]:
+        add(89, "house_size", f"On {marla:g} marla I can keep the house compact and leave the rest green. How large should the house itself be?" if marla else "How large should the house itself be?",
+            "The land behind the house becomes your back lawn.", _opt(*[(f"Like a {nm} house", nm) for sz, nm in ((7, "7 marla"), (10, "10 marla"), (20, "1 kanal")) if sz < (marla or 0)]))
+    if (f["storeys"] or 0) >= 2 and f["stair"] is None and f["beds"]:
+        roomy = w >= 33
+        add(61 if roomy else 57, "stairs", ("Stairs are climbed every day by " + (f["elder"] if f["parents"] and f["ground_bed"] is False else "the children") + ". " if (f["kids"] or f["parents"]) else "") + "Which stair do you picture?",
+            "A half landing is the easiest to climb. A round stair looks best from the lounge" + (" and needs a wider room." if roomy else ", but it needs more width than this plot likes to give."),
+            _opt(("Straight flights, half landing", "dog-leg stair with half landing"), ("Turning steps, saves space", "stair with winder turning steps"),
+                 *([("Round, as a feature", "round stair")] if roomy else [])))
+    if f["budget"] is None and f["beds"] and f["storeys"]:
+        add(55, "budget", f"Do you have a budget in mind for {"this floor" if f['storeys'] == 1 else "these " + str(f['storeys']) + " floors"}? A rough figure is enough." , "I design to it: fewer corners, simpler front and less covered area if it is tight.",
+            _opt(("Not fixed yet", "Not fixed yet"), ("Keep it economical", "Keep it economical"), ("Quality comes first", "Quality comes first")), "For example: 1.5 crore")
+    if f["drawing"] is None and (f["cars"] or 0) < 3 and fill(f, "drawing") <= 1.03:
         ask = "Do guests visit you often enough to need their own drawing room, or do they sit with the family in the lounge?"
         if f["privacy"]:
             ask = "You mentioned privacy. Should guests have a drawing room by the entrance, so they never pass the family lounge?"
@@ -340,12 +464,12 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
             "This tells me more than a list of rooms does.",
             _opt("It is dark and stuffy", "It is too hot in summer", "The rooms are too small", "No privacy when guests come", "Nowhere to store things"),
             "For example: the kitchen smell reaches the lounge")
-    if f["dark"] and f["courtyard"] is None:
+    if f["dark"] and f["courtyard"] is None and fill(f, "courtyard") <= 1.0:
         room = w >= 28
         add(73, "courtyard", "You said it is dark or stuffy now. " + ("I can open the middle or the back of the house to the sky, so the inside rooms get light and air. It costs some floor area. Would you like that?"
             if room else "On this width I would use a small open shaft beside the bathrooms and larger windows at the front and back. Would you give up a little floor area for that?"),
             "Light from two sides is the main difference between a dark house and a pleasant one.",
-            _opt(("Yes, light matters more", "Yes, a rear courtyard"), ("Keep the floor area", "No, keep the floor area")))
+            _opt(("Yes, light matters more", "Yes, a rear courtyard" if room else "Yes, an open shaft for light and air"), ("Keep the floor area", "No, keep the floor area")))
     if f["hot"] and f["facing"] is None:
         add(72, "facing", "Since heat is your problem: which way does the front of the plot face?", "West walls heat up most, so I keep bedrooms and big windows away from them.",
             _opt("North", "South", "East", "West", "Not sure"))
@@ -356,18 +480,18 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
         smell = _said(f["text"], r"(kitchen|cooking|khana)[^.]{0,20}(smell|smoke|oil|boo)|smell[^.]{0,20}kitchen")
         add(70 if smell else 62, "cooking", ("You mentioned the kitchen smell. " if smell else "") + "How do you cook at home: daily heavy cooking with frying, or mostly light meals?",
             "Heavy cooking wants a closed kitchen, or a second small one outside for frying.",
-            _opt(("Heavy, every day", "Yes, heavy cooking every day: closed kitchen" + (" and a dirty kitchen" if w * l_ >= 2000 else "")),
+            _opt(("Heavy, every day", "Yes, heavy cooking every day: closed kitchen" + (" and a dirty kitchen" if w * l_ >= 2000 and fill(f, "dirty_kitchen") <= 0.95 else "")),
                  ("Mostly light", "No, light cooking: open kitchen to the lounge"), ("Closed, but one is enough", "No, one closed kitchen")))
-    if f["servant"] is None and w * l_ >= 1900:
+    if f["servant"] is None and w * l_ >= 1900 and fill(f, "servant") <= 0.97:
         add(54, "help", "Does anyone who helps you live in the house, a maid or a driver?", "Their room is best on the roof or at the back, with its own bath.",
             _opt(("Yes, lives in", "Yes, a servant quarter"), ("No, comes by day", "No, comes by day")))
-    if f["study"] is None and (f["kids"] or f["family_known"]):
+    if f["study"] is None and (f["kids"] or f["family_known"]) and fill(f, "study") <= 0.97 and (w * l_ >= 1500 or (f["storeys"] or 2) > 1):
         add(50, "work", ("With children at school and " if f["kids"] else "") + ("w" if f["kids"] else "W") + "ork done from home, a quiet room helps. Does anyone need one?",
             "A small study can also serve as a guest room.", _opt(("Yes, a study", "Yes, a study"), ("No", "No")))
     if f["garden"] is None and w * l_ >= 1500:
         add(48, "garden", "If there were a little open space left, what would you do with it?", "It decides whether I leave it at the front, at the back, or build on it.",
             _opt(("A small lawn", "Yes, a front lawn"), ("Children's play space at the back", "Yes, a rear lawn for children"), ("Rather build on it", "No, build on it")))
-    if f["prayer"] is None and (f["parents"] or f["joint"]) and w * l_ >= 2000:
+    if f["prayer"] is None and (f["parents"] or f["joint"]) and w * l_ >= 2000 and fill(f, "prayer") <= 0.95:
         add(46, "prayer", "Would the family use a separate prayer room?", "It can sit quietly on the roof or beside the lounge.", _opt(("Yes", "Yes, a prayer room"), ("No", "No")))
     if f["store"] is None and _said(f["text"], r"nowhere to store|storage|clutter|saman"):
         add(66, "store", "You are short of storage now. Shall I plan a store room and a laundry area?", "", _opt(("Yes, both", "Yes, a store room and laundry"), ("Only a store", "Yes, a store room"), ("Cupboards are enough", "No, cupboards are enough")))
@@ -397,7 +521,7 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
         if f["place"]:
             have = [f"{have[0]} in {f['place']}"] if have else [f"a plot in {f['place']}"]
         if f["beds"]:
-            have.append(f"{f['beds']} bedrooms")
+            have.append(f"{f['beds']} bedroom{'s' if f['beds'] > 1 else ''}")
         return f"Thank you. So far I have {_join(have)}." if have else "Good to meet you. I will ask a few things before I draw, one at a time."
     t = turns[-1]
     qid, a = str(t.get("id") or ""), str(t.get("a") or "")
@@ -406,7 +530,7 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
     if _UNSURE.search(a):
         return "That is fine. I will suggest something sensible and show it to you before drawing."
     env = f["env"]
-    if qid in ("plot", "plot_shape", "place") and env:
+    if qid in ("plot", "plot_shape", "place", "phase") and env:
         s = f"Under {f['place']} rules your {f['w']:g} x {f['l']:g} ft plot leaves about {env['w']:g} x {env['l']:g} ft to build on"
         return s + (f", with {env['front']:g} ft open at the front." if env["front"] else ".")
     if qid in ("plot", "plot_shape") and f["w"]:
@@ -419,7 +543,7 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
             bits.append(f"{f['kids']} child{'ren' if f['kids'] > 1 else ''}")
         if f["joint"]:
             bits.append("a second family")
-        s = f"So it is you, {_join(bits)}." if bits else "Understood."
+        s = f"So it is {_join(['you', *bits])}." if bits else "Understood."
         return s + (" Sons and daughters will want separate rooms." if f["kids_mixed"] else "")
     if qid == "storeys" and f["storeys"]:
         return "One floor, no stairs to climb." if f["storeys"] == 1 else f"{f['storeys']} floors, so the bedrooms can be shared between them."
@@ -434,6 +558,22 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
         return "The stairs will start from the porch, and the first floor gets its own kitchen." if f["separate_entry"] else "One home then, with the stairs inside."
     if qid in ("cars", "cars_fit"):
         return {0: "No porch, so the front can take a room or a garden.", 1: "One car leaves room beside it for a front room."}.get(f["cars"] or 0, f"A porch for {f['cars']} cars.")
+    if qid == "bikes":
+        return f"A bay for {f['bikes']} motorbike{'s' if f['bikes'] > 1 else ''} beside the entrance, out of the car's way." if f["bikes"] else "No bike bay then."
+    if qid == "plot_sides":
+        return "I have the real shape now and will place the house square to the road inside it." if f["sides"] else "I could not read four sides there, so I will ask you to check the plot shape on the drawing."
+    if qid == "open_space":
+        return "You leave more open than the rule needs, so there is no approval problem with that." if f["open_space"] else "Then I use the ground up to the legal line."
+    if qid == "house_size" and f["house_size"]:
+        return f"A {f['house_size']} house, and the land behind it stays lawn."
+    if qid.startswith("fit"):
+        return "I changed that and tried again: this works."
+    if qid in ("tight", "tight2"):
+        return "Good, that gives the rooms their proper size back." if fill(f) <= 1.03 else "That helps, though it is still tight."
+    if qid == "stairs" and f["stair"]:
+        return {"round": "A round stair then, I will give it its own bright space.", "winder": "Turning steps save a few feet for the rooms.", "dog_leg": "An easy stair with a half landing."}[f["stair"]]
+    if qid == "budget":
+        return "I will keep that in mind for the covered area and the finishes."
     if qid == "guests":
         return "The drawing room goes by the entrance, away from the family side." if f["drawing"] else "Good, that space goes to the lounge."
     if qid == "trouble":
@@ -469,8 +609,15 @@ def final_brief(f: Dict[str, Any]) -> str:
     n = f["storeys"] or (2 if (suggest_beds(f)[0] > 2) else 1)
     beds = f["beds"] or suggest_beds(f)[0]
     parts = [f"{f['marla']:g} marla house {f['w']:g}x{f['l']:g}" if f["marla"] else f"House on a {f['w']:g}x{f['l']:g} ft plot"]
+    if f["sides"]:
+        # the real edges stand in for "35x65": the plot is not a rectangle
+        x = f["sides"]
+        parts[0] = (f"{f['marla']:g} marla " if f["marla"] else "") + \
+            f"irregular plot with front {x['front']:g} ft, back {x['rear']:g} ft, left {x['left']:g} ft, right {x['right']:g} ft"
     if f["place"]:
         parts[0] += f" in {f['place']}"
+    if f["sides"]:
+        parts.append("house")
     if f["corner"]:
         parts.append("corner plot")
     if f["facing"]:
@@ -479,10 +626,12 @@ def final_brief(f: Dict[str, Any]) -> str:
     if f["ground_bed"] and n > 1 and beds > 1:
         parts.append(f"{beds} bedrooms with 1 bedroom on ground floor and {beds - 1} bedrooms on first floor" if n == 2 else f"{beds} bedrooms with 1 bedroom on ground floor")
     else:
-        parts.append(f"{beds} bedrooms")
+        parts.append(f"{beds} bedroom{'s' if beds > 1 else ''}")
     parts.append("attached baths")
     cars = f["cars"]
     parts.append("no car porch" if cars == 0 else f"{cars or 1} car porch")
+    if f["bikes"]:
+        parts.append(f"{f['bikes']} motorbike{'s' if f['bikes'] > 1 else ''} parking")
     no_draw = re.search(r"no drawing room", f["text"], re.I)
     parts.append("no separate drawing room" if f["drawing"] is False or no_draw else "drawing room")
     parts.append("TV lounge")
@@ -490,13 +639,19 @@ def final_brief(f: Dict[str, Any]) -> str:
     for key, words in (("dirty_kitchen", "dirty kitchen"), ("servant", "servant quarter"), ("study", "study room"), ("prayer", "prayer room"),
                        ("store", "store room"), ("laundry", "laundry"), ("courtyard", "rear courtyard")):
         if f[key]:
-            parts.append(words)
+            parts.append("open to sky shaft for light and air" if key == "courtyard" and f["w"] < 28 else words)
     if f["garden"]:
         parts.append("rear lawn" if re.search(r"rear lawn|back(yard)?|children", f["answers"].get("garden", ""), re.I) else "front lawn")
-    if f["separate_entry"]:
+    if f["separate_entry"] and n > 1:
         parts.append("separate entrance for upper portion")
         if re.search(r"second kitchen|and kitchen|fully separate", f["answers"].get("portion_entry", ""), re.I):
             parts.append("second kitchen on first floor")
+    if f["stair"] and n > 1:
+        parts.append({"round": "round stair", "winder": "winder stair", "dog_leg": "dog-leg stair"}[f["stair"]])
+    if f["open_space"]:
+        parts.append(re.sub(r",?\s*smaller house with lawns", "", f["open_space"]))
+    if f["house_size"]:
+        parts.append(f"build only a {f['house_size']} house on it and keep the rest as back lawn")
     parts.append(f"{f['style'] or 'modern box frame'} style")
     return ", ".join(parts) + "."
 
@@ -526,11 +681,13 @@ def summary(f: Dict[str, Any]) -> List[Dict[str, str]]:
     rows = [("Plot", f"{f['w']:g} x {f['l']:g} ft" + (f", {f['marla']:g} marla" if f["marla"] else "") if f["w"] else ""),
             ("Place", f["place"] or ""), ("Floors", str(f["storeys"] or "")), ("Bedrooms", str(f["beds"] or "")),
             ("Family", _join([s for s, on in ((f["elder"].replace("your ", ""), f["parents"]), (f"{f['kids']} children" if f["kids"] != 1 else "1 child", f["kids"]), ("second family", f["joint"])) if on])),
-            ("Parking", "" if f["cars"] is None else "none" if f["cars"] == 0 else f"{f['cars']} car{'s' if f['cars'] > 1 else ''}"),
+            ("Parking", "" if f["cars"] is None else (("no car" if f["cars"] == 0 else f"{f['cars']} car{'s' if f['cars'] > 1 else ''}") + (f", {f['bikes']} bike{'s' if f['bikes'] > 1 else ''}" if f["bikes"] else ""))),
             ("Also", _join([w for k, w in (("ground_bed", "bedroom downstairs"), ("drawing", "drawing room"), ("dirty_kitchen", "dirty kitchen"),
                                            ("servant", "servant quarter"), ("study", "study"), ("prayer", "prayer room"), ("store", "store"), ("laundry", "laundry"),
                                            ("garden", "lawn"), ("courtyard", "courtyard"), ("separate_entry", "separate upstairs entrance")) if f[k]])),
-            ("Style", f["style"] or "")]
+            ("Open space", _join([x for x in (f["open_space"], f"{f['house_size']} house, rest lawn" if f["house_size"] else "") if x])),
+            ("Stairs", {"round": "round", "winder": "turning steps", "dog_leg": "half landing"}.get(f["stair"] or "", "")),
+            ("Budget", f["budget"] or f["answers"].get("budget", "")), ("Style", f["style"] or "")]
     return [{"label": a, "value": b} for a, b in rows if b]
 
 
@@ -580,9 +737,36 @@ def _llm_turn(f, turns, cands, call: Callable[[str], Any]) -> Optional[Dict[str,
             "options": _opt(*opts), "placeholder": "Type your answer in your own words", "required": False, "reflection": refl, "score": 60}
 
 
+# ------------------------------------------------------------------------------------------------ does it really fit
+_FIT: Dict[str, Dict[str, Any]] = {}
+
+
+def check_fit(brief: str) -> Dict[str, Any]:
+    """Designs the brief once with the real engine: {"ok", "notes"} or the changes that do give a valid house."""
+    if brief in _FIT:
+        return _FIT[brief]
+    try:
+        from generation.gemini_cad_engine import read_brief
+        from generation.program_solver import solve
+        rb = read_brief(brief)
+        r = solve(brief, rb["plot"]["width_ft"], rb["plot"]["length_ft"], storeys=rb.get("storeys"), authority=rb.get("authority") or "LDA",
+                  style=rb.get("style") or "Modern", req=rb.get("requirements"), verify_options=False)
+    except Exception as exc:
+        print(f"[interview] fit check skipped: {exc}")
+        return {"ok": True, "notes": []}
+    if r.get("success"):
+        res = {"ok": True, "notes": [a for a in r.get("assumptions") or [] if re.search(r"no room for|did not fit|needs a wider|does not fit|could not", a)]}
+    else:
+        res = {"ok": False, "options": [a["change"] for a in r.get("feasible_alternatives") or [] if a.get("change")]}
+    if len(_FIT) > 300:
+        _FIT.clear()
+    _FIT[brief] = res
+    return res
+
+
 # ------------------------------------------------------------------------------------------------------- one turn
 def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool = False,
-         llm: Optional[Callable[[str], Any]] = None) -> Dict[str, Any]:
+         llm: Optional[Callable[[str], Any]] = None, check: Optional[Callable[[str], Dict[str, Any]]] = None) -> Dict[str, Any]:
     clean: List[Dict[str, Any]] = []
     for t in (turns or [])[:40]:
         if isinstance(t, dict) and re.fullmatch(r"[a-z_0-9]{2,24}", str(t.get("id") or "")):
@@ -592,12 +776,38 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
     cands = candidates(f)
     asked = len(clean)
     # enough is known when the musts are answered and what is left would change little
-    worth = [c for c in cands if c["id"] == "style" or c["score"] >= (0 if asked < 6 else 45 if asked < 10 else 65)]
+    worth = [c for c in cands if c["id"] == "style" or c["score"] >= (0 if asked < 10 else 45 if asked < 15 else 65)]
     done = bool(f["w"]) and (finish or (not need and (not worth or asked >= MAX_QUESTIONS)))
+    fit = None
+    if done and check is not None:
+        # an architect tries the plan before promising it: the brief is designed once, unseen, and if it cannot be built
+        # the client decides what gives, from changes that were tried and do work
+        tried = sum(1 for t in clean if t["id"].startswith("fit"))
+        fit = check(final_brief(f)) if tried < 3 else None
+        if fit and not fit.get("ok") and fit.get("options"):
+            done = False
+            qid = "fit" if tried == 0 else f"fit{tried + 1}"
+            out = {"success": True, "done": False, "can_finish": False, "summary": summary(f), "missing": need, "asked": asked, "about_left": 1,
+                   "reflection": "I tried to draw this before writing it down.",
+                   "stages": [{"id": k, "label": v, "state": "now" if k == "rooms" else "done"} for k, v in STAGES],
+                   "question": {"id": qid, "question": "It does not all fit on your plot. Which of these would you accept?", "required": True,
+                                "why": "I tried each of these changes and it gives a house that passes the checks.",
+                                "options": [{"label": o, "value": o} for o in fit["options"][:4]],
+                                "placeholder": "Or tell me what else you would give up"}}
+            if f["w"] and f["l"]:
+                out["plot"] = {"w": f["w"], "l": f["l"], "box": (f["env"] or {}).get("box"), "authority": (f["env"] or {}).get("authority")}
+            return out
     out: Dict[str, Any] = {"success": True, "done": done, "can_finish": bool(f["w"]), "summary": summary(f), "missing": need,
                            "asked": asked, "about_left": 0 if done else min(max(len(worth), len(need)), MAX_QUESTIONS - asked if asked < MAX_QUESTIONS else 1)}
+    now = STAGE_OF.get((worth or cands or [{"id": "style"}])[0]["id"], "rooms")
+    known = bool(f["w"] and f["place"] and clean)
+    left = {STAGE_OF.get(c["id"], "rooms") for c in worth if c["score"] >= 65 or not any(STAGE_OF.get(t["id"], "rooms") == STAGE_OF.get(c["id"], "rooms") for t in clean)}
+    had = {STAGE_OF.get(t["id"], "rooms") for t in clean}
+    if f["w"] and f["l"]:
+        out["plot"] = {"w": f["w"], "l": f["l"], "box": (f["env"] or {}).get("box"), "authority": (f["env"] or {}).get("authority")}
+    out["stages"] = [{"id": k, "label": v, "state": "done" if done else "now" if k == now else "done" if k not in left and (k in had or known) else "open"} for k, v in STAGES]
     if done:
-        out.update(reflection=reflect(f, clean) if clean else "", brief=final_brief(f), notes=architect_notes(f),
+        out.update(reflection=reflect(f, clean) if clean else "", brief=final_brief(f), notes=architect_notes(f) + ((fit or {}).get("notes") or []),
                    assumed=[s for s, on in ((f"{suggest_beds(f)[0]} bedrooms, counted from your family", not f["beds"]), ("two floors", not f["storeys"]),
                                             ("one car", f["cars"] is None), ("a modern front", not f["style"]),
                                             ("Lahore (LDA) setbacks, because no place was given", not f["place"])) if on])

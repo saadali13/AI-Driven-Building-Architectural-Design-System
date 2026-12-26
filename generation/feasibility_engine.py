@@ -38,6 +38,21 @@ from generation.engineering_defaults import (
 _CAR_WORDS = {"one": 1, "single": 1, "two": 2, "double": 2, "three": 3, "triple": 3}
 
 
+_BIKE = r"(?:motor\s*)?(?:bikes?|cycles?)\b"
+
+
+def requested_bikes(text: str) -> int:
+    """Motorbikes the brief asks to park (0 when none is mentioned, or 'no bike')."""
+    t = (text or "").lower()
+    if re.search(r"\b(no|without)\s+(a\s+)?" + _BIKE, t):
+        return 0
+    m = re.search(r"\b(\d|one|single|two|double|three|triple|four)\s*[- ]?\s*" + _BIKE, t)
+    if m:
+        v = m.group(1)
+        return max(1, min(4, int(v) if v.isdigit() else {**_CAR_WORDS, "four": 4}[v]))
+    return 1 if re.search(r"\bmotor\s*(?:bike|cycle)|\bbikes?\b", t) else 0
+
+
 def requested_cars(text: str) -> int:
     """Cars the brief asks to park under the porch: 0 when none is mentioned or 'no car porch'."""
     t = (text or "").lower()

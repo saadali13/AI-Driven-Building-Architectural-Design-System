@@ -302,11 +302,11 @@ def get_bylaw_context(
         ctx.side_count = 1 if ctx.side_setback_ft > 0 else 0
         ctx.sides_from_rows = True            # a default side setback is one side only
         # The society's own table rows that still need a check (CDA Schedule-1 secondary copy, Bahria Town byelaws
-        # read from page images) are better than a guess: use them for this plot size and frontage, never smaller
-        # than the default, and say so.
+        # read from page images) are the society's figures for this plot size and frontage: they are used as they
+        # stand, instead of a general default, and marked as still needing a check.
         try:
             from generation.rules_applied import secondary_setbacks
-            sec = secondary_setbacks(auth, sqyd, float(plot_w or 0), marla)
+            sec = secondary_setbacks(auth, sqyd, float(plot_w or 0), marla, brief=brief)
         except Exception as e_sec:
             sec = {}
             warnings.append(f"secondary setback rows not read: {e_sec}")
@@ -320,9 +320,9 @@ def get_bylaw_context(
             s1_ = _v("side1_setback_ft") if _v("side1_setback_ft") is not None else _v("side_setback_ft")
             s2_ = _v("side2_setback_ft")
             if f_ is not None:
-                ctx.front_setback_ft = max(ctx.front_setback_ft, f_)
+                ctx.front_setback_ft = f_
             if r_ is not None:
-                ctx.rear_setback_ft = max(ctx.rear_setback_ft, r_)
+                ctx.rear_setback_ft = r_
             if s1_ is not None or s2_ is not None:
                 sides = [x for x in (s1_, s2_) if x is not None]
                 ctx.side1_setback_ft = max(sides)
@@ -330,7 +330,15 @@ def get_bylaw_context(
                 ctx.side_setback_ft = max(sides)
                 ctx.side_count = sum(1 for x in sides if x > 0)
                 ctx.sides_from_rows = True        # read by program_solver.make_site (one side or both)
-            any_row = next(iter(sec.values()))
+            cov_, st_ = _v("max_ground_coverage_pct"), _v("max_storeys_excl_basement")
+            if cov_:
+                ctx.max_ground_coverage_pct = cov_
+            if st_ and int(floors or 0) > int(st_):
+                # an unverified row does not stop a design; the client is told plainly
+                ctx.warnings.append(
+                    f"{auth} table ({sec['max_storeys_excl_basement'].get('rule_id')}) lists {int(st_)} storeys for this plot and "
+                    f"{int(floors)} are designed: get the society's written approval first (the table copy still needs a check).")
+            any_row = sec.get("front_setback_ft") or next(iter(sec.values()))
             for p_, row_ in sec.items():
                 ctx.citations.append(Citation(
                     authority=auth, clause=row_.get("clause", ""), page=int(_num_or0(row_.get("pdf_page"))),

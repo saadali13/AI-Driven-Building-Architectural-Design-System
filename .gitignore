@@ -292,3 +292,8 @@ data/rag_index/
 
 # README pictures
 !docs/images/*.webp
+
+# passwords kept in text files never go to GitHub
+*[Pp]assword*.txt
+*[Ss][Mm][Tt][Pp]*.txt
+*secret*.txt
