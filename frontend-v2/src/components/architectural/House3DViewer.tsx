@@ -72,9 +72,11 @@ const FINISH: Record<string, string> = {
 };
 const EYE = 5.25;
 const MAX_STEP = 1.6;
-const OUT_FOV = 42;
+/** a longer lens from further back: walls stay upright, as in an architect's picture */
+const OUT_FOV = 30;
 /** wide enough to take in a room; an upright phone shows less to the sides, so it looks a little wider */
 const inFov = (aspect: number) => (aspect < 0.8 ? 82 : aspect < 1.2 ? 74 : 68);
+const GREEN_FAR = '#B4BB97';
 const INTERIOR_WALL = '#F4F1EA';
 
 type TimeOfDay = 'morning' | 'noon' | 'evening';
@@ -97,19 +99,19 @@ const TIME_PRESETS: Record<
     horizon: '#F3D9B8',
     sunColor: '#FFE8C8',
     sunInt: 3.0,
-    hemiInt: 0.35,
-    exposure: 0.8,
+    hemiInt: 0.65,
+    exposure: 0.92,
     pos: [-85, 75, 65],
   },
   noon: {
-    skyTop: '#4F86C6',
-    skyMid: '#A9C8E6',
-    horizon: '#E6EEF3',
-    sunColor: '#FFF7E8',
-    sunInt: 3.3,
-    hemiInt: 0.35,
-    exposure: 0.78,
-    pos: [-45, 135, 55],
+    skyTop: '#2F6DB8',
+    skyMid: '#7FB0DF',
+    horizon: '#DCE8EE',
+    sunColor: '#FFF6E8',
+    sunInt: 2.75,
+    hemiInt: 1.05,
+    exposure: 1.12,
+    pos: [-75, 105, 85],
   },
   evening: {
     skyTop: '#3B4F78',
@@ -117,8 +119,8 @@ const TIME_PRESETS: Record<
     horizon: '#E89A5C',
     sunColor: '#FFB87A',
     sunInt: 2.7,
-    hemiInt: 0.35,
-    exposure: 0.85,
+    hemiInt: 0.6,
+    exposure: 0.95,
     pos: [90, 52, 70],
   },
 };
@@ -259,7 +261,7 @@ function makeLeafTexture(): THREE.CanvasTexture | null {
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(rnd() * Math.PI * 2);
-    ctx.fillStyle = `rgb(${Math.round(92 * t)},${Math.round(120 * t)},${Math.round(62 * t)})`;
+    ctx.fillStyle = `rgb(${Math.round(112 * t)},${Math.round(152 * t)},${Math.round(58 * t)})`;
     ctx.beginPath();
     ctx.ellipse(0, 0, 12, 5.2, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -457,43 +459,32 @@ function makeSkyTexture(tod: TimeOfDay): THREE.CanvasTexture | undefined {
   if (typeof document === 'undefined') return undefined;
   const preset = TIME_PRESETS[tod];
   const canvas = document.createElement('canvas');
-  canvas.width = 32;
-  canvas.height = 256;
+  canvas.width = 2048;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
   if (!ctx) return undefined;
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0, preset.skyTop);
   grad.addColorStop(0.45, preset.skyMid);
   grad.addColorStop(0.55, preset.horizon);
   grad.addColorStop(1, preset.horizon);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 32, 256);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeCloudTexture(): THREE.CanvasTexture | undefined {
-  if (typeof document === 'undefined') return undefined;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return undefined;
-  // many soft puffs, larger in the middle and along a flat base; none reaches the edge of the picture
+  ctx.fillRect(0, 0, 2048, 512);
+  // thin fair-weather cloud painted on the sky itself: puffs along flat bases, a little above the horizon
   const rnd = seeded(41);
-  for (let i = 0; i < 90; i++) {
-    const t = rnd() * 2 - 1;
-    const env = Math.sqrt(1 - t * t);
-    const r = 14 + 34 * env * (0.4 + 0.6 * rnd());
-    const x = 256 + t * 178;
-    const y = 150 - rnd() * 74 * env;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.20)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0.09)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  for (let c = 0; c < 15; c++) {
+    const cx = (c + 0.2 + rnd() * 0.6) * (2048 / 15), cy = 150 + rnd() * 78, w = 60 + rnd() * 120;
+    for (let i = 0; i < 46; i++) {
+      const t = rnd() * 2 - 1, env = Math.sqrt(1 - t * t), r = 5 + 15 * env * (0.4 + 0.6 * rnd());
+      const x = cx + t * w, y = cy - rnd() * 16 * env;
+      for (const ox of [-2048, 0, 2048]) {
+        const g = ctx.createRadialGradient(x + ox, y, 0, x + ox, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.13)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + ox - r, y - r, r * 2, r * 2);
+      }
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -502,9 +493,9 @@ function makeCloudTexture(): THREE.CanvasTexture | undefined {
 
 // Procedural textures (no downloads). Every texture covers a fixed size in feet, and applyWorldUVs() lays it out in
 // world feet, so a brick is 9 x 3 in on every wall whatever the wall's size.
-type TexKind = 'plaster' | 'tile' | 'terrace' | 'wood' | 'grass' | 'asphalt' | 'roof_tile' | 'brick' | 'stone';
+type TexKind = 'meadow' | 'plaster' | 'tile' | 'terrace' | 'wood' | 'grass' | 'asphalt' | 'roof_tile' | 'brick' | 'stone';
 const TEX_FEET: Record<TexKind, number> = {
-  plaster: 9, tile: 8, terrace: 8, wood: 4, grass: 26, asphalt: 18, roof_tile: 5.6, brick: 3, stone: 7.6,
+  meadow: 150, plaster: 9, tile: 8, terrace: 8, wood: 4, grass: 26, asphalt: 18, roof_tile: 5.6, brick: 3, stone: 7.6,
 };
 const texCache = new Map<string, THREE.CanvasTexture>();
 
@@ -549,7 +540,23 @@ function makeTexture(kind: TexKind, baseHex: string): THREE.CanvasTexture | unde
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
 
-  if (kind === 'grass') {
+  if (kind === 'meadow') {
+    // open land seen from above: large soft patches of dry and fresh grass, never the same twice within sight
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * size, y = rnd() * size, rad = 40 + rnd() * 110, dry = rnd() > 0.55;
+      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+        const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        g.addColorStop(0, dry ? 'rgba(205,190,146,0.36)' : 'rgba(118,146,84,0.36)');
+        g.addColorStop(1, 'rgba(140,160,100,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      }
+    }
+    for (let i = 0; i < 16000; i++) {
+      ctx.fillStyle = rnd() > 0.5 ? `rgba(62,88,38,${rnd() * 0.3})` : `rgba(206,212,150,${rnd() * 0.26})`;
+      ctx.fillRect(rnd() * size, rnd() * size, 1.2, 1.2 + rnd() * 1.6);
+    }
+  } else if (kind === 'grass') {
     for (let i = 0; i < 60; i++) blotch(rnd() * size, rnd() * size, 30 + rnd() * 70, (rnd() - 0.55) * 0.16);
     for (let i = 0; i < 9000; i++) {
       ctx.fillStyle = rnd() > 0.5 ? `rgba(44,60,26,${rnd() * 0.32})` : `rgba(190,196,130,${rnd() * 0.24})`;
@@ -919,6 +926,7 @@ type QualityLevel = 'high' | 'medium' | 'low';
 export function mergeStaticGroup(group: THREE.Group) {
   const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; castShadow: boolean; receiveShadow: boolean }>();
   const toRemove: THREE.Mesh[] = [];
+  group.updateMatrixWorld(true); // parents first: without this every tree landed on the plot's corner
   group.traverse((obj) => {
     if (obj instanceof THREE.Mesh && !(obj instanceof THREE.InstancedMesh) && !Array.isArray(obj.material) && obj.geometry) {
       obj.updateMatrixWorld(true);
@@ -985,16 +993,22 @@ export function buildHouse(
     roofType.includes('tile') ||
     roofType.includes('pitched');
   const isLoud = (c?: string) => /^#(b45309|f59e0b|d97706|fef9c3|f5d894)$/i.test(String(c || '').trim());
-  const wallBaseHex = isBrick ? brickColour(rawPal.wall_base || '#991B1B') : isSpanish ? '#EFE6D6' : isLoud(pal.wall_base) ? '#EFECE6' : pal.wall_base || '#F1EDE4';
-  const wallUpperHex = isBrick ? brickColour(rawPal.wall_upper || '#991B1B') : isSpanish ? '#F2E8D5' : isLoud(pal.wall_upper) ? '#EFECE6' : pal.wall_upper || wallBaseHex;
+  /** A pale wall colour, in sunlight: most of its yellow goes, as on the drawings. */
+  const limewash = (hex: string) => {
+    const c = new THREE.Color(hex), g = Math.max(c.r, c.g, c.b);
+    return g < 0.5 ? hex : `#${c.lerp(new THREE.Color(g, g, g), 0.7).getHexString()}`;
+  };
+  const wallBaseHex = isBrick ? brickColour(rawPal.wall_base || '#991B1B') : isSpanish ? '#F3EEE5' : isLoud(pal.wall_base) ? '#EFECE6' : limewash(pal.wall_base || '#F1EDE4');
+  const wallUpperHex = isBrick ? brickColour(rawPal.wall_upper || '#991B1B') : isSpanish ? '#F3EEE5' : isLoud(pal.wall_upper) ? '#EFECE6' : limewash(pal.wall_upper || wallBaseHex);
   const slabHex = isSpanish ? '#DFD7C8' : isLoud(pal.slab_color) ? '#E2E8F0' : pal.slab_color || '#E2E8F0';
-  const colHex = isSpanish ? '#EAE0CE' : isLoud(pal.column) ? '#E2DDD3' : pal.column || '#E2E8F0';
-  const parapetHex = isSpanish ? '#EDE3D1' : isLoud(pal.parapet) ? '#E2DDD3' : pal.parapet || wallUpperHex;
+  // columns and roof parapet are plastered like the wall they stand on (a dark band round the roof is no part of the drawings)
+  const colHex = isSpanish ? '#EAE0CE' : isBrick ? '#E2DDD3' : wallBaseHex;
+  const parapetHex = isSpanish ? '#F3EEE5' : wallUpperHex;
   const frameHex = isSpanish ? '#4A2E1F' : pal.window_frame || pal.frame_color || '#334155';
 
   // Ground (1500 ft disc fading to sky horizon colour at the rim), road, kerbs & neighbourhood ring
   const initHorizon = TIME_PRESETS[initTod].horizon;
-  const horizonTex = makeHorizonDiscTexture('#848862', initHorizon);
+  const horizonTex = makeHorizonDiscTexture(GREEN_FAR, initHorizon);
   const horizonMat = new THREE.MeshBasicMaterial({
     map: horizonTex || null,
     color: horizonTex ? '#ffffff' : '#7E8862',
@@ -1009,7 +1023,7 @@ export function buildHouse(
   const surroundGroup = new THREE.Group();
   root.add(surroundGroup);
   // real grass near the house (it takes shadows); the far disc only carries the colour to the horizon
-  const meadow = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat('#84885F', { roughness: 1, metalness: 0 }, 'grass'));
+  const meadow = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat('#A9AC84', { roughness: 1, metalness: 0 }, 'meadow'));
   meadow.rotation.x = -Math.PI / 2;
   meadow.position.set(sc.plot.w / 2, -0.06, -sc.plot.l / 2);
   meadow.receiveShadow = true;
@@ -1040,7 +1054,7 @@ export function buildHouse(
 
   const kerbM = mat('#CBD5E1', { roughness: 0.85 }, 'plaster', 2);
   const pathM = mat('#B8B3A8', { roughness: 0.88 }, 'terrace', 8);
-  const roadM = mat('#5A5C5E', { roughness: 0.95 }, 'asphalt', 16);
+  const roadM = mat('#727476', { roughness: 0.95 }, 'asphalt', 16);
   const dashM = mat('#E5E7EB', { roughness: 0.7 });
 
   // Main front road (y < 0)
@@ -1049,7 +1063,11 @@ export function buildHouse(
   const frontSpanX1 = linkRoad?.side === 'right' ? W + 240 + linkW : W + 220;
   surroundGroup.add(boxMesh(frontSpanX0, frontRoadY0, frontSpanX1, -6.5, -0.05, 0.0, roadM));
   surroundGroup.add(boxMesh(frontSpanX0, -6.5, frontSpanX1, -6.0, -0.02, 0.22, kerbM));
-  surroundGroup.add(boxMesh(frontSpanX0, -6.0, frontSpanX1, -0.5, -0.02, 0.1, pathM));
+  surroundGroup.add(boxMesh(frontSpanX0, -3.4, frontSpanX1, -0.5, -0.02, 0.1, pathM));
+  const vergeM = mat('#8DB455', { roughness: 0.95 }, 'grass');
+  const g0 = sc.boundary.gate ? sc.boundary.gate[0] - 1.5 : W * 0.3, g1 = sc.boundary.gate ? sc.boundary.gate[1] + 1.5 : W * 0.7;
+  surroundGroup.add(boxMesh(g0, -6.0, g1, -3.4, -0.02, 0.1, pathM)); // the car crosses the verge here
+  for (const [a, b] of [[frontSpanX0, g0], [g1, frontSpanX1]]) surroundGroup.add(boxMesh(a, -6.0, b, -3.4, -0.02, 0.12, vergeM));
   surroundGroup.add(boxMesh(frontSpanX0, frontRoadY0 - 0.5, frontSpanX1, frontRoadY0, -0.02, 0.22, kerbM));
 
   // Instanced dashed centre line on main road
@@ -1082,7 +1100,7 @@ export function buildHouse(
     const endY = L + 220;
     surroundGroup.add(boxMesh(sx0, frontRoadY0, sx1, endY, -0.045, 0.002, roadM));
     surroundGroup.add(boxMesh(kx0, -6.5, kx1, endY, -0.02, 0.22, kerbM));
-    surroundGroup.add(boxMesh(px0, -6.0, px1, endY, -0.02, 0.1, pathM));
+    surroundGroup.add(boxMesh(px0, -6.0, px1, endY, -0.02, 0.13, pathM));
     surroundGroup.add(boxMesh(fkx0, -6.5, fkx1, endY, -0.02, 0.22, kerbM));
     const sideYs: number[] = [];
     for (let sy = 4; sy < endY - 10; sy += 18) sideYs.push(sy);
@@ -1099,330 +1117,19 @@ export function buildHouse(
     }
   }
 
-  // Neighbour houses (plot-sized on same street grid, 2-3 storeys, windows+frames on front & sides, door, coping, wall+gate, lawn, 1-in-3 balcony/car)
+  // Open green land round the plot, as in the still pictures: nothing stands in front of or behind the house. Street trees
+  // on the verge beside the plot, a few trees further out so the land does not look empty.
   {
-    const minWallY = sc.walls.length
-      ? Math.min(...sc.walls.flatMap((w) => w.outer.map((p) => p[1])))
-      : 12;
-    const frontSetback = Math.max(8, Math.min(22, Math.round(minWallY)));
-    const overlapsRoad = (x0: number, y0: number, x1: number, y1: number) => {
-      if (y1 > frontRoadY0 - 1 && y0 < -0.5) return true;
-      if (linkRoad?.side === 'left' && x1 > -6.5 - linkW - 1 && x0 < -0.5) return true;
-      if (linkRoad?.side === 'right' && x1 > W + 0.5 && x0 < W + 6.5 + linkW + 1) return true;
-      if (x1 > -2 && x0 < W + 2 && y1 > -2 && y0 < L + 2) return true;
-      return false;
-    };
-    type NLot = {
-      lotCx: number;
-      lotCy: number;
-      lotW: number;
-      lotL: number;
-      hw: number;
-      hl: number;
-      hcX: number;
-      hcY: number;
-      storeys: number;
-      h: number;
-      face: 'front' | 'back' | 'left' | 'right';
-      col: string;
-      balc: boolean;
-      car: boolean;
-    };
-    const lots: NLot[] = [];
-    const cols = ['#DAD4C8', '#D2CCC0', '#C9BBA8', '#DDD7CB', '#CFC9BE', '#CBBFAF'];
-    const addPlotLot = (lotCx: number, lotCy: number, face: NLot['face'], idx: number) => {
-      if (overlapsRoad(lotCx - W / 2 + 2, lotCy - L / 2 + 2, lotCx + W / 2 - 2, lotCy + L / 2 - 2)) return;
-      const hw = Math.max(18, W - Math.max(8, W * 0.22));
-      const hl = Math.max(26, L * 0.56);
-      const offsetFromCenter = L / 2 - frontSetback - hl / 2;
-      let hcX = lotCx;
-      let hcY = lotCy;
-      if (face === 'front') hcY = lotCy - offsetFromCenter;
-      else if (face === 'back') hcY = lotCy + offsetFromCenter;
-      else if (face === 'left') hcX = lotCx - (W / 2 - frontSetback - hw / 2);
-      else if (face === 'right') hcX = lotCx + (W / 2 - frontSetback - hw / 2);
-      const storeys: number = 2;
-      lots.push({
-        lotCx,
-        lotCy,
-        lotW: W,
-        lotL: L,
-        hw,
-        hl,
-        hcX,
-        hcY,
-        storeys,
-        h: storeys === 3 ? 29 : 21,
-        face,
-        col: cols[idx % cols.length],
-        balc: idx % 3 === 0,
-        car: idx % 3 === 1,
-      });
-    };
-
-    let li = 0;
-    const stepX = W;
-    // Same-side street rows (left & right of plot, skipping link-road side)
-    const fenceM = mat('#CFC8BA', { roughness: 0.92 }, 'plaster');
-    for (const k of [-1, 1, -2, 2, -3, 3]) {
-      if (linkRoad?.side === 'left' && k < 0) continue;
-      if (linkRoad?.side === 'right' && k > 0) continue;
-      const cx = W / 2 + k * stepX;
-      if (Math.abs(k) === 1) {
-        // the plots beside the house are shown empty (walled, not built yet), so the house can be seen from every side
-        const far = k < 0 ? cx - W / 2 : cx + W / 2;
-        surroundGroup.add(boxMesh(far - 0.35, 0, far + 0.35, L, 0, 4.6, fenceM));
-        surroundGroup.add(boxMesh(cx - W / 2, L - 0.35, cx + W / 2, L + 0.35, 0, 4.6, fenceM));
-        continue;
-      }
-      addPlotLot(cx, L / 2, 'front', li++);
-      addPlotLot(cx, L + L / 2 + 8, 'back', li++);
-    }
-    // Rear row directly behind plot
-    for (let k = -1; k <= 1; k++) {
-      addPlotLot(W / 2 + k * stepX, L + L / 2 + 8, 'back', li++);
-    }
-    // Across main front road
-    const acrossCy = frontRoadY0 - 6.5 - L / 2;
-    for (let k = -4; k <= 4; k++) {
-      if (Math.abs(k) <= 2) continue; // open green opposite the house: the street view stays clear
-      addPlotLot(W / 2 + k * stepX, acrossCy, 'back', li++);
-    }
-    for (let k = -4; k <= 4; k++) {
-      const tr = buildRealisticTree('broadleaf', W / 2 + k * 26, frontRoadY0 - 34 - ((k * k * 7) % 23), 7, 3.4, k * 1.7 + 9.1, mat);
-      surroundGroup.add(tr);
-    }
-    // Across link road on corner plot
-    if (linkRoad) {
-      const isLeft = linkRoad.side === 'left';
-      const ax = isLeft ? -6.5 - linkW - 6.5 - W / 2 : W + 6.5 + linkW + 6.5 + W / 2;
-      for (let m = 0; m <= 1; m++) {
-        addPlotLot(ax, L / 2 + m * (L + 8), isLeft ? 'right' : 'left', li++);
-      }
-    }
-
-    if (lots.length > 0) {
-      const unitBox = new THREE.BoxGeometry(1, 1, 1);
-      const bodyIM = new THREE.InstancedMesh(unitBox, mat('#F4F1EA', { roughness: 0.92 }), lots.length);
-      const paraIM = new THREE.InstancedMesh(unitBox, mat('#D8D1C5', { roughness: 0.88 }), lots.length);
-      const copingIM = new THREE.InstancedMesh(unitBox, mat('#C6C0B4', { roughness: 0.85 }), lots.length);
-      const doorIM = new THREE.InstancedMesh(unitBox, mat('#6B3F24', { roughness: 0.65 }), lots.length);
-      const lawnIM = new THREE.InstancedMesh(unitBox, mat('#7C8C5C', { roughness: 0.95 }), lots.length);
-      const wallL_IM = new THREE.InstancedMesh(unitBox, mat('#DFD9CE', { roughness: 0.9 }), lots.length);
-      const wallR_IM = new THREE.InstancedMesh(unitBox, mat('#DFD9CE', { roughness: 0.9 }), lots.length);
-      const gateIM = new THREE.InstancedMesh(unitBox, mat('#1E293B', { metalness: 0.45, roughness: 0.45 }), lots.length);
-      const tankIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.8, 1.8, 3.2, 10), mat('#2F3337', { roughness: 0.6 }), lots.length);
-      const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.35, 6, 7), mat('#6B4F3A', { roughness: 0.9 }), lots.length);
-      const leafIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.0, 1), mat('#6B7F4C', { roughness: 0.95 }), lots.length);
-
-      // Windows with frames on street-facing + both side walls (2 per wall per storey)
-      const totalWins = lots.reduce((acc, lt) => acc + lt.storeys * 6, 0);
-      const winFrameIM = new THREE.InstancedMesh(unitBox, mat('#334155', { roughness: 0.5 }), totalWins);
-      const winGlassIM = new THREE.InstancedMesh(unitBox, mat('#0F172A', { roughness: 0.15, metalness: 0.35 }), totalWins);
-
-      const balcLots = lots.filter((l) => l.balc);
-      const balcIM = balcLots.length ? new THREE.InstancedMesh(unitBox, mat('#CBD5E1', { roughness: 0.8 }), balcLots.length) : null;
-      const carLots = lots.filter((l) => l.car);
-      const carBodyIM = carLots.length ? new THREE.InstancedMesh(unitBox, mat('#94A3B8', { metalness: 0.4, roughness: 0.35 }), carLots.length) : null;
-      const carCabIM = carLots.length ? new THREE.InstancedMesh(unitBox, mat('#1E293B', { roughness: 0.25 }), carLots.length) : null;
-
-      const mtx = new THREE.Matrix4();
-      const clr = new THREE.Color();
-      let wi = 0;
-      let bi = 0;
-      let ci = 0;
-
-      lots.forEach((lt, i) => {
-        const horiz = lt.face === 'left' || lt.face === 'right';
-        // Main volume
-        mtx.makeScale(lt.hw, lt.h, lt.hl);
-        mtx.setPosition(lt.hcX, lt.h / 2, -lt.hcY);
-        bodyIM.setMatrixAt(i, mtx);
-        bodyIM.setColorAt(i, clr.set(lt.col));
-
-        // Parapet + coping band
-        mtx.makeScale(lt.hw + 0.4, 2.2, lt.hl + 0.4);
-        mtx.setPosition(lt.hcX, lt.h + 1.1, -lt.hcY);
-        paraIM.setMatrixAt(i, mtx);
-        mtx.makeScale(lt.hw + 0.9, 0.45, lt.hl + 0.9);
-        mtx.setPosition(lt.hcX, lt.h + 2.35, -lt.hcY);
-        copingIM.setMatrixAt(i, mtx);
-
-        // Roof water tank
-        mtx.makeScale(1, 1, 1);
-        mtx.setPosition(lt.hcX - lt.hw * 0.22, lt.h + 1.6, -lt.hcY + lt.hl * 0.18);
-        tankIM.setMatrixAt(i, mtx);
-
-        // Street-facing wall coordinate
-        const fZ = lt.face === 'back' ? -(lt.hcY + lt.hl / 2 + 0.08) : -(lt.hcY - lt.hl / 2 - 0.08);
-        const fX = lt.face === 'left' ? lt.hcX - lt.hw / 2 - 0.08 : lt.face === 'right' ? lt.hcX + lt.hw / 2 + 0.08 : lt.hcX;
-
-        // Main door
-        if (horiz) {
-          mtx.makeScale(0.35, 7.2, 4.0);
-          mtx.setPosition(fX, 3.6, -lt.hcY - lt.hl * 0.18);
-        } else {
-          mtx.makeScale(4.0, 7.2, 0.35);
-          mtx.setPosition(lt.hcX - lt.hw * 0.18, 3.6, fZ);
-        }
-        doorIM.setMatrixAt(i, mtx);
-
-        // Windows + frames on street-facing wall & both side walls
-        for (let st = 0; st < lt.storeys; st++) {
-          const wy = 5.5 + st * 9.5;
-          // 2 windows on street-facing wall
-          for (const off of [-0.26, 0.26]) {
-            if (horiz) {
-              mtx.makeScale(0.35, 4.4, 4.8);
-              mtx.setPosition(fX, wy, -lt.hcY + lt.hl * off);
-              winFrameIM.setMatrixAt(wi, mtx);
-              mtx.makeScale(0.42, 3.7, 4.1);
-              mtx.setPosition(fX, wy, -lt.hcY + lt.hl * off);
-              winGlassIM.setMatrixAt(wi++, mtx);
-            } else {
-              mtx.makeScale(4.8, 4.4, 0.35);
-              mtx.setPosition(lt.hcX + lt.hw * off, wy, fZ);
-              winFrameIM.setMatrixAt(wi, mtx);
-              mtx.makeScale(4.1, 3.7, 0.42);
-              mtx.setPosition(lt.hcX + lt.hw * off, wy, fZ);
-              winGlassIM.setMatrixAt(wi++, mtx);
-            }
-          }
-          // 2 windows on each of the two side walls
-          for (const sideSign of [-1, 1]) {
-            for (const off of [-0.24, 0.24]) {
-              if (horiz) {
-                const sz = -(lt.hcY + sideSign * (lt.hl / 2 + 0.08));
-                mtx.makeScale(4.2, 4.0, 0.32);
-                mtx.setPosition(lt.hcX + lt.hw * off, wy, sz);
-                winFrameIM.setMatrixAt(wi, mtx);
-                mtx.makeScale(3.5, 3.3, 0.4);
-                mtx.setPosition(lt.hcX + lt.hw * off, wy, sz);
-                winGlassIM.setMatrixAt(wi++, mtx);
-              } else {
-                const sx = lt.hcX + sideSign * (lt.hw / 2 + 0.08);
-                mtx.makeScale(0.32, 4.0, 4.2);
-                mtx.setPosition(sx, wy, -(lt.hcY + lt.hl * off));
-                winFrameIM.setMatrixAt(wi, mtx);
-                mtx.makeScale(0.4, 3.3, 3.5);
-                mtx.setPosition(sx, wy, -(lt.hcY + lt.hl * off));
-                winGlassIM.setMatrixAt(wi++, mtx);
-              }
-            }
-          }
-        }
-
-        // Front lawn pad + boundary wall with gate on road-facing edge
-        const bY = lt.face === 'back' ? lt.lotCy + lt.lotL / 2 - 0.4 : lt.lotCy - lt.lotL / 2 + 0.4;
-        const bX = lt.face === 'left' ? lt.lotCx - lt.lotW / 2 + 0.4 : lt.face === 'right' ? lt.lotCx + lt.lotW / 2 - 0.4 : lt.lotCx;
-        if (horiz) {
-          const lawnX = lt.face === 'left' ? lt.lotCx - lt.lotW / 2 + frontSetback / 2 : lt.lotCx + lt.lotW / 2 - frontSetback / 2;
-          mtx.makeScale(Math.max(4, frontSetback - 2), 0.12, lt.lotL * 0.42);
-          mtx.setPosition(lawnX, 0.06, -(lt.lotCy - lt.lotL * 0.22));
-          lawnIM.setMatrixAt(i, mtx);
-
-          const wallSeg = Math.max(4, (lt.lotL - 12) / 2);
-          mtx.makeScale(0.7, 5.2, wallSeg);
-          mtx.setPosition(bX, 2.6, -(lt.lotCy - lt.lotL / 2 + wallSeg / 2));
-          wallL_IM.setMatrixAt(i, mtx);
-          mtx.setPosition(bX, 2.6, -(lt.lotCy + lt.lotL / 2 - wallSeg / 2));
-          wallR_IM.setMatrixAt(i, mtx);
-          mtx.makeScale(0.6, 4.8, 12);
-          mtx.setPosition(bX, 2.4, -lt.lotCy);
-          gateIM.setMatrixAt(i, mtx);
-        } else {
-          const lawnY = lt.face === 'back' ? lt.lotCy + lt.lotL / 2 - frontSetback / 2 : lt.lotCy - lt.lotL / 2 + frontSetback / 2;
-          mtx.makeScale(lt.lotW * 0.42, 0.12, Math.max(4, frontSetback - 2));
-          mtx.setPosition(lt.lotCx - lt.lotW * 0.22, 0.06, -lawnY);
-          lawnIM.setMatrixAt(i, mtx);
-
-          const wallSeg = Math.max(4, (lt.lotW - 12) / 2);
-          mtx.makeScale(wallSeg, 5.2, 0.7);
-          mtx.setPosition(lt.lotCx - lt.lotW / 2 + wallSeg / 2, 2.6, -bY);
-          wallL_IM.setMatrixAt(i, mtx);
-          mtx.setPosition(lt.lotCx + lt.lotW / 2 - wallSeg / 2, 2.6, -bY);
-          wallR_IM.setMatrixAt(i, mtx);
-          mtx.makeScale(12, 4.8, 0.6);
-          mtx.setPosition(lt.lotCx + 2, 2.4, -bY);
-          gateIM.setMatrixAt(i, mtx);
-        }
-
-        // 1-in-3 upper balcony
-        if (lt.balc && balcIM) {
-          if (horiz) {
-            mtx.makeScale(3.5, 0.6, lt.hl * 0.55);
-            mtx.setPosition(lt.face === 'left' ? fX - 1.7 : fX + 1.7, 11.0, -lt.hcY);
-          } else {
-            mtx.makeScale(lt.hw * 0.55, 0.6, 3.5);
-            mtx.setPosition(lt.hcX, 11.0, lt.face === 'back' ? fZ - 1.7 : fZ + 1.7);
-          }
-          balcIM.setMatrixAt(bi++, mtx);
-        }
-
-        // 1-in-3 procedural car in front porch
-        if (lt.car && carBodyIM && carCabIM) {
-          const py = lt.face === 'back' ? lt.lotCy + lt.lotL / 2 - frontSetback * 0.55 : lt.lotCy - lt.lotL / 2 + frontSetback * 0.55;
-          const px = lt.face === 'left' ? lt.lotCx - lt.lotW / 2 + frontSetback * 0.55 : lt.face === 'right' ? lt.lotCx + lt.lotW / 2 - frontSetback * 0.55 : lt.hcX + lt.hw * 0.2;
-          if (horiz) {
-            mtx.makeScale(12.5, 2.2, 5.6);
-            mtx.setPosition(px, 1.4, -lt.hcY + lt.hl * 0.18);
-            carBodyIM.setMatrixAt(ci, mtx);
-            mtx.makeScale(6.2, 1.6, 4.8);
-            mtx.setPosition(px, 3.1, -lt.hcY + lt.hl * 0.18);
-            carCabIM.setMatrixAt(ci++, mtx);
-          } else {
-            mtx.makeScale(5.6, 2.2, 12.5);
-            mtx.setPosition(px, 1.4, -py);
-            carBodyIM.setMatrixAt(ci, mtx);
-            mtx.makeScale(4.8, 1.6, 6.2);
-            mtx.setPosition(px, 3.1, -py);
-            carCabIM.setMatrixAt(ci++, mtx);
-          }
-        }
-
-        // Yard tree
-        const tx = lt.lotCx - lt.lotW * 0.3;
-        const tz = lt.face === 'back' ? -(lt.lotCy + lt.lotL / 2 - 4) : -(lt.lotCy - lt.lotL / 2 + 4);
-        mtx.makeScale(1, 1, 1);
-        mtx.setPosition(tx, 3.0, tz);
-        trunkIM.setMatrixAt(i, mtx);
-        mtx.setPosition(tx, 7.6, tz);
-        leafIM.setMatrixAt(i, mtx);
-      });
-
-      [
-        bodyIM,
-        paraIM,
-        copingIM,
-        doorIM,
-        lawnIM,
-        wallL_IM,
-        wallR_IM,
-        gateIM,
-        tankIM,
-        winFrameIM,
-        winGlassIM,
-        trunkIM,
-        leafIM,
-      ].forEach((im) => {
-        im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        im.castShadow = false;
-        im.receiveShadow = true;
-        surroundGroup.add(im);
-      });
-      if (balcIM) {
-        balcIM.instanceMatrix.needsUpdate = true;
-        balcIM.castShadow = false;
-        surroundGroup.add(balcIM);
-      }
-      if (carBodyIM && carCabIM) {
-        carBodyIM.instanceMatrix.needsUpdate = true;
-        carCabIM.instanceMatrix.needsUpdate = true;
-        carBodyIM.castShadow = false;
-        carCabIM.castShadow = false;
-        surroundGroup.add(carBodyIM, carCabIM);
-      }
+    const onLink = (x: number) => !!linkRoad && (linkRoad.side === 'left' ? x < 1 : x > W - 1);
+    [[-9, 0.3], [W + 15, 2.1], [-52, 4.4], [W + 50, 5.2]].forEach(([x, seed]) => {
+      if (!onLink(x)) surroundGroup.add(buildRealisticTree('broadleaf', x, -4.7, 7.2, 3.5, seed, mat));
+    });
+    const far = seeded(Math.round(W * 13 + L * 7));
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * (0.04 + 0.92 * (i / 15)) + (far() - 0.5) * 0.1, d = 150 + far() * 130;
+      const x = W / 2 + Math.cos(a) * d, y = L * 0.6 + Math.sin(a) * d;
+      if (onLink(x) && Math.abs(x - (linkRoad!.side === 'left' ? -6.5 - linkW / 2 : W + 6.5 + linkW / 2)) < linkW / 2 + 9) continue;
+      surroundGroup.add(buildRealisticTree('broadleaf', x, y, 8 + far() * 3, 4.6 + far() * 2.4, i * 1.9 + 3.3, mat));
     }
     mergeStaticGroup(surroundGroup);
   }
@@ -1480,7 +1187,7 @@ export function buildHouse(
       if (!poly) continue;
       const kind = String(s.kind);
       const m = extrude(poly, [], 0, kind === 'lawn' ? 0.05 : kind === 'pool' ? 0.06 : 0.12,
-        kind === 'lawn' ? mat('#7C9656', { roughness: 0.95 }, 'grass', 4)
+        kind === 'lawn' ? mat('#7FA84E', { roughness: 0.95 }, 'grass', 4)
           : kind === 'pool' ? waterM : mat('#B9B4AA', { roughness: 0.85 }, 'terrace', 3));
       root.add(m);
       if (kind !== 'pool') walkable.push(m);
@@ -1515,7 +1222,7 @@ export function buildHouse(
   }
 
   // Boundary wall / street front matching front elevation (with muted coping & Spanish details)
-  const bw = mat(wallBaseHex, { roughness: 0.9 }, 'plaster', 3);
+  const bw = mat(wallBaseHex, { roughness: 0.9 }, facadeTex, 3);
   const b = sc.boundary;
   const gate = b.gate;
   if (sc.front) {
@@ -1549,7 +1256,7 @@ export function buildHouse(
           ? wallBaseHex
           : isSpanish && isLoud(bx.color) && !/shutter|tile_band|beam|eave|soffit|grille/.test(bx.kind)
             ? '#DFD7C8'
-            : bx.color;
+            : bx.material === 'plaster' ? limewash(bx.color) : bx.color;
       // material of the box: named by the scene, else read from its kind and colour
       const woody = /^#(8B5A2B|B45309|92400E|78350F)$/i.test(bx.color);
       const bxTex: TexKind | undefined =
@@ -1566,12 +1273,19 @@ export function buildHouse(
         : bx.kind === 'light'
           ? mat(bxColor, { emissive: new THREE.Color('#FFD28A'), emissiveIntensity: 0.85 })
           : mat(bxColor, isMetal && bxTex !== 'wood' ? { metalness: 0.35, roughness: 0.45 } : { roughness: 0.88 }, bxTex);
-      const shaped = facadeShape(bx, bx.kind === 'eave' ? mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3) : m);
+      if (bx.kind === 'hedge') {
+        const len = bx.x1 - bx.x0, n = Math.max(1, Math.round(len / 0.9)), w = Math.min(0.75, (bx.y1 - bx.y0) * 0.6);
+        const h = leafCrown(Array.from({ length: n }, (_, i): [number, number, number, number] => [((i + 0.5) * len) / n, (i * 7 % 3) * 0.12, (i % 2 ? 0.12 : -0.12), w]), n * 26, 0.3, len + bx.x0);
+        h.position.set(bx.x0, bx.z1 - w * 0.55, -(bx.y0 + bx.y1) / 2);
+        root.add(h, boxMesh(bx.x0, bx.y0, bx.x1, bx.y1, 0, bx.z1 - w * 0.9, mat('#3D5A2B', { roughness: 1 })));
+        continue;
+      }
+      const shaped = facadeShape(bx, bx.kind === 'eave' ? mat('#B85C32', { roughness: 0.6 }, 'roof_tile', 3) : m);
       houseFacadeGroup(bx).add(shaped || boxMesh(bx.x0, bx.y0, bx.x1, bx.y1, bx.z0, bx.z1, m));
     }
     if (isSpanish) {
       // Spanish tile coping along boundary wall & magenta bougainvillea clusters
-      const tileCopingM = mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 2);
+      const tileCopingM = mat('#B85C32', { roughness: 0.6 }, 'roof_tile', 2);
       const bougM = mat('#C2185B', { roughness: 0.85 });
       const leafM2 = mat('#3E6B2E', { roughness: 0.9 });
       const gx0 = gate ? gate[0] : W * 0.35;
@@ -1647,9 +1361,23 @@ export function buildHouse(
       }
     }
   } else {
-    root.add(boxMesh(0, 0, b.t, L, 0, b.h, bw));
-    root.add(boxMesh(W - b.t, 0, W, L, 0, b.h, bw));
-    root.add(boxMesh(0, L - b.t, W, L, 0, b.h, bw));
+    // side and rear walls with a pier every 10 ft and a coping, as they are built
+    const capM = mat('#D8D3C8', { roughness: 0.85 }, 'plaster');
+    // along the link road of a corner plot the wall is a street wall: the front's height, coping and dark piers
+    const accentHex = sc.front?.boxes.find((q) => q.kind === 'pier')?.color || '#2E3338';
+    const run = (x0: number, y0: number, x1: number, y1: number, street = false) => {
+      const top = street ? b.h_front : b.h, capMat = street ? mat(accentHex, { roughness: 0.6 }) : capM, pierM = street ? capMat : bw;
+      root.add(boxMesh(x0, y0, x1, y1, 0, top, bw), boxMesh(x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1, top, top + (street ? 0.3 : 0.18), capMat));
+      const alongY = y1 - y0 > x1 - x0, len = alongY ? y1 - y0 : x1 - x0, n = Math.max(1, Math.round(len / 10));
+      for (let i = 0; i <= n; i++) {
+        const c = Math.min(len - 0.6, Math.max(0.6, (len * i) / n)), cx = alongY ? (x0 + x1) / 2 : x0 + c, cy = alongY ? y0 + c : (y0 + y1) / 2, q = b.t / 2 + 0.22;
+        root.add(boxMesh(cx - (alongY ? q : 0.6), cy - (alongY ? 0.6 : q), cx + (alongY ? q : 0.6), cy + (alongY ? 0.6 : q), 0, top + (street ? 0.9 : 0.3), pierM));
+        root.add(boxMesh(cx - (alongY ? q + 0.12 : 0.72), cy - (alongY ? 0.72 : q + 0.12), cx + (alongY ? q + 0.12 : 0.72), cy + (alongY ? 0.72 : q + 0.12), top + (street ? 0.9 : 0.3), top + (street ? 1.1 : 0.5), capMat));
+      }
+    };
+    run(0, 0, b.t, L, linkRoad?.side === 'left');
+    run(W - b.t, 0, W, L, linkRoad?.side === 'right');
+    run(0, L - b.t, W, L);
   }
 
   // Plinth & car porch base (2 ft stone/terracotta band on Spanish)
@@ -1664,7 +1392,7 @@ export function buildHouse(
   for (const f of sc.floors) {
     const isTerrace = f.finish === 'terrace_tile' || f.finish === 'paving' || /terrace|balcony|porch|patio/i.test(f.room || '');
     const texKind: TexKind = isTerrace ? 'terrace' : f.finish === 'wood' ? 'wood' : 'tile';
-    const col = isTerrace ? (FINISH.terrace_tile || '#C98F6B') : (FINISH[f.finish] || '#E5E1D8');
+    const col = isTerrace ? (isSpanish && f.level > 0 && !sc.levels.find((l) => l.level === f.level)?.roof ? '#B9805A' : '#CFC8BC') : (FINISH[f.finish] || '#E5E1D8');
     const fm = mat(col, { roughness: isTerrace ? 0.65 : 0.45 }, texKind, 3);
     const m = f.poly ? extrude(f.poly, [], f.z - 0.1, 0.13, fm) : boxMesh(f.x0, f.y0, f.x1, f.y1, f.z - 0.1, f.z + 0.03, fm);
     lvl(f.level).add(m); walkable.push(m);
@@ -1725,7 +1453,7 @@ export function buildHouse(
   const topMainLv = nonMumtyLevels.length > 0 ? Math.max(...nonMumtyLevels) : 0;
   const topMainSlabs = sc.slabs.filter((s) => s.level === topMainLv && !s.poly);
   if (isSpanish && sc.slabs.length > 0) {
-    const roofTileM = mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3);
+    const roofTileM = mat('#B85C32', { roughness: 0.6 }, 'roof_tile', 3);
     const vigaM = mat('#4A2E1F', { roughness: 0.7 }, 'wood', 1);
     const ridgeM = mat('#8E4425', { roughness: 0.65 });
     const soffitM = mat(sc.palette?.wall_upper || '#EDE3D0', { roughness: 0.85, side: THREE.DoubleSide });
@@ -1741,7 +1469,9 @@ export function buildHouse(
       const rise = Math.sin(slopeRad) * depth;
       const run = Math.cos(slopeRad) * depth;
       const overSlab = (x: number, y: number) => topMainSlabs.some((q) => x > q.x0 - 0.05 && x < q.x1 + 0.05 && y > q.y0 - 0.05 && y < q.y1 + 0.05);
-      const reach = run * 0.85, zIn = rz + rise * 0.85, zOut = rz - rise * 0.15;
+      // the tiles cover the roof parapet and hang over the wall, as in the elevation
+      const zTop = rz + (H.parapet || 3);
+      const reach = run * 0.7, zIn = zTop + 0.45, zOut = zIn - rise;
       roofTileM.side = THREE.DoubleSide;
       /** One side of the tiled edge: from the parapet down and outward, closed underneath, cut at 45 degrees at an outer corner. */
       const addEave = (ax: number, ay: number, bx: number, by: number, nx: number, ny: number) => {
@@ -1772,7 +1502,7 @@ export function buildHouse(
         eaveGroup.add(top);
         // plastered underside, down to the wall
         const under: number[] = [];
-        const wallA = at(ax - nx * 0.05, ay - ny * 0.05, rz - rise * 0.55), wallB = at(bx - nx * 0.05, by - ny * 0.05, rz - rise * 0.55);
+        const wallA = at(ax - nx * 0.05, ay - ny * 0.05, zOut - 0.55), wallB = at(bx - nx * 0.05, by - ny * 0.05, zOut - 0.55);
         for (const v of [Q[3], wallA, wallB, Q[3], wallB, Q[2]]) under.push(...v);
         const ug = new THREE.BufferGeometry();
         ug.setAttribute('position', new THREE.Float32BufferAttribute(under, 3));
@@ -1801,7 +1531,7 @@ export function buildHouse(
         for (const [a, b] of free(s0.x0, s0.x1, others.filter((o) => near(o.y1, s0.y0)).map((o) => [o.x0, o.x1] as [number, number]))) {
           addEave(a, s0.y0, b, s0.y0, 0, -1);
           for (let vx = a + 1.5; vx <= b - 1.5; vx += 3.0) {
-            eaveGroup.add(boxMesh(vx - 0.16, s0.y0 - 1.4, vx + 0.16, s0.y0 + 0.2, rz - 0.55, rz - 0.2, vigaM));
+            eaveGroup.add(boxMesh(vx - 0.16, s0.y0 - 1.4, vx + 0.16, s0.y0 + 0.2, zOut - 0.75, zOut - 0.42, vigaM));
           }
         }
         // back edge (y1)
@@ -2176,7 +1906,8 @@ export function buildHouse(
   const parM = mat(parapetHex, { roughness: 0.9 }, 'plaster', 2);
   const copingM = mat(slabHex, { roughness: 0.78 }, 'stone', 1);
   const corbelM = mat('#4A2E1F', { roughness: 0.7 }, 'wood', 1);
-  const railM = mat(pal.rail || '#1E2328', { metalness: 0.6, roughness: 0.4 });
+  const railM = pal.rail_type === 'balustrade' ? mat('#F1EDE3', { roughness: 0.85 }, 'plaster')
+    : mat(pal.rail_type === 'glass' ? '#23282D' : pal.rail || '#1E2328', { metalness: 0.6, roughness: 0.4 });
   const railGlass = new THREE.MeshStandardMaterial({ color: '#B9D2DA', transparent: true, opacity: 0.28, metalness: 0.2, roughness: 0.05, envMapIntensity: 1.5, depthWrite: false });
   for (const p of sc.parapets) {
     const g = lvl(p.level);
@@ -2193,10 +1924,15 @@ export function buildHouse(
         if (pal.rail_type === 'glass') g.add(segMesh(a, b2, 0.06, p.z0 + 0.9, p.z0 + p.h - 0.15, railGlass));
         else {
           const len = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
-          const n = Math.max(1, Math.floor(len / 0.5));
+          const stout = pal.rail_type === 'balustrade', n = Math.max(1, Math.floor(len / (stout ? 0.8 : 0.5)));
+          if (stout) g.add(segMesh(a, b2, 0.62, p.z0 + p.h - 0.15, p.z0 + p.h + 0.12, railM));
           for (let k = 0; k <= n; k++) {
             const x = a[0] + ((b2[0] - a[0]) * k) / n, y = a[1] + ((b2[1] - a[1]) * k) / n;
-            g.add(boxMesh(x - 0.04, y - 0.04, x + 0.04, y + 0.04, p.z0 + 0.9, p.z0 + p.h - 0.15, railM));
+            if (stout) {
+              const h = p.h - 1.05, b = new THREE.Mesh(new THREE.LatheGeometry([[0.15, 0], [0.15, 0.12], [0.08, 0.22], [0.19, h * 0.42], [0.08, h * 0.8], [0.15, h * 0.9], [0.15, h]].map(([q, z]) => new THREE.Vector2(q, z)), 10), railM);
+              b.position.set(x, p.z0 + 0.9, -y); b.castShadow = true;
+              g.add(b);
+            } else g.add(boxMesh(x - 0.04, y - 0.04, x + 0.04, y + 0.04, p.z0 + 0.9, p.z0 + p.h - 0.15, railM));
           }
           if (isSpanish && len >= 4) {
             for (const frac of [0.25, 0.5, 0.75]) {
@@ -2228,11 +1964,11 @@ export function buildHouse(
       const mid = (q.x0 + q.x1) / 2, half = w / 2 - j;
       for (let k = 0; k <= 24; k++) sh.lineTo(mid + half * Math.cos((Math.PI * k) / 24), z0 + rise * Math.sin((Math.PI * k) / 24));
       sh.lineTo(q.x0, z0);
-      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.95, bevelEnabled: false }), mat(wallBaseHex, { roughness: 0.9 }, 'plaster', 3));
+      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.95, bevelEnabled: false }), mat(wallBaseHex, { roughness: 0.9 }, facadeTex, 3));
       arch.position.set(0, 0, -(q.y0 + 0.95));
       arch.castShadow = true; arch.receiveShadow = true;
       lvl(0).add(arch);
-      const eave = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 0.26, 2.1), mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3));
+      const eave = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 0.26, 2.1), mat('#B85C32', { roughness: 0.6 }, 'roof_tile', 3));
       eave.position.set(mid, H.plinth + H.ftf + 0.75, -(q.y0 - 0.2));
       eave.rotation.x = (26 * Math.PI) / 180;
       eave.castShadow = true; eave.receiveShadow = true;
@@ -2240,24 +1976,20 @@ export function buildHouse(
     }
   }
 
-  // Terracotta pots with plants on Spanish terrace/porch
-  if (isSpanish && topMainSlabs.length > 0) {
-    const potM = mat('#B5653A', { roughness: 0.78 });
-    const plantM = mat('#3E6B2E', { roughness: 0.9 });
-    const ts = topMainSlabs[0];
-    for (const [px, py, pz] of [
-      [ts.x0 + 2, ts.y0 + 2, ts.z + ts.t],
-      [ts.x1 - 2, ts.y0 + 2, ts.z + ts.t],
-      [W * 0.25, 4.0, H.plinth],
-    ] as [number, number, number][]) {
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.38, 0.9, 10), potM);
-      pot.position.set(px, pz + 0.45, -py);
-      pot.castShadow = true;
-      lvl(pz > H.plinth + 1 ? topMainLv : 0).add(pot);
-      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 1), plantM);
-      bush.position.set(px, pz + 1.15, -py);
-      bush.castShadow = true;
-      lvl(pz > H.plinth + 1 ? topMainLv : 0).add(bush);
+  // Planted pots in the front corners of the terraces and balconies
+  const potM = mat('#A4573A', { roughness: 0.78 });
+  for (const q of sc.rooms) {
+    if (q.enclosed !== false || q.level < 1 || !/terrace|balcony/i.test(q.name) || /roof/i.test(q.name)) continue;
+    if (q.x1 - q.x0 < 6 || q.y1 - q.y0 < 4) continue;
+    const z = sc.floors.find((f) => f.level === q.level)?.z ?? sc.levels.find((l) => l.level === q.level)?.z0 ?? 0;
+    for (const [px, py] of [[q.x0 + 1.1, q.y0 + 1.1], [q.x1 - 1.1, q.y0 + 1.1]]) {
+      if (q.poly?.length && !inOutline(q.poly, px, py)) continue;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.4, 1.2, 16), potM);
+      pot.position.set(px, z + 0.6, -py);
+      pot.castShadow = pot.receiveShadow = true;
+      const bush = leafCrown([[0, 0.55, 0, 0.62], [0.35, 0.3, 0.1, 0.4], [-0.3, 0.35, -0.1, 0.42], [0, 1.05, 0, 0.38]], 90, 0.3, px * 7 + py);
+      bush.position.set(px, z + 1.25, -py);
+      lvl(q.level).add(pot, bush);
     }
   }
 
@@ -2323,21 +2055,26 @@ export function buildHouse(
 
 export type ViewName = 'corner' | 'street' | 'left' | 'aerial' | 'rear' | 'top';
 const VIEW_LABEL: Record<ViewName, string> = {
-  corner: 'Corner', street: 'Street front', left: 'Left corner', aerial: 'Aerial', rear: 'Rear', top: 'Top',
+  corner: 'Corner', street: 'Street front', left: 'Other corner', aerial: 'Aerial', rear: 'Rear', top: 'Top',
 };
+/** Where the link road of a corner plot runs. The first view looks from the road junction, so both street fronts show. */
+export const linkSide = (sc: Pick<Scene3D, 'site_context'>) =>
+  sc.site_context?.corner ? sc.site_context.roads?.find((r) => r.kind === 'link')?.side : undefined;
 /** Camera place for a named view, far enough back for the whole plot to fit in the frame. */
-export function homeView(W: number, L: number, aspect: number, view: ViewName = 'corner') {
-  const fov = (42 * Math.PI) / 180;
+export function homeView(W: number, L: number, aspect: number, asked: ViewName = 'corner', link?: string) {
+  const view = link !== 'left' ? asked : asked === 'corner' ? 'left' : asked === 'left' ? 'corner' : asked;
+  const fov = (OUT_FOV * Math.PI) / 180;
   const hfov = 2 * Math.atan(Math.tan(fov / 2) * Math.max(0.5, aspect));
   // [azimuth from the street, elevation] in degrees, how much of the depth shows across the frame, target height
   const [az, elv, depth, ty] = {
-    corner: [38, 15, 0.52, 11], left: [-38, 15, 0.52, 11], street: [0, 5, 0, 13], aerial: [32, 38, 0.62, 5],
+    corner: [34, 17, 0.42, 10], left: [-34, 17, 0.42, 10], street: [0, 5, 0, 13], aerial: [32, 38, 0.62, 5],
     rear: [150, 24, 0.6, 9], top: [0.01, 88, 0, 0],
   }[view];
   const a = (az * Math.PI) / 180, e = (elv * Math.PI) / 180;
   const across = Math.abs(Math.cos(a)) * W + Math.abs(Math.sin(a)) * L * (0.45 + depth * 0.5) + 6;
-  const up = 34 * Math.cos(e) + L * Math.sin(e) + 2;
-  const dist = Math.max(across / 2 / Math.tan(hfov / 2), up / 2 / Math.tan(fov / 2)) + (view === 'top' ? 10 : Math.cos(a) * L * 0.2);
+  const near = view === 'corner' || view === 'left';
+  const up = (near ? 37 : 40) * Math.cos(e) + L * Math.sin(e) * (near ? 0.72 : 1) + 2;
+  const dist = Math.max(across / 2 / Math.tan(hfov / 2), up / 2 / Math.tan(fov / 2)) + (view === 'top' ? 10 : Math.abs(Math.cos(a)) * L * 0.2);
   const target = new THREE.Vector3(W / 2, ty, view === 'street' ? -L * 0.25 : view === 'top' || view === 'aerial' || view === 'rear' ? -L / 2 : -L * 0.36);
   const pos = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(dist).add(target);
   pos.y = Math.max(6, pos.y);
@@ -2438,7 +2175,7 @@ export default function House3DViewer({
     renderer.shadowMap.type = quality === 'low' ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.NeutralToneMapping;
     const preset = TIME_PRESETS[timeOfDay];
     renderer.toneMappingExposure = preset.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2452,28 +2189,6 @@ export default function House3DViewer({
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex || null, color: skyTex ? '#ffffff' : preset.horizon, side: THREE.BackSide, depthWrite: false, fog: false });
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1800, 24, 16), skyMat);
     s3.add(skyDome);
-    const cloudsGroup = new THREE.Group();
-    s3.add(cloudsGroup);
-    const cloudTex = makeCloudTexture();
-    if (cloudTex) {
-      const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.8, depthWrite: false, fog: false });
-      for (const [cx, cy, cz, sx, sy] of [
-        [-140, 118, -240, 150, 62],
-        [95, 150, -270, 190, 74],
-        [230, 112, -150, 140, 56],
-        [-230, 118, 80, 160, 62],
-        [60, 140, 240, 170, 66],
-        [-60, 96, -290, 120, 42],
-        [240, 100, 90, 130, 48],
-        [-180, 92, 230, 130, 46],
-      ] as [number, number, number, number, number][]) {
-        const sp = new THREE.Sprite(cloudMat);
-        sp.position.set(cx, cy, cz);
-        sp.scale.set(sx, sy, 1);
-        cloudsGroup.add(sp);
-      }
-    }
-
     let pmrem: THREE.PMREMGenerator | null = null;
     let envTex: THREE.Texture | null = null;
     const makeEnv = (tod: TimeOfDay) => {
@@ -2484,7 +2199,7 @@ export default function House3DViewer({
       const geo = new THREE.SphereGeometry(100, 32, 24);
       const cols: number[] = [];
       const grey = new THREE.Color('#C9CCCE');
-      const top = new THREE.Color(p.skyTop).lerp(grey, 0.45), mid = new THREE.Color(p.skyMid).lerp(grey, 0.4), hor = new THREE.Color(p.horizon), gr = new THREE.Color('#6C6A5C');
+      const top = new THREE.Color(p.skyTop).lerp(grey, 0.72), mid = new THREE.Color(p.skyMid).lerp(grey, 0.65), hor = new THREE.Color(p.horizon), gr = new THREE.Color('#6C6A5C');
       const ps = geo.getAttribute('position');
       for (let i = 0; i < ps.count; i++) {
         const h = ps.getY(i) / 100;
@@ -2507,11 +2222,11 @@ export default function House3DViewer({
 
     const cam = new THREE.PerspectiveCamera(OUT_FOV, el.clientWidth / (el.clientHeight || height), 0.5, 2200);
     const W = scene.plot.w, L = scene.plot.l;
-    const home = homeView(W, L, el.clientWidth / height);
+    const home = homeView(W, L, el.clientWidth / height, 'corner', linkSide(scene));
     cam.position.copy(home.pos);
     cam.rotation.order = 'YXZ';
 
-    const hemi = new THREE.HemisphereLight('#FFFFFF', '#7A8A6A', preset.hemiInt + (quality === 'low' ? 0.35 : 0));
+    const hemi = new THREE.HemisphereLight('#FFFDF8', '#A39F8C', preset.hemiInt + (quality === 'low' ? 0.35 : 0));
     s3.add(hemi);
     const sun = new THREE.DirectionalLight(preset.sunColor, preset.sunInt);
     sun.position.set(...getSunPosForCompass(timeOfDay, scene.site_context));
@@ -2638,7 +2353,7 @@ export default function House3DViewer({
     const clock = new THREE.Clock();
     let raf = 0;
     const st = stateRef.current;
-    Object.assign(st, { renderer, s3, cam, orbit, house, cloudsGroup, interior, fill, sun, hemi, skyMat, skyTex, keys, W, L, fps: 60, makeEnv, way: null, lite: false });
+    Object.assign(st, { renderer, s3, cam, orbit, house, interior, fill, sun, hemi, skyMat, skyTex, keys, W, L, fps: 60, makeEnv, way: null, lite: false });
     (el as any).__house3d = st;
 
     // Pre-allocated scratch vectors for zero-GC tick()
@@ -2685,7 +2400,7 @@ export default function House3DViewer({
           if (barRef.current) barRef.current.style.transform = `scaleX(${st.player.progress.toFixed(4)})`;
           if (f.out) {
             const aspect = cam.aspect, k = f.out.k, soft = k * k * (3 - 2 * k);
-            const a = homeView(W, L, aspect, f.out.view === 'arrive' ? 'corner' : 'street'), b = homeView(W, L, aspect, f.out.view === 'arrive' ? 'street' : 'aerial');
+            const a = homeView(W, L, aspect, f.out.view === 'arrive' ? 'corner' : 'street', linkSide(scene)), b = homeView(W, L, aspect, f.out.view === 'arrive' ? 'street' : 'aerial');
             // turn round the house, do not cut through it
             const mid = a.target.clone().lerp(b.target, soft), va = a.pos.clone().sub(a.target), vb = b.pos.clone().sub(b.target);
             const sa = new THREE.Spherical().setFromVector3(va), sb = new THREE.Spherical().setFromVector3(vb);
@@ -2851,7 +2566,7 @@ export default function House3DViewer({
     const st = stateRef.current;
     const el = mountRef.current;
     if (!st.cam || !st.orbit || !el) return;
-    const v = homeView(st.W, st.L, el.clientWidth / Math.max(1, el.clientHeight || height), view);
+    const v = homeView(st.W, st.L, el.clientWidth / Math.max(1, el.clientHeight || height), view, scene ? linkSide(scene) : undefined);
     st.cam.fov = OUT_FOV;
     st.cam.near = 0.5;
     st.cam.updateProjectionMatrix();
@@ -2880,7 +2595,6 @@ export default function House3DViewer({
     st.house.surroundGroup.visible = !houseOnly;
     st.house.ground.visible = !houseOnly;
     st.house.plainGround.visible = houseOnly;
-    if (st.cloudsGroup) st.cloudsGroup.visible = !houseOnly;
     if (st.cam && st.orbit && st.mode !== 'walk') {
       if (houseOnly) {
         goTo('corner');
@@ -2898,7 +2612,7 @@ export default function House3DViewer({
     if (!st.s3 || !st.sun || !st.hemi || !st.renderer) return;
     const preset = TIME_PRESETS[timeOfDay];
     st.s3.background = new THREE.Color(preset.horizon);
-    st.s3.fog = null;
+    st.s3.fog = new THREE.Fog(preset.horizon, 190, 900); // haze in the distance
     st.renderer.toneMappingExposure = preset.exposure;
     if (st.skyMat) {
       const nextSky = makeSkyTexture(timeOfDay);
@@ -2910,7 +2624,7 @@ export default function House3DViewer({
       }
     }
     if (st.house?.horizonMat) {
-      const nextDisc = makeHorizonDiscTexture('#848862', preset.horizon);
+      const nextDisc = makeHorizonDiscTexture(GREEN_FAR, preset.horizon);
       if (nextDisc) {
         st.house.horizonTex?.dispose?.();
         st.house.horizonTex = nextDisc;

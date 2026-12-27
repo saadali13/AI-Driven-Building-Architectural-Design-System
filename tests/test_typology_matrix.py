@@ -14,7 +14,7 @@ Asserts:
 import os
 import shutil
 import pytest
-from generation.typology_solver import generate_typology_layout
+from generation.program_solver import solve
 from generation.gemini_telemetry import get_calls_made
 from generation.gemini_cad_engine import render_floor_plan_cad_sheet
 
@@ -75,23 +75,24 @@ TEST_BRIEFS = [
 ]
 
 
+def _design(item):
+    """The solver the site uses; bedrooms, storeys and cars are written into the brief, as the forms do."""
+    brief = f"{item['brief']}. {item['storeys']} storey, {item['beds']} bedrooms with attached baths, {item['cars']} car porch"
+    return solve(brief, item["w"], item["l"], storeys=item["storeys"], authority=item["auth"], style="modern")
+
+
 @pytest.mark.parametrize("item", TEST_BRIEFS)
 def test_typology_matrix_execution(item):
     """Verifies that each brief generates a valid layout with status == PASS and 0 calls."""
     calls_before = get_calls_made()
-    layout = generate_typology_layout(
-        brief=item["brief"],
-        plot_w=item["w"],
-        plot_l=item["l"],
-        storeys=item["storeys"],
-        bedrooms=item["beds"],
-        bathrooms=item["baths"],
-        cars=item["cars"],
-        authority=item["auth"],
-    )
+    layout = _design(item)
     calls_after = get_calls_made()
     assert calls_after == calls_before, f"Gemini calls made: {calls_after - calls_before}"
 
+    if item["auth"] == "DHA_LAHORE" and item["storeys"] == 3:
+        # the society allows two storeys on this plot: refused with the reason, never drawn
+        assert not layout["success"] and any("at most 2 storeys" in p for p in layout["problems"])
+        return
     val = layout.get("validation", {})
     errors = val.get("errors", [])
     assert val.get("status") == "PASS", f"Brief {item['id']} failed with errors: {errors}"
@@ -121,16 +122,7 @@ def test_render_preview_typology_plans():
 
     render_targets = [TEST_BRIEFS[0], TEST_BRIEFS[1], TEST_BRIEFS[2], TEST_BRIEFS[3]]
     for item in render_targets:
-        layout = generate_typology_layout(
-            brief=item["brief"],
-            plot_w=item["w"],
-            plot_l=item["l"],
-            storeys=item["storeys"],
-            bedrooms=item["beds"],
-            bathrooms=item["baths"],
-            cars=item["cars"],
-            authority=item["auth"],
-        )
+        layout = _design(item)
         floors = layout.get("floors", [])
         for i in range(len(floors)):
             p = render_floor_plan_cad_sheet(

@@ -468,6 +468,8 @@ class FacadeSpec:
                             ol = float(outdoor_sp.get("l_ft", 0.0))
                             if min(ow, ol) < 2.0:
                                 continue
+                        elif d.get("from_id") == "STREET":
+                            continue                     # nothing to step out on: no door is drawn there
 
                     dx0 = float(d["s"])
                     dx1 = float(d["e"])

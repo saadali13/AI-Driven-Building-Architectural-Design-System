@@ -66,3 +66,14 @@ describe('3D roofs follow the plan (12 Dec)', () => {
     expect(rootMeshes.some((m) => new THREE.Box3().setFromObject(m).min.y > 20)).toBe(false);
   });
 });
+
+describe('corner plot view', () => {
+  it('looks from the road junction, whichever side the link road is on', async () => {
+    const { homeView, linkSide } = await import('../components/architectural/House3DViewer');
+    const roads = [{ side: 'front' as const, kind: 'main' as const, width_ft: 40 }, { side: 'left' as const, kind: 'link' as const, width_ft: 30 }];
+    expect(linkSide({ site_context: { corner: true, roads } })).toBe('left');
+    expect(linkSide({ site_context: { corner: false, roads } })).toBeUndefined();
+    expect(homeView(35, 65, 1.6, 'corner', 'left').pos.x).toBeLessThan(0);
+    expect(homeView(35, 65, 1.6, 'corner').pos.x).toBeGreaterThan(35);
+  });
+});

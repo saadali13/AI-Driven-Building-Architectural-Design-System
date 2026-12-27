@@ -18,7 +18,8 @@ from generation.plan_geometry_engine import analyse_layout, validate_floor, vali
 @pytest.fixture
 def dbee1b_layout():
     path = os.path.join("output", "web_generated", "archi_35x65_modern_con_dbee1b", "layout_geometry.json")
-    assert os.path.exists(path), f"dbee1b fixture not found at {path}"
+    if not os.path.exists(path):
+        pytest.skip("this saved design is only on the developer's computer")
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 

@@ -65,6 +65,7 @@ SOLVE_BUDGET_S = 60.0     # time one design search may take before it settles fo
 # layouts checked at the same time in worker processes (0 or 1 = one by one, as before)
 SOLVER_WORKERS = int(_os.environ.get("ARCHAI_SOLVER_WORKERS", str(min(4, max(0, (_os.cpu_count() or 1) // 2 - 1)))) or 0)
 ALT_BUDGET_S = 20.0       # time allowed for designing the alternatives of a brief that cannot be built
+GARDEN_WAY_W = 3.75       # open strip to the rear lawn beside the back bedrooms (engineering default, unverified)
 LOBBY_D = 5.0             # bedroom lobby between the rear suites (engineering default, unverified)
 ENGINE_MAX_STOREYS = 3    # the band solver designs ground + up to two upper storeys (and the roof)
 HUB_MAX_W = 24.0          # = structural_gate MAX_BEAM_SPAN_HARD_LIMIT (engineering default, unverified)
@@ -461,11 +462,12 @@ class Variant:
     stair_rear: str         # "store" | "ots" | "none"
     band_bias: int          # 0 default, 1 deeper rear, 2 deeper front
     porch_ov: float = 3.25  # shared wall porch-lounge (8.5 leaves room for a lounge window beside the door)
+    garden_way: bool = False  # an open strip beside the back bedrooms leads from the house to the rear lawn (no side passage)
     concept: str = "classic"  # classic | front_court | rear_court | twin_court (see CONCEPTS)
 
     def key(self) -> str:
         return (f"m{int(self.mirror)}p{int(self.porch_left)}{self.svc_stack}{''.join(self.suite_types)}"
-                f"{self.front_upper[0]}{self.stair_rear[0]}{self.band_bias}o{self.porch_ov}"
+                f"{self.front_upper[0]}{self.stair_rear[0]}{self.band_bias}o{self.porch_ov}{'g' if self.garden_way else ''}"
                 + ("" if self.concept == "classic" else f"c{self.concept}"))
 
 
@@ -477,7 +479,9 @@ CONCEPTS = {
     "wing": "Private bedroom wing along a gallery, living rooms open to the back garden",
     "twin_court": "Courtyard house: a front courtyard garden and a private rear courtyard",
 }
-CONCEPT_ROTATION = ("classic", "front_court", "rear_court", "wing", "twin_court")
+# the bedroom wing needs a corridor, so it is not offered on its own: only when the client asks for it, or when no plan
+# round the lounge fits
+CONCEPT_ROTATION = ("classic", "front_court", "rear_court", "twin_court")
 
 
 def concept_from_brief(brief: str) -> Optional[str]:
@@ -498,7 +502,7 @@ def _concept_order_for_brief(brief: str, site_req: Optional[Dict[str, Any]] = No
     1. Explicit courtyard / L-shape / U-shape requests put that courtyard concept first, followed by other courtyards then classic.
     2. North-facing plots and corner plots (link road on left/right) rank front_court (L-shape daylight & corner openness)
        ahead of rear_court and twin_court when rotating variants, while keeping classic as variant 0 unless courtyard is requested.
-    3. Default rotation: ('classic', 'front_court', 'rear_court', 'wing', 'twin_court').
+    3. Default rotation: ('classic', 'front_court', 'rear_court', 'twin_court').
     """
     explicit = concept_from_brief(brief)
     t = (brief or "").lower()
@@ -514,15 +518,15 @@ def _concept_order_for_brief(brief: str, site_req: Optional[Dict[str, Any]] = No
     if explicit == "rear_court":
         return ("rear_court", "front_court", "twin_court", "classic")
     if is_north or is_corner:
-        return ("classic", "front_court", "rear_court", "wing", "twin_court")
+        return ("classic", "front_court", "rear_court", "twin_court")
     return CONCEPT_ROTATION
 
 
-def _has_corridor(lay: Dict[str, Any]) -> bool:
+def _has_corridor(lay: Dict[str, Any], any_floor: bool = False) -> bool:
     if str(lay.get("typology_id") or "").startswith("wing/"):
         return False            # there the gallery is the plan, not a fallback
     for fl in lay.get("floors") or []:
-        if int(fl.get("level", 0)) != 0:
+        if int(fl.get("level", 0)) != 0 and not (any_floor and 0 < int(fl.get("level", 0)) < int(lay.get("storeys") or 1)):
             continue
         for r in fl.get("rooms") or []:
             if r.get("category") == "corridor" or str(r.get("name", "")).upper() == "CORRIDOR":
@@ -1515,7 +1519,11 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
             units.append({"kind": "filler", "name": "REAR COURT" if lv == 0 else "OPEN",
                           "type": "lawn" if lv == 0 else "open",
                           **({"min": _court_w(W)} if lv == 0 and v.concept in ("rear_court", "twin_court") else {})})
-            if v.porch_left:
+            if v.garden_way and lv == 0:
+                # the strip lies behind the kitchen column: kitchen (or its air-well) -> strip -> rear lawn
+                units[-1].update(min=GARDEN_WAY_W, name="REAR PASSAGE", type="side_passage")
+                units = units if v.mirror else units[-1:] + units[:-1]
+            elif v.porch_left:
                 units = units[-1:] + units[:-1]
             snap_r, snapc_r = copy.deepcopy(fb.rooms), dict(counters)
             if not _fill_band_suites(fb, site, bands.yR, bands.dR, bands.yM, hub_x, hub_x1, hub_id, units,
@@ -2081,6 +2089,13 @@ def _variants(prog: Programme, site: Site, prefer: Optional[Dict[str, Any]] = No
                             v = Variant(mirror, porch_left, svc, st, "rooms", sr, 0, pov)
                             (tier_a if mi == 0 else tier_b).append(v)
     out = tier_a + tier_b
+    if (prefer or {}).get("concept") in (None, "classic", "front_court") and \
+            not site.passages and prog.storeys >= 2 and prog.beds_total >= 3 and not prog.servant_gf_rear and \
+            site.build_w >= 2 * BED_MIN_W + BATH_MIN_W + GARDEN_WAY_W - 0.01:
+        # party walls on both sides and bedrooms across the back: tried first with an open strip to the rear lawn
+        out = [Variant(mirror, porch_left, svc, st, "rooms", "store", 0, pov, True)
+               for svc in svc_opts for mirror in mirrors for porch_left in (not mirror, mirror)
+               for st in ((("L", "B", "R"), ("R", "B", "L")) if mirror else (("B", "R", "L"), ("B", "L", "R"))) for pov in (8.5, 3.25)] + out
     _cc = (prefer or {}).get("concept")
     if _cc in CONCEPTS and _cc != "classic":
         for v in out:
@@ -2137,6 +2152,35 @@ def _street_front_bonus(layout: Dict[str, Any]) -> float:
     return bonus
 
 
+def _corner_bonus(layout: Dict[str, Any], site_req: Optional[Dict[str, Any]]) -> float:
+    """Corner plot: +6 when a room (not the car porch) stands at the junction of the two roads, +0.5 for every living room or
+    bedroom with a window on the link road. That is what makes it a corner house and not a row house with a road beside it."""
+    ctx = (site_req or {}).get("plot_context") or {}
+    side = ctx.get("corner_road")
+    if not ctx.get("corner") or side not in ("left", "right"):
+        return 0.0
+    gf = next((f for f in layout.get("floors", []) if int(f.get("level", 0)) == 0), {"rooms": []})
+    front = [r for r in gf["rooms"] if r.get("category") in ("drawing", "dining", "bedroom", "study", "lounge", "porch")]
+    if not front:
+        return 0.0
+    y0 = min(float(r["y_ft"]) for r in front)
+    row = [r for r in front if float(r["y_ft"]) - y0 < 0.6]
+    at = min(row, key=lambda r: float(r["x_ft"])) if side == "left" else max(row, key=lambda r: float(r["x_ft"]) + float(r["w_ft"]))
+    s = 6.0 if at.get("category") != "porch" else 0.0
+    for f in layout.get("floors", []):
+        by_id = {r["id"]: r for r in f.get("rooms", [])}
+        lit = set()
+        for w in f.get("windows") or []:
+            r = by_id.get(w.get("room_id"))
+            if r is None or w.get("orient") != "v" or r.get("category") not in ("drawing", "dining", "bedroom", "study", "lounge"):
+                continue
+            edge = float(r["x_ft"]) if side == "left" else float(r["x_ft"]) + float(r["w_ft"])
+            if abs(float(w.get("coord", -99)) - edge) < 0.6:
+                lit.add(r["id"])
+        s += 0.5 * len(lit)
+    return s
+
+
 def _shut_decks(floor: Dict[str, Any]) -> int:
     """1 when the street-side balcony / terrace of this floor has no door from any room."""
     decks = [r for r in floor.get("rooms", []) if str(r.get("type")) in ("balcony", "terrace")]
@@ -2168,6 +2212,8 @@ def _quality(layout: Dict[str, Any]) -> float:
             if r.get("category") == "corridor" or str(r.get("name", "")).upper().endswith("CORRIDOR"):
                 s -= 0.01 * float(r["w_ft"]) * float(r["l_ft"])
     s += _street_front_bonus(layout)
+    from generation.garden_access import score as _garden
+    s += _garden(layout)                                   # a way from inside the house to the rear lawn
     # a balcony or terrace on the street that nobody can walk out to, or a street front of bathrooms only
     for f in layout.get("floors", []):
         lv = int(f.get("level", 0))
@@ -2382,6 +2428,11 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                      site_req=site_req, verify_options=verify_options, accept=accept,
                      prefer=dict(_sp, concept=_want), max_build_w=max_build_w, budget_s=budget_s,
                      _relax_amenities=_relax_amenities, keep_pool=keep_pool, _relaxed=_relaxed)
+        if _r_c.get("success") and not _concept and _want != "classic":
+            # on a small plot a courtyard shape can end in the very plan variation 0 showed: take the next one instead
+            _r_0 = solve(brief, plot_w, plot_l, storeys, authority, variant_index=0, style=style, req=req)
+            if (_r_0.get("variant") or {}).get("signature") == (_r_c.get("variant") or {}).get("signature"):
+                _r_c, _sub = {}, variant_index
         if _r_c.get("success") or _want == "classic":
             return _r_c
         # this plot cannot take that shape: the next classic arrangement instead (still a different design)
@@ -2501,10 +2552,10 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
         seen_sig = set(exclude_signatures or [])
 
         def _candidates(spec=spec, site=site, side=side, seen_sig=seen_sig):
-            # a house with a private bedroom wing along a gallery (generation.wing_planner): a different plan, not
-            # another version of the band plan below. Asked-for concepts and round-the-lounge plans skip it.
+            # a house with a private bedroom wing along a gallery (generation.wing_planner). The gallery is a corridor, so
+            # this plan is made only when the client asks for it or when no plan round the lounge works (see _steps below).
             _asked = (prefer or {}).get("concept")
-            if _asked in ("wing", "any") or (not _asked and not concept_from_brief(brief)):
+            if _asked in ("wing", "any") or (not _asked and concept_from_brief(brief) == "wing"):
                 from generation import wing_planner as _wing
                 for mir, k_ in _wing.variants(prog, site):
                     built = _wing.build(prog, site, spec, mir, k_)
@@ -2589,7 +2640,7 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                         break
                     continue
                 evals += 1
-                q = _quality(lay)
+                q = _quality(lay) + _corner_bonus(lay, site_req)
                 if lay["validation"]["status"] == "PASS":
                     best.append((q, sig, lay))
                 else:
@@ -2728,8 +2779,7 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
         import dataclasses as _dcs_rx
         _px, _said_x = prog, []
         _steps: List[Tuple[Dict[str, Any], str]] = []
-        if (prefer or {}).get("concept") == "classic":
-            _steps.append(({}, ""))                          # the bedroom-wing plan with everything asked for
+        _steps.append(({}, ""))                              # the bedroom-wing plan with everything asked for
         if prog.bikes:
             _steps.append(({"bikes": 0}, "There is no room for a separate motorbike bay" + (" beside the car" + ("s" if prog.cars > 1 else "") if prog.cars else "")
                            + (", so the bikes stand on the driveway inside the gate." if site0.front_sb >= 7 else ".")))
@@ -2794,12 +2844,17 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
             res = _no_design(prog, site0, ["none of the valid layouts meets the requested change"], brief)
             res["evaluated_variants"] = evals
             return res
-    non_corridor = [t for t in best if not _has_corridor(t[2])]
+    non_corridor = [t for t in best if not _has_corridor(t[2], True)] or [t for t in best if not _has_corridor(t[2])]
     corridor_fallback = False
     if non_corridor:
         best = non_corridor
     else:
         corridor_fallback = True
+    # what a good house here always has, whenever some valid plan has it: a room at the road junction of a corner plot, and a
+    # way to the rear lawn that crosses no bedroom. The other plans are not offered as variations either.
+    from generation.garden_access import score as _garden
+    best = [t for t in best if _corner_bonus(t[2], site_req) >= 6.0] or best
+    best = [t for t in best if _garden(t[2]) > 0.0] or best
     best = _diverse_order(best)
     idx = variant_index % len(best)
     sigs = [b[1] for b in best]
@@ -2825,7 +2880,9 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                         r_["name"] = "COURTYARD LAWN"
                     elif int(f_.get("level", 0)) == 0 and r_.get("name") == "REAR COURT" and _cid in ("rear_court", "twin_court"):
                         r_["name"] = "REAR COURTYARD LAWN"
-            lay.setdefault("assumptions", []).append(f"Layout concept: {CONCEPTS[_cid]}.")
+            lay.setdefault("assumptions", []).append(
+                "A corridor to the bedrooms was used because no plan round the lounge fits these rooms on this plot."
+                if _cid == "wing" and concept_from_brief(brief) != "wing" else f"Layout concept: {CONCEPTS[_cid]}.")
         if _amen_notes:
             lay.setdefault("assumptions", []).extend(n for n in _amen_notes if n not in lay.get("assumptions", []))
         if "basement" in _amen.wants(brief):
@@ -2861,6 +2918,11 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
         lay["variant"] = {"index": idx, "of": len(best), "signature": sig, "quality": q, "evaluated": evals,
                           "all_signatures": sigs}
         lay["success"] = True
+        try:
+            from generation.garden_access import apply as _garden_door
+            lay = _garden_door(lay)
+        except Exception as e_ga:
+            print(f"[solver] garden door skipped: {e_ga}")
         return lay
 
     out = _finish(idx, *best[idx])

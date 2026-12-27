@@ -47,6 +47,6 @@ const blend = (c: string, target: number[], keep: number) =>
   toHex(toRgb(/^#[0-9a-f]{6}$/i.test(natural(c)) ? natural(c) : '#A06040').map((v, i) => v * keep + target[i] * (1 - keep)));
 
 /** Fired-clay red for roof tiles, keeping a little of the style's own shade. */
-export const clay = (c: string) => blend(c, [158, 90, 64], 0.3);
+export const clay = (c: string) => blend(c, [190, 98, 58], 0.2);
 /** Fair-faced brick, whatever amber or red the style names. */
 export const brickColour = (c: string) => blend(c, [166, 102, 80], 0.35);

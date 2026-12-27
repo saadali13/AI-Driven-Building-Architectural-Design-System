@@ -238,7 +238,7 @@ export default function HeroHouse({ sceneUrl, reduced, progress, onReady, onScen
             gl.domElement.addEventListener('webglcontextlost', () => onError?.(), { once: true });
           }}
         >
-          <hemisphereLight args={['#C8DAE8', '#2B3238', 0.85]} />
+          <hemisphereLight args={['#E2E4E2', '#2F3436', 0.95]} />
           <directionalLight
             position={[-46, 74, 62]}
             intensity={2.7}
@@ -253,7 +253,7 @@ export default function HeroHouse({ sceneUrl, reduced, progress, onReady, onScen
             shadow-bias={-0.0004}
             shadow-normalBias={0.05}
           />
-          <directionalLight position={[70, 30, -60]} intensity={0.7} color="#86AFC8" />
+          <directionalLight position={[70, 30, -60]} intensity={0.6} color="#B4C6D0" />
           <Stage scene={scene} progress={progress} reduced={reduced} light={light} drag={drag} onFirstFrame={() => onReady?.()} />
         </Canvas>
       )}

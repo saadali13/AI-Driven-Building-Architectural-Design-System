@@ -430,10 +430,10 @@ def _door_width(a_cat: str, kind: str) -> float:
 
 
 def _plan_door(a: Dict[str, Any], b: Dict[str, Any], rooms: List[Dict[str, Any]], building,
-               kind: str, existing: List[Dict[str, Any]]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+               kind: str, existing: List[Dict[str, Any]], slide: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     Hosts a door on the wall shared by rooms ``a`` (the room entered - the leaf swings into it)
-    and ``b``. Returns (door, problem_message).
+    and ``b``. Returns (door, problem_message). slide=True also tries places away from the ends of the wall.
     """
     slanted = angled.cut_between(a, b) if kind != "arch" else None
     if slanted is not None:
@@ -481,10 +481,16 @@ def _plan_door(a: Dict[str, Any], b: Dict[str, Any], rooms: List[Dict[str, Any]]
         else:
             candidates.append((cost_u + (want - w), u + cu, u + cu + w, "s"))
             candidates.append((cost_v + (want - w), v - cv - w, v - cv, "e"))
+            if slide:
+                t = u + cu + 1.0
+                while t + w <= v - cv - 0.5:
+                    candidates += [(5.0 + abs(t - u), t, t + w, "s"), (5.0 + abs(v - t - w), t, t + w, "e")]
+                    t += 1.0
     if not candidates:
         return None, (f"wall shared by {a['id']} ({a['name']}) and {b['id']} ({b['name']}) is only "
                       f"{hi - lo:.1f} ft long between corners - too short for a {want:.1f} ft door")
-    candidates.sort(key=lambda c: c[0])
+    end = (a.get("door_end") or {}).get(b["id"])          # which end of the wall this door was placed at (garden_access)
+    candidates.sort(key=lambda c: c[0] + (10.0 if end and c[3] != end else 0.0))
 
     others = [od for od in existing if od.get("level") == a.get("level")]
     other_swings = unary_union([door_swing_polygon(od) for od in others]) if others else Polygon()
@@ -496,7 +502,8 @@ def _plan_door(a: Dict[str, Any], b: Dict[str, Any], rooms: List[Dict[str, Any]]
                     ("main" if kind.startswith("main") else kind),
             "room_id": a["id"], "from_id": b["id"], "level": a.get("level", 0),
             "orient": orient, "coord": coord, "s": round(s, 3), "e": round(e, 3),
-            "width": round(e - s, 3), "hinge": hinge, "into": band[2],
+            "width": round(e - s, 3), "hinge": hinge, "into": -band[2] if b["id"] in (a.get("door_out") or []) else band[2],
+            **({"opens_out": True} if b["id"] in (a.get("door_out") or []) else {}),
             "band": (round(band[0], 3), round(band[1], 3)),
         }
         sw = door_swing_polygon(d)
@@ -551,6 +558,31 @@ _FALLBACK_PRIORITY = {
     "circulation": ["lounge", "circulation", "porch", "outdoor", "dining"],
     "room": ["circulation", "lounge", "dining"],
 }
+
+
+def _swings_clash(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    sa, sb = door_swing_polygon(a), door_swing_polygon(b)
+    return sa.intersection(sb).area > 0.05 or sa.intersection(opening_polygon(b)).area > 0.01 or opening_polygon(a).intersection(sb).area > 0.01
+
+
+def _make_room(d: Dict[str, Any], enter, other, rooms, building, doors: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """A clash-free place for door d, moving at most one other plain door along its own wall. `doors` is updated."""
+    free, prob = _plan_door(enter, other, rooms, building, d["kind"], doors, slide=True)
+    if free and not prob:
+        return free
+    by_id = {r["id"]: r for r in rooms}
+    for i, od in enumerate(doors):
+        a, b = by_id.get(od.get("room_id")), by_id.get(od.get("from_id"))
+        if od.get("kind") != "door" or od.get("orient") == "d" or a is None or b is None or not _swings_clash(d, od):
+            continue
+        rest = doors[:i] + doors[i + 1:]
+        if any(_swings_clash(d, o) for o in rest if o.get("orient") != "d"):
+            continue
+        nd, p2 = _plan_door(a, b, rooms, building, "door", rest + [d], slide=True)
+        if nd and not p2:
+            doors[i] = nd
+            return d
+    return None
 
 
 def compute_doors(rooms: List[Dict[str, Any]], plot_w: float, plot_l: float, level: int) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[str]]:
@@ -735,6 +767,11 @@ def compute_doors(rooms: List[Dict[str, Any]], plot_w: float, plot_l: float, lev
                     continue
                 add_issue("DOOR_NO_SHARED_WALL", "error", enter["id"], prob)
                 continue
+            if prob and d.get("orient") != "d":
+                # both ends of this wall are taken by another door's swing: move that other door instead, if it can move
+                moved = _make_room(d, enter, other, rooms, building, doors)
+                if moved is not None:
+                    d, prob = moved, None
             doors.append(d)
             if prob:
                 add_issue("DOOR_SWING_CLASH", "error", enter["id"], prob)
@@ -2847,8 +2884,8 @@ def validate_floor(rooms, doors, windows, furniture, plot_w, plot_l, front_sb, r
         "bedroom": ("bed", "bed"),
         "kitchen": ("counter", "kitchen counter"),
         "bath": ("wc|toilet|commode", "WC / toilet"),
-        "lounge": ("sofa|seating|couch|settee", "sofa / seating"),
-        "drawing": ("sofa|seating|couch|settee", "sofa / seating")
+        "lounge": ("sofa|seating|couch|settee|floor_cushion", "sofa / seating"),
+        "drawing": ("sofa|seating|couch|settee|floor_cushion", "sofa / seating")
     }
     for r_ in rooms:
         cat = r_["category"]

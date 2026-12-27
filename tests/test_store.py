@@ -40,6 +40,9 @@ def test_register_login_logout(store):
 def test_daily_quota(store, monkeypatch):
     accounts, _, _ = store
     monkeypatch.setenv("ARCHAI_DAILY_DESIGN_LIMIT", "2")
+    from store import payments
+    monkeypatch.setattr(payments, "_TABLES_READY", False)   # another test file may have made them in its own database
+    payments.init_payment_tables()                                # the server makes these tables when it starts
     u = accounts.register("q@example.com", "longpassword")
     assert accounts.take_design_quota(u) is None
     assert accounts.take_design_quota(u) is None

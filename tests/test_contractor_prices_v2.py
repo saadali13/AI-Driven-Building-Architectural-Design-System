@@ -143,6 +143,10 @@ def test_reviewer_can_message_homeowner_from_shared_project():
             (C._id("sh"), pid, ho["id"], con_user["id"], "Please check grey structure cost", time.time()),
         )
 
+    with connect() as con:       # professionals open shared designs only once they are verified
+        con.execute("INSERT INTO verifications (id, user_id, kind, status, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                    ("ver_con_sh", con_user["id"], "contractor", "approved", time.time(), time.time()))
+
     info = P.share_info(pid, con_user["id"])
     assert info and info["owner"]["name"] == "Homeowner Share"
     assert info["share_message"] == "Please check grey structure cost"

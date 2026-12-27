@@ -561,7 +561,40 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
         spec["boxes"] = detail(layout, spec, m, _box, _wall_minus_holes)
         spec["facade_material"] = "plaster" if fam in ("classical", "spanish") and "georgian" not in recipe_key else None
         spec["signature"] = feature_text(spec)
+    if not commercial:
+        spec["boxes"] = spec["boxes"] + _link_road_face(layout, recipe_key, variation, balcony, brief, style)
     return spec
+
+
+# elements of a composed front that can stand on the link-road wall of a corner house (plain boxes on a wall face)
+_SIDE_KINDS = {"frame", "cladding", "fin", "jaali", "moulding", "light", "window_box", "soffit", "quoin", "dentil",
+               "pilaster", "entablature", "shutter", "grille", "beam", "tile_band", "coping_band"}
+
+
+def _link_road_face(layout, recipe_key, variation, balcony, brief, style) -> List[Dict[str, Any]]:
+    """A corner house has two fronts: the wall on the link road is composed by the same rules as the street front, from its
+    own windows, and turned back into plan coordinates. Every box carries side='left' / 'right'."""
+    from generation.plan_elevation import corner_link_side, rotate_layout_to_side
+    side = corner_link_side(layout)
+    if side not in ("left", "right"):
+        return []
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    rot = rotate_layout_to_side(layout, side)
+    rot.pop("site_context", None)                        # the turned house has one front: no second turn
+    try:
+        turned = compose(rot, recipe_key, variation, balcony, brief=brief, style=style)
+    except Exception as e:
+        print(f"[front_compose] link-road face left plain: {e}")
+        return []
+    out = []
+    for b in turned["boxes"]:
+        if b["kind"] not in _SIDE_KINDS or b["y0"] < 1.0:
+            continue
+        if b["kind"] == "frame" and b["x1"] - b["x0"] < 4.5 and b["z1"] - b["z0"] < 1.0:
+            continue                                     # the head of a glass slot, which this face does not get
+        x0, x1, y0, y1 = (b["y0"], b["y1"], L - b["x1"], L - b["x0"]) if side == "left" else (W - b["y1"], W - b["y0"], b["x0"], b["x1"])
+        out.append(dict(b, x0=round(x0, 3), x1=round(x1, 3), y0=round(y0, 3), y1=round(y1, 3), side=side))
+    return out
 
 
 def _terrace_back(layout: Dict[str, Any], p: Dict[str, Any]) -> float:
@@ -638,7 +671,7 @@ def consistency(layout: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
         and sc["palette"]["wall_upper"] == spec["colours"]["upper"],
         f"ground {spec['colours']['ground']}, upper {spec['colours']['upper']}, accent {spec['colours']['accent']}")
     # roof tiles are laid by the massing and the viewer as one sloped eave round the roof, not box by box
-    kinds = sorted(b["kind"] for b in spec["boxes"] if b["kind"] != "roof_tiles")
+    kinds = sorted(b["kind"] for b in spec["boxes"] if b["kind"] != "roof_tiles" and not b.get("side"))
     mk = sorted(s["spec_kind"] for s in ms["solids"] if s.get("spec_kind"))
     sk = sorted(b["kind"] for b in (sc.get("front") or {}).get("boxes", []) if b["kind"] in set(kinds))
     chk("facade elements", kinds == mk == sk, f"{len(kinds)} elements ({', '.join(sorted(set(kinds))) or 'none'}) "

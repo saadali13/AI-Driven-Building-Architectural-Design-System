@@ -302,7 +302,7 @@ def _collect(layout: Dict[str, Any], street: bool):
     names = {"frame": "Projecting box frame, plaster finish, dark tone", "soffit": "Timber-look soffit band",
              "fin": "Vertical fins", "glass_slot": "Full-height fixed glazing", "jaali": "Jaali screen",
              "pilaster": "Pilaster"}
-    for b in spec.get("boxes", []):
+    for b in (q for q in spec.get("boxes", []) if not q.get("side")):
         k = b["kind"]
         if k in ("roof_tiles", "boundary_panel", "light"):
             continue

@@ -50,9 +50,9 @@ def sample_layout():
 # =============================================================================
 
 def test_s1_style_recipes_catalog_completeness():
-    """S1: Exactly 14 recipes defined across 4 styles with all required architectural parameters."""
+    """S1: 20 recipes defined across 4 styles with all required architectural parameters."""
     recipes = list_all_recipes()
-    assert len(recipes) == 14, f"Expected 14 recipes, got {len(recipes)}"
+    assert len(recipes) == 20, f"Expected 20 recipes, got {len(recipes)}"
 
     counts = {"modern": 0, "spanish": 0, "classical": 0, "traditional": 0}
     for r in recipes:
@@ -87,7 +87,7 @@ def test_s1_style_recipes_catalog_completeness():
 
         # Check projections
         assert isinstance(r.projections.has_cantilever_slab, bool)
-        assert r.projections.slab_projection_ft >= 1.5
+        assert r.projections.slab_projection_ft >= (1.5 if r.projections.has_cantilever_slab else 0.0)
 
         # Check parapet / roof
         assert r.parapet_roof.type in ("concealed", "tiled_canopy", "cornice", "chhatri", "sloped_tile")
@@ -107,9 +107,9 @@ def test_s1_style_recipes_catalog_completeness():
 
     # Verify counts per style
     assert counts["modern"] == 5, f"Expected 5 modern recipes, got {counts['modern']}"
-    assert counts["spanish"] == 3, f"Expected 3 spanish recipes, got {counts['spanish']}"
-    assert counts["classical"] == 3, f"Expected 3 classical recipes, got {counts['classical']}"
-    assert counts["traditional"] == 3, f"Expected 3 traditional recipes, got {counts['traditional']}"
+    assert counts["spanish"] == 5, f"Expected 5 spanish recipes, got {counts['spanish']}"
+    assert counts["classical"] == 5, f"Expected 5 classical recipes, got {counts['classical']}"
+    assert counts["traditional"] == 5, f"Expected 5 traditional recipes, got {counts['traditional']}"
 
 
 # =============================================================================

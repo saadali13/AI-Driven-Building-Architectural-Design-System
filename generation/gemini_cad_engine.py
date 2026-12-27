@@ -2526,6 +2526,8 @@ def synthesize_design(
                     _mode = _angles.wish(ctx["brief"])
                     if _mode is None and (_turn % 2 == 0 if _own is not None else (_turn or 0) % 2 == 1):
                         _mode = "angle"
+                    if _mode is None and _angles.corner_house(typo_layout):
+                        _mode = "angle"                  # a corner house looks at both roads
                     if _mode:
                         typo_layout = _angles.apply(typo_layout, _mode)
                 except Exception as _e_ang:

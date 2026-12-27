@@ -29,7 +29,7 @@ EPS = 0.05
 OPEN_CATS = {"outdoor", "lawn", "open", "void", "ots", "pool", "terrace", "garden", "porch"}
 _KEEP_KEYS = ("id", "name", "type", "x_ft", "y_ft", "w_ft", "l_ft", "level", "door_from", "arch_to", "open_plan",
               "part_of", "gate", "cuts", "cars", "max_windows",
-              "keep_clear", "door_clear_full")
+              "keep_clear", "door_clear_full", "extra_doors_from", "door_end", "door_out")
 _LEVEL_WORDS = {"ground": 0, "first": 1, "upper": 1, "upstairs": 1, "second": 2, "third": 3, "roof": None}
 
 

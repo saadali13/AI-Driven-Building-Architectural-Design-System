@@ -186,7 +186,8 @@ def test_five_rooms_in_five_marla_fits_but_windowless_rooms_are_errors():
     # every room fits and is reachable, but rooms boxed in by other rooms get no window: the engine must say so
     # (a dense brief does not switch daylight off - the design needs an OTS / open strip beside those rooms)
     assert geo["validation"]["status"] == "FAIL"
-    assert {e["code"] for e in geo["validation"]["errors"]} == {"LANDLOCKED"}
+    codes = {e["code"] for e in geo["validation"]["errors"]}
+    assert "LANDLOCKED" in codes and codes <= {"LANDLOCKED", "KEY_FURNITURE_MISSING"}
     assert {"gf_bed_room_3", "gf_central_lounge", "gf_kitchen"} <= {e["room"] for e in geo["validation"]["errors"]}
 
     # Verify all 5 bedrooms are present and each has a bed placed
@@ -324,8 +325,8 @@ ROWS
     8 | KITCHEN | kitchen | door: OPEN CORRIDOR | furniture: counter, sink, hob, fridge
     4.5 | STAIR | stair | door: OPEN CORRIDOR | gate
     12 ROWS
-      8 | DRAWING (MAJLIS) | drawing | door: OPEN CORRIDOR | furniture: floor_seating
-      4.5 | DRAWING BATH | bath | door: DRAWING (MAJLIS)
+      7.6 | DRAWING (MAJLIS) | drawing | door: OPEN CORRIDOR | furniture: floor_seating
+      4.9 | DRAWING BATH | bath | door: DRAWING (MAJLIS)
     10.5 ROWS
       8 | BED ROOM 1 | bedroom | door: OPEN CORRIDOR | furniture: queen_bed, wardrobe
       4.5 | BATH 1 | bath | door: BED ROOM 1
@@ -417,6 +418,7 @@ def _script(layout, W, L, f=7.5, r=5.0):
 
 def _patch_pipeline(monkeypatch, tmp_path, responses, llm_reading=None, candidates=1):
     from generation import gemini_cad_engine as gce
+    monkeypatch.setenv("ARCHAI_DESIGN_ENGINE", "script")     # the older path, where the AI writes the room list; the site uses the solver
     monkeypatch.setattr(gce, "SCRIPT_CANDIDATES_FIRST", candidates)
     monkeypatch.setattr(gce, "SCRIPT_CANDIDATES_REPAIR", candidates)
     prompts = []

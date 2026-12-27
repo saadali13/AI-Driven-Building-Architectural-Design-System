@@ -49,7 +49,9 @@ def test_three_options_have_three_shapes():
     r = options("10 marla house 35x65 double storey 4 bedrooms drawing room lounge kitchen 1 car porch DHA Islamabad", 35, 65, 2, "DHA_ISB_RWP",
                 "Modern", owner="test-round3", want=3)
     ids = [o["concept"]["id"] for o in r["options"]]
-    assert len(ids) == 3 and len(set(ids)) == 3
+    # the corridor plan is no longer offered on its own (ADR studio-010), so two shapes and three different plans
+    assert len(ids) == 3 and len(set(ids)) >= 2 and "wing" not in ids
+    assert len({o["key"] for o in r["options"]}) == 3
 
 
 # ------------------------------------------------------------------------------------------------------------ interview

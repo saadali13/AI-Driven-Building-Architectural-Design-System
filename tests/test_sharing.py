@@ -1,5 +1,9 @@
 """Project sharing: owner shares a design; the other person can open it READ-ONLY; revoking ends access."""
+import time
+
 import pytest
+
+from store.db import connect
 
 
 @pytest.fixture()
@@ -33,6 +37,10 @@ def test_share_read_only_and_revoke(env):
     st, sh, _ = S(C, own, "POST", "/api/shares/create", {"project_id": root, "email": "ARCH@x.pk", "message": "Please review"})
     assert st == 200 and sh["with"]["name"] == "Arch"
     assert S(C, own, "POST", "/api/shares/create", {"project_id": root, "email": "arch@x.pk"})[1]["already_shared"]
+    assert P.can_access(arch, root, True) is False                    # not before the professional is verified
+    with connect() as con:       # professionals open shared designs only once they are verified
+        con.execute("INSERT INTO verifications (id, user_id, kind, status, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                    ("ver_arch", arch["id"], "architect", "approved", time.time(), time.time()))
     assert P.can_access(arch, root, True) is True                     # can open it
     assert P.can_access(arch, root, True, write=True) is False        # but never change it
     assert P.can_access(own, root, True, write=True) is True

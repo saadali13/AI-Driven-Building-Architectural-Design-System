@@ -834,7 +834,7 @@ def _paving(ax, P, a, b, kind, lw):
 
 def _draw_spec_boxes(ax, P, spec, lw):
     """Facade composition boxes from generation.front_compose, projected at their plan depth."""
-    for b in sorted(spec.get("boxes", []), key=lambda b: -b["y0"]):
+    for b in sorted((q for q in spec.get("boxes", []) if not q.get("side")), key=lambda b: -b["y0"]):
         k, y = b["kind"], b["y0"]
         x0, x1, z0, z1, col = b["x0"], b["x1"], b["z0"], b["z1"], b["color"]
         if k == "roof_tiles":

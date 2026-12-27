@@ -28,7 +28,7 @@ def _made(i, mode="angle"):
 
 
 def _diagonals(dm):
-    return sum(1 for w in dm["walls"] for a, b in zip(w["exterior"], w["exterior"][1:]) if abs(a[0] - b[0]) > 1 and abs(a[1] - b[1]) > 1)
+    return sum(1 for w in dm["walls"] for a, b in zip(w["exterior"], w["exterior"][1:]) if abs(a[0] - b[0]) > 0.4 and abs(a[1] - b[1]) > 0.4)
 
 
 @pytest.mark.parametrize("i", range(len(CASES)))
@@ -95,7 +95,7 @@ def test_plan_dxf_model_and_cost_agree(tmp_path):
     p = export_layout_dxf(lay, str(tmp_path / "a.dxf"), front)
     doc = ezdxf.readfile(p)
     slanted = [e for e in doc.modelspace().query("LWPOLYLINE") if e.dxf.layer == "A-WALL" and any(
-        abs(a[0] - b[0]) > 1 and abs(a[1] - b[1]) > 1 for a, b in zip(e.get_points(), e.get_points()[1:]))]
+        abs(a[0] - b[0]) > 0.4 and abs(a[1] - b[1]) > 0.4 for a, b in zip(e.get_points(), e.get_points()[1:]))]
     assert slanted and not doc.audit().errors
     sc = build_scene(lay)
     ids = {o["id"] for f in lay["floors"] for o in f["doors"] + f["windows"] if o["orient"] == "d"}

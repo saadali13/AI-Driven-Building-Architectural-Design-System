@@ -343,7 +343,7 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
     from generation import angle_planner
     mode = angle_planner.wish(brief)
     for i, lay in enumerate(chosen):
-        if mode in ("angle", "round") or (mode is None and i % 2 == 0):
+        if mode in ("angle", "round") or (mode is None and (i % 2 == 0 or angle_planner.corner_house(lay))):
             try:
                 chosen[i] = angle_planner.apply(lay, mode or "angle", budget_s=3.0)
             except Exception as e:

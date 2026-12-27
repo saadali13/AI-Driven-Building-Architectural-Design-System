@@ -83,6 +83,10 @@ def main(only):
         if not lay.get("success"):
             print(key, "NOT BUILT:", lay.get("problems"))
             continue
+        from generation import angle_planner
+        link = angle_planner.corner_house(lay)
+        if link:                                          # as the site does: the corner room looks at both roads
+            lay = angle_planner.apply(lay, "angle")
         pid = f"gallery_{key}"
         pkg = g.render_design_package(lay, style, pid, out_root=out_root)
         imgs = pkg["images"]
@@ -120,6 +124,8 @@ def main(only):
                     plan=f"/gallery/{key}/plan.webp", plan_first=f"/gallery/{key}/plan_first.webp",
                     elevation=f"/gallery/{key}/elevation.webp", view3d=f"/gallery/{key}/3d_front_right.webp",
                     view3d_alt=f"/gallery/{key}/3d_front_left.webp", built=time.strftime("%Y-%m-%d"))
+        if link == "left":                                # the first picture looks from the road junction
+            item["view3d"], item["view3d_alt"] = item["view3d_alt"], item["view3d"]
         for stale in ("photo3d", "photo_elevation"):
             item.pop(stale, None)
         by_id[iid] = item

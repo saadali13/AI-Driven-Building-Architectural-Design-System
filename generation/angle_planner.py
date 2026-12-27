@@ -195,8 +195,15 @@ def _kept(lay: Dict[str, Any], cuts: List[Cut]) -> bool:
     return True
 
 
+def corner_house(layout: Dict[str, Any]) -> Optional[str]:
+    """'left' / 'right' when a link road runs along that side of the plot."""
+    from generation.plan_elevation import corner_link_side
+    return corner_link_side(layout)
+
+
 def apply(layout: Dict[str, Any], mode: str = "angle", budget_s: float = 6.0, most_inside: int = 3) -> Dict[str, Any]:
-    """The same plan with slanted (or round) corners, or the plan itself when none can be made."""
+    """The same plan with slanted (or round) corners, or the plan itself when none can be made. On a corner plot the corner of
+    the house at the road junction comes first: it looks at both roads."""
     if not layout.get("success", True) or mode == "straight" or has_cuts(layout):
         return layout
     from generation.layout_editor import reanalyse
@@ -228,6 +235,14 @@ def apply(layout: Dict[str, Any], mode: str = "angle", budget_s: float = 6.0, mo
         pass
     kind = "round" if mode == "round" else "angle"
     wide = float(layout["plot_width_ft"]) >= 45
+    link = corner_house(layout)
+    if link:
+        for c in ((6.5, 5.0, 4.0) if big else (4.0, 3.5)):
+            at_road = [g for g in _outside(best, c, True, kind, tiled) if (g[0][2]["corner"] == "sw") == (link == "left")]
+            # a balcony too shallow for the same cut stays square and shades the slanted window below it
+            rooms_only = [[t for t in g if not _deck(next(r for r in _rooms(best, t[0]) if r["id"] == t[1]))] for g in at_road[:1]]
+            if any(g and attempt(g, "outside") for g in at_road[:1] + rooms_only):
+                break
     for front, sizes, most in ((True, (6.5, 5.0, 4.0) if wide else (5.0, 4.0, 3.5) if big else (4.0, 3.5), 2), (False, (4.5, 3.5) if big else (3.5,), 2)):
         got = 0
         for c in sizes:

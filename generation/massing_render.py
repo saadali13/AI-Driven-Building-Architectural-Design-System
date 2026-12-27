@@ -373,7 +373,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                     s["open"].append({"kind": "main" if str(d.get("kind", "")).startswith("main") else "door", "face": "slant", "op": d,
                                       "a0": 0.0, "a1": float(d["e"]), "z0": z0, "z1": z0 + 7.0})
                 continue
-            into = int(d.get("into", 1))        # direction from the wall into room_id
+            into = int(d.get("into", 1)) * (-1 if d.get("opens_out") else 1)        # direction from the wall into room_id
             host, outward = (a, -into) if a_in else (b, into)
             s = box_of.get((i, host.get("id")))
             if s is None:
@@ -441,7 +441,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                     other = b if a is r else a
                     if other is not None and _enclosed(other):
                         continue
-                    into = int(d.get("into", 1))
+                    into = int(d.get("into", 1)) * (-1 if d.get("opens_out") else 1)
                     outward = -into if a is r else into
                     face = ("front" if outward < 0 else "back") if d.get("orient") == "h" else \
                         ("left" if outward < 0 else "right")

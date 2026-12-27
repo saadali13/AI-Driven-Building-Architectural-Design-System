@@ -37,6 +37,18 @@ The full story: sign up as homeowner, architect and contractor; send a licence; 
 
 ## Still open
 
-- 20 old automatic tests fail. They failed before this work too. Most describe how the site worked earlier (for example 14 styles, now 20) and need rewriting, not the site.
 - Real e-mail, Google sign-in and AI answers need the live server's keys, so they are not covered here.
 - Rules read from the societies' websites should be confirmed with each office before building. FDA's file is marked draft.
+
+## Added on 28 December 2026
+
+| What | Result |
+|---|---|
+| AI interview, from the first question to the finished house (last button included) | works; 9 of 9 items in the design |
+| Old automatic tests | the 20 old failures are gone: 1,056 pass, 0 fail. 132 are skipped (the older AI path and saved designs that are only on one computer) |
+| Website tests | 150 of 150 |
+| 45 houses (9 societies, 5 sizes) | 40 fit, none has a corridor, all 40 reach the rear lawn from inside: 33 through the kitchen or lounge, 7 (all 3 marla) through the bedroom |
+| The 5 that do not fit | 30 x 60 ft with 4 bedrooms and a drawing room in DHA Lahore, CDA, QDA and Karachi (3 bedrooms do fit), and 3 marla in DHA Multan. The site says so; the same as before this change |
+
+Two real faults came out of the old tests: Arab-style floor seating was not counted as seating, and a small plot could show the same plan twice
+when another layout was asked for. Both are fixed.
