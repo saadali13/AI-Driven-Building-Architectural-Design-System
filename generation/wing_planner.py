@@ -53,6 +53,8 @@ def _minus(rect, blocks):
 
 
 def variants(prog, site) -> List[Tuple[bool, int]]:
+    if prog.storeys == 1 and prog.beds_total < 2:
+        return []                                        # a gallery for one bedroom is only a passage
     if not _supported(prog) or site.build_w < 29.0:
         return []
     return [(m, k) for k in range(len(WING)) for m in (False, True)]
@@ -183,6 +185,18 @@ def build(prog, site, spec: Dict[int, Dict[str, Any]], mirror: bool, k: int) -> 
         else:
             fb.add(f"BATH {i}", "bath", X0, _r(y1 - strip), L, strip, door_from=bed["id"])
 
+    gal_end = [yE]
+
+    def trim_gallery(fb, gal) -> None:
+        """the gallery stops with the last room it serves instead of running on as a dead end into the garden."""
+        used = [r["y_ft"] + r["l_ft"] for r in fb.rooms if r is not gal and r["type"] not in ("lawn", "open")
+                and (abs(r["x_ft"] + r["w_ft"] - xg) < 0.05 or abs(r["x_ft"] - xr) < 0.05)]
+        end = _r(min(gal_end[0], max(used))) if used else yE
+        gal_end[0] = end
+        if yE - end > 0.4:
+            gal["l_ft"] = _r(end - gal["y_ft"])
+            fb.add("REAR COURT" if fb.level == 0 else "OPEN", "lawn" if fb.level == 0 else "open", xg, end, C, _r(yE - end))
+
     # ---- ground floor
     fb = FloorBuilder(0, "gf")
     lounge = fb.add("TV LOUNGE", "lounge", xr, y1, R, dL)
@@ -256,6 +270,7 @@ def build(prog, site, spec: Dict[int, Dict[str, Any]], mirror: bool, k: int) -> 
     if yE - y > 0.4:
         fb.add("REAR COURT", "lawn", xr, y, R, _r(yE - y))
     del kit
+    trim_gallery(fb, gal)
     flip(fb)
     _outdoor_frame(fb, site, bands, 0)
     _add_driveway(fb, porch, bool(prog.cars))
@@ -309,6 +324,7 @@ def build(prog, site, spec: Dict[int, Dict[str, Any]], mirror: bool, k: int) -> 
                    door_from=gal["id"] if wide else None)
         if yE - built_to > 0.4:
             fb.add("OPEN", "open", xr, built_to, R, _r(yE - built_to))
+        trim_gallery(fb, gal)
         flip(fb)
         top_rooms = [dict(r) for r in fb.rooms]      # the garden strip too: it stays open above
         _outdoor_frame(fb, site, bands, lv)

@@ -33,6 +33,13 @@ _NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven"
 _NUM = r"(\d+(?:\.\d+)?|" + "|".join(_NUMW) + r")"
 
 
+# "leave 15 ft front, 10 ft both sides" / "front 15 ft and sides 10 ft" say setbacks without the word
+_OPEN_SPACE = re.compile(r"\b(?:leave|leaving|keep|keeping|left\s+open|open\s+space|gap|space|empty|khali|chh?or\w*|jagah)\b")
+_FRONT_AND_SIDE = re.compile(r"\bfront\s*(?:side\s*)?(?:is\s*|of\s*|:\s*)?" + _NUM + r"\s*ft\b(?!\s*(?:x|wide|road|lawn)).{0,30}\bsides?\b|"
+                             + _NUM + r"\s*ft\s*(?:on\s*|at\s*|in\s*)?(?:the\s*)?front\b(?!\s*(?:lawn|garden|road)).{0,30}\bsides?\b")
+_PLOT_SIDES = re.compile(r"irregular|uneven|triang|taper|trapez|l[\s\-]?shaped?\s*plot|\bdiagonal\b|\bplot\s*(?:is\s*)?(?:with\s*)?front\b|\bfront\b.{0,60}\bleft\b.{0,30}\bright\b.{0,30}\bplot")
+
+
 def _n(tok: str) -> float:
     tok = tok.strip().lower()
     return float(_NUMW[tok]) if tok in _NUMW else float(tok)
@@ -95,14 +102,21 @@ def parse_site_constraints(brief: str, plot_w: float = 0.0, plot_l: float = 0.0)
                 c["understood"].append(f"{side} setback {v:g} ft")
     # "setback front 15 ft and sides 10 ft", "15 ft front and 10 ft sides setback": every side named with a figure in a
     # sentence about setbacks
-    for sent in re.split(r"[.;\n]", t):
-        if "setback" not in sent:
+    for sent in re.split(r"[;\n]|\.(?!\d)", t):
+        open_words = "setback" not in sent
+        if open_words:                     # "drawing room 15 ft front side" is a room, not an open space
+            sent = ",".join(p_ for p_ in sent.split(",") if not re.search(r"room|lounge|kitchen|porch|bath|store|balcon|terrace|road|street|lawn\s*" + _NUM, p_))
+        if open_words and not _OPEN_SPACE.search(sent) and not _FRONT_AND_SIDE.search(sent):
             continue
+        if open_words and _PLOT_SIDES.search(sent):
+            continue                       # these figures are the edges of the plot itself
         side_w = r"\b(front|rear|back|left|right|both\s*sides?|sides?)\b"
         hits = [(m_.start(), m_.group(1), m_.group(2)) for m_ in re.finditer(
             side_w + r"\s*(?:side\s*)?(?:setback\s*)?(?:is|of|=|:|to|should be|par|pe|se)?\s*" + _NUM + r"\s*ft(?!\s*(?:wide|road|deep|lawn|x))", sent)]
         hits += [(m_.start(), m_.group(2), m_.group(1)) for m_ in re.finditer(
             _NUM + r"\s*ft\s*(?:setback\s*)?(?:on|at|in|from|for|to)?\s*(?:the\s*)?" + side_w + r"(?!\s*(?:lawn|garden|road|yard|\d))", sent)]
+        if open_words and any(_n(num) > (0.4 * plot_l if plot_l and "side" not in word else 0.4 * plot_w if plot_w else 30.0) for _, word, num in hits):
+            continue                       # "front 35 ft, side 65 ft" are the plot's own sizes
         for _, word, num in sorted(hits):
             v = _n(num)
             keys = ("left", "right") if "side" in word else ("rear",) if word in ("rear", "back") else (word,)
@@ -303,7 +317,12 @@ def plan_site(c: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Dict[str, 
         return {"ok": False, "questions": questions}
     max_fp = env_w * min(env_d, MAX_HOUSE_DEPTH)
     A = (c or {}).get("footprint_sqft")
-    if A and A > max_fp * (1 + FOOTPRINT_TOL):
+    if A and A > max_fp * (1 + FOOTPRINT_TOL) and sb and not questions and max_fp >= 0.6 * A:
+        # his own setbacks come first: a "10 marla house" is then as large as they allow, and he is told
+        notes.append(f"you asked for a {_fmt_area(A)} house; your setbacks leave {env_w:g} x {min(env_d, MAX_HOUSE_DEPTH):g} ft, so the "
+                     f"ground floor is planned at up to {_fmt_area(max_fp)}")
+        A = max_fp
+    elif A and A > max_fp * (1 + FOOTPRINT_TOL):
         opts = [{"id": "keep_setbacks", "label": f"Keep your setbacks; the house becomes about {_fmt_area(max_fp)}",
                  "patch": {"footprint_sqft": round(max_fp)}}]
         # widen by bringing client side setbacks down towards the bylaw minimum
@@ -332,13 +351,12 @@ def plan_site(c: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Dict[str, 
     # house rectangle
     if A:
         A = min(A, max_fp)
-        w = min(env_w, max(MIN_HOUSE_W + 6, A / MAX_HOUSE_DEPTH))
-        if w < env_w and A / w > MAX_HOUSE_DEPTH:
-            w = min(env_w, A / MAX_HOUSE_DEPTH)
-        w = _r(w)
+        # not a narrow strip on a wide plot: about 1.7 times as deep as wide; the solver may ask for another width
+        w = max(MIN_HOUSE_W + 6, A / MAX_HOUSE_DEPTH, float((c or {}).get("_house_w") or 0) or math.sqrt(A / 1.7))
+        w = _r(min(env_w, w))
         d = _r(min(env_d, MAX_HOUSE_DEPTH, max(MIN_HOUSE_DEPTH, A / w)))
     else:
-        w = env_w
+        w = min(env_w, _r(float((c or {}).get("_house_w") or env_w)))
         d = min(env_d, MAX_HOUSE_DEPTH) if (c or {}).get("placement") else env_d
     placement = (c or {}).get("placement")
     if placement == "centre" or (A and w < env_w - 0.25):
@@ -348,6 +366,8 @@ def plan_site(c: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Dict[str, 
         x0 = left
     x0 = _r(x0)
     x1 = x0 + w
+    if W - x1 > 0.25:
+        x1 = math.floor(x1 * 2 + 1e-6) / 2.0        # half feet, like every wall: the open strip starts exactly at the house
     if fl:
         y0 = y_min
     elif placement == "centre":
@@ -369,7 +389,7 @@ def plan_site(c: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Dict[str, 
         notes.append(f"house centred: {x0:g} ft open on the left, {W - x1:g} ft on the right")
     return {"ok": True, "x0": x0, "x1": round(x1, 3), "y0": y0, "y1": round(y1, 3), "passages": passages,
             "front_sb": front, "rear_sb": rear, "left_sb": left, "right_sb": right, "notes": notes,
-            "fixed": bool(A or placement or fl or sb), "target_footprint": (c or {}).get("footprint_sqft")}
+            "fixed": bool(A or placement or fl or sb), "target_footprint": A}
 
 
 def is_custom(c: Optional[Dict[str, Any]]) -> bool:

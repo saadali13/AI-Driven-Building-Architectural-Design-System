@@ -76,7 +76,7 @@ def four_sides(brief: str) -> Optional[Dict[str, float]]:
     # "setback front 15 ft" in the same brief is not a side of the plot
     t = re.sub(r"(?:setback\s*(?:in\s+)?(?:the\s+)?(?:front|back|rear|left|right|sides?)|(?:front|back|rear|left|right|sides?)\s*setback)\s*(?:is|of|=|:)?\s*\d+(?:\.\d+)?\s*(?:ft|feet|foot|')?", " ", t)
     for k, w in _EDGE.items():
-        m = re.search(r"\b" + w + r"\b\s*(?:side|edge|width|length|wall|boundary)?\s*(?:is|of|=|:)?\s*" + _NUM + r"\s*(ft|feet|foot|'|,|;|\band\b|$|(?=\s*(?:front|road|street|back|rear|left|right|diagonal)\b))", t) or \
+        m = re.search(r"\b" + w + r"\b\s*(?:side|edge|width|length|wall|boundary)?\s*(?:is|of|=|:)?\s*" + _NUM + r"\s*(ft|feet|foot|'|,|;|\band\b|$|(?=\s*(?:front|road|street|back|rear|left|right|diagonal|\d+)\b))", t) or \
             re.search(_NUM + r"\s*(?:ft|feet|foot|')?\s*(?:on|at|along)?\s*(?:the\s*)?" + w + r"\b(?!\s*setback)", t)
         if m and "setback" not in t[max(0, m.start() - 12): m.end() + 10]:
             out[k] = float(m.group(1))
@@ -124,13 +124,67 @@ def quad_from_sides(s: Dict[str, float]) -> Optional[Dict[str, Any]]:
             "note": f"irregular plot: {f:g} ft front, {b:g} ft back, {l:g} ft left, {r:g} ft right, {note}"}
 
 
+def triangle_from_sides(brief: str) -> Optional[Dict[str, Any]]:
+    """A triangular plot from its road side and its two other sides ("triangular plot front 50, left 70, right 80 ft")."""
+    t = re.sub(r"\bfeet\b|\bfoot\b|\bft\.?\b|'", " ft ", (brief or "").lower())
+    if not re.search(r"\btriang(?:le|ular)\b|\btikon", t):
+        return None
+    got: Dict[str, float] = {}
+    for k in ("front", "left", "right"):
+        m = re.search(r"\b" + _EDGE[k] + r"\b\s*(?:side|edge)?\s*(?:is|of|=|:)?\s*" + _NUM, t) or \
+            re.search(_NUM + r"\s*(?:ft)?\s*(?:on|at|along)?\s*(?:the\s*)?" + _EDGE[k] + r"\b(?!\s*setback)", t)
+        if m:
+            got[k] = float(m.group(1))
+    if len(got) != 3:
+        m = re.search(r"\bsides?\s*(?:are|of|is|=|:)?\s*" + _NUM + r"\s*(?:ft)?\s*(?:,|x|and|by)\s*" + _NUM + r"\s*(?:ft)?\s*(?:,|x|and|by|, and)\s*(?:and\s*)?" + _NUM, t)
+        if not m:
+            return None
+        got = {"front": float(m.group(1)), "left": float(m.group(2)), "right": float(m.group(3))}
+    f, l, r = got["front"], got["left"], got["right"]
+    if min(f, l, r) < 12 or f >= l + r or l >= f + r or r >= f + l:
+        return None                                      # three such sides do not close
+    x = (l * l - r * r + f * f) / (2 * f)
+    y = max(0.0, l * l - x * x) ** 0.5
+    dx = min(0.0, x)
+    poly = [(round(a - dx, 2), round(b, 2)) for a, b in ((0.0, 0.0), (f, 0.0), (x, y))]
+    return {"kind": "triangle", "polygon": poly, "note": f"triangle plot: {f:g} ft on the road, {l:g} ft left side, {r:g} ft right side"}
+
+
+def l_shape(t: str, W: float, L: float) -> Optional[Dict[str, Any]]:
+    """An L-shaped plot: the whole rectangle and the piece missing from one corner ("50x90 with 20x30 cut at back right")."""
+    if W <= 0 or L <= 0 or not re.search(r"\bl[\s\-]?shaped?\s*(?:plot|land|site|corner)|\b(?:cut|missing|notch|removed|taken\s+out)\b", t):
+        return None
+    dims = _NUM + r"\s*(?:ft)?\s*(?:x|by|\*)\s*" + _NUM + r"\s*(?:ft)?"
+    m = re.search(dims + r"[^.;\d]{0,25}\b(?:cut|missing|notch|removed|taken|not\s+(?:mine|ours|included))", t) or \
+        re.search(r"\b(?:cut|missing|notch|removed|minus|without)\b[^.;\d]{0,30}" + dims, t)
+    if not m:
+        return None
+    a, b = float(m.group(1)), float(m.group(2))
+    near = t[max(0, m.start() - 40): m.end() + 45]
+    front = bool(re.search(r"\bfront\b", near)) and not re.search(r"\b(?:back|rear)\b", near)
+    left = bool(re.search(r"\bleft\b", near)) and not re.search(r"\bright\b", near)
+    if a >= W - 5 or b >= L - 5 or a < 2 or b < 2:
+        return None
+    pts = [(0.0, 0.0), (W, 0.0), (W, L - b), (W - a, L - b), (W - a, L), (0.0, L)]      # cut at the back right
+    if front:
+        pts = [(0.0, 0.0), (W - a, 0.0), (W - a, b), (W, b), (W, L), (0.0, L)]
+    if left:
+        pts = [(W - x, y) for x, y in reversed(pts)]
+    k = min(range(len(pts)), key=lambda i: (pts[i][1], pts[i][0]))       # the road edge first, as for every other shape
+    pts = pts[k:] + pts[:k]
+    return {"kind": "L-shaped", "polygon": pts,
+            "note": f"L-shaped plot: {W:g} x {L:g} ft with {a:g} x {b:g} ft missing at the {'front' if front else 'back'} {'left' if left else 'right'}"}
+
+
 def plot_size_from_shape(brief: str) -> Optional[Tuple[float, float]]:
     """Width x depth of the rectangle around a shaped plot when the brief gives only its edges, e.g. "tapered plot
     30 ft on the road, 40 ft at the back, 60 ft deep" -> (40, 60), or corner points -> their bounding box."""
     t = (brief or "").lower()
     _q = quad_from_sides(four_sides(brief) or {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}) if four_sides(brief) else None
+    _q = _q or triangle_from_sides(brief)
     if _q:
-        return round(max(x for x, _ in _q["polygon"]), 2), round(max(y for _, y in _q["polygon"]), 2)
+        # up to the next 1/8 ft, the planner's own step: the rectangle around the plot, not the plot itself
+        return (math.ceil(max(x for x, _ in _q["polygon"]) * 8 - 1e-6) / 8, math.ceil(max(y for _, y in _q["polygon"]) * 8 - 1e-6) / 8)
     pts = re.findall(r"\(\s*" + _NUM + r"\s*,\s*" + _NUM + r"\s*\)", t)
     if len(pts) >= 3:
         xs, ys = [float(a) for a, _ in pts], [float(b) for _, b in pts]
@@ -160,8 +214,14 @@ def _shape_from_text(t: str, plot_w: float, plot_l: float) -> Optional[Dict[str,
     quad = quad_from_sides(sides) if sides else None
     if quad:
         return quad
+    tri = triangle_from_sides(t)
+    if tri:
+        return tri
     if W <= 0 or L <= 0:
         return None
+    cut = l_shape(t, W, L)
+    if cut:
+        return cut
     if re.search(r"\btriang(le|ular)\b", t):
         if re.search(r"right[\s\-]?angled?|right\s*triangle", t):
             side = "right" if re.search(r"(?:square|straight|90)[^.;,]{0,20}\bright\b", t) else "left"
@@ -183,7 +243,7 @@ def _shape_from_text(t: str, plot_w: float, plot_l: float) -> Optional[Dict[str,
         poly = [((bw - wf) / 2, 0.0), ((bw + wf) / 2, 0.0), ((bw + wr) / 2, L), ((bw - wr) / 2, L)]
         return {"kind": "trapezoid", "polygon": poly,
                 "note": f"tapered plot: {wf:g} ft on the road, {wr:g} ft at the back, {L:g} ft deep"}
-    if re.search(r"\b(l[\s\-]?shaped?|irregular|odd[\s\-]?shaped?|pentagon|five[\s\-]sided)\b", t):
+    if re.search(r"\b(l[\s\-]?shaped?(?!\s*(?:house|home|plan|layout|design|kitchen|stair|sofa|lounge))|irregular|odd[\s\-]?shaped?|pentagon|five[\s\-]sided)\b", t):
         return {"kind": "unknown", "polygon": None,
                 "note": "irregular plot without corner points: give them like (0,0) (40,0) (46,70) (0,70)"}
     return None
@@ -212,8 +272,10 @@ def parse_plot_context(brief: str, plot_w: float = 0.0, plot_l: float = 0.0) -> 
             ax = plan_axes(out["facing"])
             side = "left" if ax["left"] == other else ("right" if ax["right"] == other else None)
         if side is None:
-            mm = re.search(r"\b(left|right)\s*(?:side\s*)?(?:road|street|lane)\b|\broad\s*(?:on|at)\s*the\s*(left|right)", t)
-            side = (mm.group(1) or mm.group(2)) if mm else None
+            mm = re.search(r"\b(left|right)\s*(?:hand\s*)?(?:side\s*)?(?:link\s*|side\s*|service\s*|second\s*)?(?:road|street|lane|gali)\b|"
+                           r"\b(?:road|street|lane|gali|corner)\s*(?:is\s*|comes\s*)?(?:on|at|to|from)?\s*(?:the\s*|its\s*|my\s*)?(left|right)\b|"
+                           r"\b(left|right)\s*(?:hand\s*)?(?:side\s*)?corner\b", t)
+            side = next((g for g in mm.groups() if g), None) if mm else None
         if side is None:
             side = "right"
             out["assumptions"].append("corner plot: the side road was not named, so it was put on the right "
@@ -257,7 +319,7 @@ def largest_rect(polygon: List[Tuple[float, float]], front_sb: float, rear_sb: f
     """Prefers a house at least 26 ft wide (a workable 5 Marla width) and at most 54 ft deep; falls back to the
     narrowest the engine can plan (22 ft)."""
     best = None
-    for min_w in (26.0, MIN_HOUSE_W):
+    for min_w in (26.9, MIN_HOUSE_W + 0.9):          # what is left after rounding the walls to half feet
         r = _largest_rect(polygon, front_sb, rear_sb, side_sb, step, min_w)
         if r and r["y1"] - r["y0"] >= 38.0:
             return r
@@ -325,9 +387,17 @@ def site_setbacks(ctx: Dict[str, Any], plot_w: float, plot_l: float, bylaw: Opti
         side_clear = max(s_sb / 2.0 if b.get("one_side") else s_sb, 2.5)
         rect = largest_rect(shape["polygon"], f_sb, r_sb, side_clear)
         if rect:
+            # the planner works in half feet: round inwards, or a wall could end up over the slanted line
+            rect = dict(rect, x0=math.ceil(rect["x0"] * 2 - 1e-6) / 2, x1=math.floor(rect["x1"] * 2 + 1e-6) / 2)
             out["rect"] = rect
             out["setbacks"] = {"front": rect["y0"], "rear": round(plot_l - rect["y1"], 2),
                                "left": rect["x0"], "right": round(plot_w - rect["x1"], 2)}
+            if b.get("one_side") and max(out["setbacks"]["left"], out["setbacks"]["right"]) < s_sb:
+                # straight sides (an L-shaped plot): the one open side strip keeps its full width
+                if shape.get("kind") == "L-shaped":
+                    out["setbacks"]["left"], out["setbacks"]["right"] = 0.0, max(s_sb, round(out["setbacks"]["left"] + out["setbacks"]["right"], 2))
+                else:
+                    out["setbacks"]["right"] = s_sb            # slanted sides: the house only gets narrower, never crosses the line
             out["notes"].append(f"{shape['kind']} plot: the house is planned in the largest rectangle that fits "
                                 f"inside the setbacks ({rect['x1'] - rect['x0']:.1f} x {rect['y1'] - rect['y0']:.1f} ft); "
                                 "the leftover corners are lawn")

@@ -59,12 +59,13 @@ BATH_MIN_W, BATH_PREF_W, BATH_MAX_W = 5.0, 5.5, 7.0
 DRESS_MIN_W = 4.0
 SVC_MIN_W, SVC_PREF_W = 8.0, 9.0
 HUB_MIN_W = 11.0
+NARROW_HUB_W = 9.5         # a 17 ft wide house: stair 7.5 ft + a 9.5 ft lounge (above the 8 ft minimum room width, R0074)
 ENOUGH_VALID = 8          # stop searching once this many valid layouts are found (speed; ranking keeps the best)
 SOLVE_BUDGET_S = 60.0     # time one design search may take before it settles for what it has
 # layouts checked at the same time in worker processes (0 or 1 = one by one, as before)
 SOLVER_WORKERS = int(_os.environ.get("ARCHAI_SOLVER_WORKERS", str(min(4, max(0, (_os.cpu_count() or 1) // 2 - 1)))) or 0)
 ALT_BUDGET_S = 20.0       # time allowed for designing the alternatives of a brief that cannot be built
-CORRIDOR_W = 4.0          # clear corridor serving rear suites (engineering default, unverified)
+LOBBY_D = 5.0             # bedroom lobby between the rear suites (engineering default, unverified)
 ENGINE_MAX_STOREYS = 3    # the band solver designs ground + up to two upper storeys (and the roof)
 HUB_MAX_W = 24.0          # = structural_gate MAX_BEAM_SPAN_HARD_LIMIT (engineering default, unverified)
 KITCHEN_MIN_SQFT = 50.0   # LDA Clause 5.2.2(a)(ii), p.34 (rule R0076, verified_quote) - the engine re-checks it
@@ -539,7 +540,7 @@ def _narrow_plot(site: Site, prog: Programme) -> bool:
     """True when kitchen column + lounge + stair cannot stand side by side (build_variant's narrow mode)."""
     W = site.build_w
     return prog.storeys >= 2 and not prog.servant_gf_rear and W - STAIR_W - 6.5 < HUB_MIN_W - 0.5 \
-        and W - STAIR_W >= HUB_MIN_W - 0.5
+        and W - STAIR_W >= NARROW_HUB_W
 
 
 def plan_bands(site: Site, prog: Programme, bias: int) -> Optional[Bands]:
@@ -563,6 +564,11 @@ def plan_bands(site: Site, prog: Programme, bias: int) -> Optional[Bands]:
         else:
             # the kitchen sits in the front band (and a bedroom above it): it needs a room's depth
             mins[0] = max(mins[0], 11.0)
+    if bias == 2 and prog.storeys >= 2 and not prog.cars and not prog.drawing and 27.0 <= avail < 33.0:
+        # a shallow house whose front band carries a bedroom upstairs: it needs a room's depth, so the bands share
+        dF_ = _r(min(11.0, avail - 18.5))
+        yM_, yR_ = _r(site.y0 + dF_), _r(site.y0 + dF_ + 9.5)
+        return Bands(site.y0, dF_, yM_, 9.5, yR_, _r(avail - dF_ - 9.5), _r(site.y0 + avail))
     if avail < sum(mins) - 0.01:
         return None
     d = list(pref)
@@ -807,6 +813,41 @@ def _fill_band_suites(fb: FloorBuilder, site: Site, y, d, hub_edge_y, hub_x0, hu
     return True
 
 
+def _lobby_rear(fb: FloorBuilder, site: Site, bands: Bands, slots: int, need: int, hub_x: float, hub_x1: float, hub_id: str,
+                counters: Dict[str, int], built_below: bool = False) -> bool:
+    """Rear suites that cannot all open off the lounge: one at each end of the house and a short bedroom lobby between
+    them, entered from the lounge. A third suite stands behind the lobby; with two, a court does. No corridor runs across
+    the house. The same frame is used upstairs, where a suite that is not needed stays open."""
+    W, d = site.build_w, bands.dR
+    if slots not in (2, 3) or d < LOBBY_D + 10.5 - 1e-6:
+        return bool(_fail("rear band: no lobby variant"))
+    side = _r(min(19.5, max(15.0, (W - 14.5) / 2.0 if slots == 3 else (W - 10.0) / 2.0)))
+    mid = _r(W - 2 * side)
+    if mid < (14.5 if slots == 3 else 8.0) or mid > (19.5 if slots == 3 else 24.0):
+        return bool(_fail("rear band: lobby width"))
+    xa, xb = _r(site.x0 + side), _r(site.x0 + side + mid)
+    if _overlap(xa, xb, hub_x, hub_x1) < DOOR_OVERLAP:
+        return bool(_fail("rear band: the lobby does not reach the lounge"))
+    up = fb.level > 0
+    lob = fb.add("REAR LOBBY", "lobby", xa, bands.yR, mid, LOBBY_D, door_from=hub_id)
+    cells = [("L", site.x0, bands.yR, side, d), ("R", xb, bands.yR, side, d)]      # beds beside the lobby, baths on the outer walls
+    ymid, dmid = _r(bands.yR + LOBBY_D), _r(d - LOBBY_D)
+    if slots == 3:
+        cells.append(("R" if hub_x + hub_x1 < 2 * site.x0 + W else "L", xa, ymid, mid, dmid))
+    for i, (st, x, y, w, dd) in enumerate(cells):
+        if i < need:
+            counters["bed"] += 1
+            counters["bath"] += 1
+            _suite(fb, x, y, w, dd, bands.yR if i < 2 else ymid, st, f"BEDROOM {counters['bed']}", f"BATH {counters['bath']}", lob["id"])
+        else:
+            fb.add("REAR TERRACE" if built_below else "OPEN", "terrace" if built_below else "open", x, y, w, dd,
+                   door_from=lob["id"] if built_below else None)
+    if slots == 2:
+        fb.add("OPEN" if up else "REAR COURT", "open" if up else "lawn", xa, ymid, mid, dmid)
+    fb.last_slots = [{"kind": "lobby", "x": site.x0, "w": W, "st": None, "slots": slots}]
+    return True
+
+
 # =============================================================================================
 # 5. PER-LEVEL PROGRAMME DISTRIBUTION
 # =============================================================================================
@@ -968,7 +1009,7 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
     if not has_stair:
         rear_n = min(spec[0]["beds"], meta["rear_cap"])
         mid_beds = min(meta.get("mid_cap", 0), spec[0]["beds"] - rear_n)
-    stair_w = (ROUND_STAIR_W if prog.round_stair else STAIR_W) if has_stair else (MID_SUITE_W if mid_beds else 0.0)
+    stair_w = (ROUND_STAIR_W if prog.round_stair else STAIR_W) if has_stair else ((MID_SUITE_W if W < 46.0 else 13.0) if mid_beds else 0.0)
     if not has_stair and mid_beds:
         svc_w = SVC_MIN_W
     hub_w = _r(W - svc_w - stair_w)
@@ -981,7 +1022,7 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
         svc_w = max(6.5, _r(W - stair_w - HUB_MIN_W))
         hub_w = _r(W - svc_w - stair_w)
         if hub_w < HUB_MIN_W - 0.5:
-            if has_stair and not prog.servant_gf_rear and W - stair_w >= HUB_MIN_W - 0.5:
+            if has_stair and not prog.servant_gf_rear and W - stair_w >= NARROW_HUB_W:
                 # narrow plot (4-5 marla, ~22 ft built width): kitchen column + lounge + stair do not fit side by
                 # side, so the kitchen moves to the front band (street window) and the middle band is lounge + stair
                 narrow = True
@@ -1401,7 +1442,17 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
             front_built_below = bool(upper_built.get(f"front{lv}"))
         # rear band
         n_rear = min(spec[lv]["beds"], meta["rear_cap"]) if lv == 0 else spec[lv].get("rear_beds", 0)
-        if lv > 0 and gf_rear_slots:
+        if lv > 0 and gf_rear_slots and gf_rear_slots[0]["kind"] == "lobby":
+            if n_rear > gf_rear_slots[0]["slots"]:
+                return _fail("upper rear has more bedrooms than ground-floor slots")
+            if n_rear == 0:
+                fb.add("REAR TERRACE" if rear_built_below else "OPEN", "terrace" if rear_built_below else "open", site.x0, bands.yR,
+                       W, bands.dR, door_from=hub_id if rear_built_below else None)
+            elif not _lobby_rear(fb, site, bands, gf_rear_slots[0]["slots"], n_rear, hub_x, hub_x1, hub_id, counters, rear_built_below):
+                return _fail("upper bedroom lobby")
+            rear_built_below = n_rear > 0
+            upper_built[f"rear{lv}"] = n_rear > 0
+        elif lv > 0 and gf_rear_slots:
             need = n_rear
             for sl in gf_rear_slots:
                 if sl["kind"] == "suite" and need > 0:
@@ -1430,23 +1481,13 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
             snap_r, snapc_r = copy.deepcopy(fb.rooms), dict(counters)
             if not _fill_band_suites(fb, site, bands.yR, bands.dR, bands.yM, hub_x, hub_x1, hub_id, units,
                                      v.suite_types, counters, "REAR LAWN"):
-                # the suites cannot all open off the lounge: a corridor across the rear band serves them
-                # (each suite then has its outer wall on the rear lawn for daylight)
+                # the suites cannot all open off the lounge: a short bedroom lobby between them serves them
                 fb.rooms = snap_r
                 counters.clear()
                 counters.update(snapc_r)
                 hub = next(r for r in fb.rooms if r["id"] == hub_id)      # the restored copy is the live lounge
-                if lv != 0 or bands.dR < CORRIDOR_W + 10.5 - 1e-6:
-                    return _fail("rear band: no corridor variant")
-                cor = fb.add("CORRIDOR", "corridor", site.x0, bands.yR, site.build_w, CORRIDOR_W, door_from=hub_id)
-                cy = _r(bands.yR + CORRIDOR_W)
-                units_c = [{"kind": "suite", "i": i} for i in range(n_rear)] + \
-                          [{"kind": "filler", "name": "REAR COURT", "type": "lawn",
-                            **({"min": _court_w(W)} if v.concept in ("rear_court", "twin_court") else {})}]
-                if not _fill_band_suites(fb, site, cy, _r(bands.dR - CORRIDOR_W), cy, site.x0,
-                                         site.x0 + site.build_w, cor["id"], units_c, v.suite_types, counters,
-                                         "REAR LAWN"):
-                    return _fail("rear band corridor")
+                if lv != 0 or not _lobby_rear(fb, site, bands, n_rear, n_rear, hub_x, hub_x1, hub_id, counters):
+                    return _fail("rear band: no lobby variant")
             upper_built[f"rear{lv}"] = True
             if lv == 0:
                 gf_rear_slots = list(fb.last_slots)
@@ -1538,6 +1579,30 @@ def _add_driveway(fb: FloorBuilder, porch: Dict[str, Any], cars: bool) -> None:
         fb.add("FRONT LAWN", "lawn", dx1, 0.0, _r(lx1 - dx1), lawn["l_ft"])
 
 
+def _split_kitchen(floors: List[Dict[str, Any]], hub_types=("lounge", "lobby")) -> Optional[List[Dict[str, Any]]]:
+    """A kitchen that fills a wide service column (19 ft and more) becomes a kitchen on the outer wall with a dining space between
+    it and the lounge. None when there is nothing to split."""
+    out = copy.deepcopy(floors)
+    rooms = out[0]["rooms"]
+    kit = next((r for r in rooms if r.get("name") == "KITCHEN" and r.get("type") == "kitchen"), None)
+    if kit is None or kit["w_ft"] < 19.0 or kit["l_ft"] < 9.0 or any(r.get("door_from") == kit["id"] for r in rooms):
+        return None
+    hub = next((r for r in rooms if r["id"] == kit.get("door_from") and r.get("type") in hub_types), None)
+    if hub is None:
+        return None
+    x0, w = kit["x_ft"], kit["w_ft"]
+    kw = _r(min(12.0, w - 9.0))
+    hub_right = hub["x_ft"] >= x0 + w - 0.05
+    if not hub_right and hub["x_ft"] + hub["w_ft"] > x0 + 0.05:
+        return None
+    named = any(r.get("type") == "dining" or "DINING" in str(r.get("name", "")) for r in rooms)
+    din = dict(kit, id=kit["id"].replace("kitchen", "breakfast" if named else "dining"), name="BREAKFAST ROOM" if named else "DINING", type="dining",
+               x_ft=_r(x0 + kw) if hub_right else x0, w_ft=_r(w - kw))
+    kit.update(x_ft=x0 if hub_right else _r(x0 + w - kw), w_ft=kw, door_from=din["id"])
+    rooms.insert(rooms.index(kit), din)
+    return out
+
+
 def _outdoor_frame(fb: FloorBuilder, site: Site, bands: Bands, lv: int) -> None:
     fb.add("FRONT LAWN" if lv == 0 else "OPEN", "lawn" if lv == 0 else "open", 0.0, 0.0, site.plot_w, bands.yF)
     lawns = site.lawn_strips or []
@@ -1546,9 +1611,12 @@ def _outdoor_frame(fb: FloorBuilder, site: Site, bands: Bands, lv: int) -> None:
             fb.add("SIDE LAWN" if lv == 0 else "OPEN", "lawn" if lv == 0 else "open", a, bands.yF, b - a,
                    _r(bands.yE - bands.yF))
             continue
+        if b - a >= 9.0:                   # wide enough to be a garden, not a passage
+            fb.add("SIDE LAWN" if lv == 0 else "OPEN", "lawn" if lv == 0 else "open", a, bands.yF, b - a, _r(bands.yE - bands.yF))
+            continue
         fb.add("SIDE PASSAGE", "side_passage", a, bands.yF, b - a, _r(bands.yE - bands.yF))
     fb.add("REAR LAWN" if lv == 0 else "OPEN", "lawn" if lv == 0 else "open", 0.0, bands.yE, site.plot_w,
-           _r(site.plot_l - bands.yE))
+           round(site.plot_l - bands.yE, 2))
 
 
 _ROOF_SRC: List[Dict[str, Any]] = []
@@ -2051,6 +2119,8 @@ def _quality(layout: Dict[str, Any]) -> float:
             if r.get("category") in ("bedroom", "drawing", "lounge", "kitchen"):
                 a, b = sorted((float(r["w_ft"]), float(r["l_ft"])))
                 s -= max(0.0, b / max(a, 1.0) - 1.6) * 1.5
+                if r.get("category") == "kitchen" and a * b > 240.0:
+                    s -= (a * b - 240.0) * 0.01            # a kitchen the size of a hall is wasted floor
                 if r.get("category") == "bedroom" and a < 11.0:
                     s -= (11.0 - a) * 0.8
     # corridors are area that is no room: a long passage costs (a 50 x 4 ft corridor = -2)
@@ -2289,6 +2359,11 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
             if _msg not in r_cl.setdefault("assumptions", []):
                 r_cl["assumptions"].append(_msg)
         return r_cl
+    if (abs(plot_w * 8 - round(plot_w * 8)) > 1e-6 or abs(plot_l * 8 - round(plot_l * 8)) > 1e-6):
+        from generation.plot_context import parse_plot_context as _ppc
+        if ((_ppc(brief, plot_w, plot_l).get("shape")) or {}).get("polygon"):
+            # the rectangle around a shaped plot, on the planner's 1/8 ft step; the real outline stays as given
+            plot_w, plot_l = math.ceil(plot_w * 8 - 1e-6) / 8, math.ceil(plot_l * 8 - 1e-6) / 8
     prog = prog_override or build_programme(brief, plot_w, plot_l, storeys, req=req)
     from generation import amenities as _amen
     _amen_on = _amen.needed(brief)
@@ -2352,6 +2427,8 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
     if len(passage_sides) == 2 and str((prefer or {}).get("passage_side", "")).lower() == "left":
         passage_sides = ["left", "right"]
     for side in passage_sides:
+        if max_build_w is None and not site0.custom and site0.build_w > 66.0:
+            break                          # wider than any house the bands can fill: planned at the widths below
         site = site0 if side == "right" else _narrow_site(
             make_site(plot_w, plot_l, authority, brief, prog.storeys, passage_side=side, site_req=site_req),
             max_build_w, "left")
@@ -2449,6 +2526,9 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                             "typology_id": f"band_solver/{v.key()}/{side}",
                             "floors": built["floors"], "source": SOURCE,
                         }
+                        _sk = _split_kitchen(built["floors"])
+                        if _sk is not None:
+                            yield ("raw", v.key() + "k", sig + "|k", dict(raw, floors=_sk))
                         yield ("raw", v.key(), sig, raw)
                     yield ("check", None, None, None)  # the old loops also asked _stop() here
                 yield ("check", None, None, None)
@@ -2484,20 +2564,49 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
     if not best and max_build_w is None and not site0.custom and site0.build_w > WIDE_HOUSE_W[0] + 0.01:
         # a wide plot: the rooms cannot all open off one lounge across the full width; plan a narrower
         # house and keep a side lawn
-        for k, mw in enumerate(WIDE_HOUSE_W):
+        _wide = ((58.0,) if prog.beds_total >= 5 else ()) + WIDE_HOUSE_W      # three suites in a row and a lobby
+        for k, mw in enumerate(_wide):
             if site0.build_w <= mw + 0.01:
                 continue
-            last = k == len(WIDE_HOUSE_W) - 1
+            last = k == len(_wide) - 1
             r_w = solve(brief, plot_w, plot_l, storeys, authority, variant_index=variant_index, style=style, req=req,
                         max_evals=max_evals if last else max(12, max_evals // 2),
                         exclude_signatures=exclude_signatures, prog_override=prog_override,
                         explore_alternatives=False, site_req=site_req, verify_options=verify_options, accept=accept,
-                        prefer=prefer, max_build_w=mw, budget_s=None if last else SOLVE_BUDGET_S / 3)
+                        prefer=prefer, max_build_w=mw, budget_s=SOLVE_BUDGET_S / (3 if last else 6), _relaxed=True)
             if r_w.get("success"):
                 r_w.setdefault("assumptions", []).append(
                     f"The plot is {site0.build_w:g} ft wide inside the setbacks; the house is planned {mw:g} ft wide "
                     f"so every room opens off the lounge, and the rest is a side lawn.")
                 return r_w
+    if not best and site0.custom and max_build_w is None and site_req and not site_req.get("_house_w") and prefer != {"_w": 1}:
+        # a house smaller than its plot can be planned in more than one width (narrow and deep, or wide and shallow)
+        _tgt = float((site0.plan or {}).get("target_footprint") or 0.0)
+        _ws: List[Tuple[float, Dict[str, Any]]] = []
+        _env = float(plot_w) - float((site0.plan or {}).get("left_sb") or 0) - float((site0.plan or {}).get("right_sb") or 0)
+        if _tgt:
+            _ws = [(w_, {}) for w_ in (site0.build_w + 4.0, site0.build_w + 8.0, site0.build_w - 4.0, site0.build_w + 12.0)
+                   if 24.0 <= w_ <= _env + 0.01 and _tgt / w_ <= 56.0]
+            _ws += [(site0.build_w, {"_fp_share": 0.6}), (min(_env, site0.build_w + 6.0), {"_fp_share": 0.6})]
+        elif site0.build_w > WIDE_HOUSE_W[0] + 0.01:
+            _ws = [(w_, {}) for w_ in WIDE_HOUSE_W]
+        for w_, more_ in _ws:
+            r_hw = solve(brief, plot_w, plot_l, storeys, authority, variant_index=variant_index, style=style, req=req,
+                         max_evals=max(12, max_evals // 2), exclude_signatures=exclude_signatures, prog_override=prog_override,
+                         explore_alternatives=False, site_req=dict(site_req, _house_w=w_, **more_), verify_options=False, accept=accept,
+                         prefer=prefer, budget_s=min(budget_s or 8.0, 8.0), _relax_amenities=_relax_amenities, keep_pool=keep_pool,
+                         _relaxed=True)
+            if r_hw.get("success"):
+                _m = (r_hw.get("site_plan") or {}).get("measured") or {}
+                if _tgt and more_:
+                    r_hw.setdefault("assumptions", []).append(
+                        f"The rooms you asked for fill about {_m.get('house_w', 0) * _m.get('house_d', 0):,.0f} sq ft of ground floor, less than the "
+                        f"{_tgt:,.0f} sq ft you allowed for the house; the rest stays garden. Ask for more rooms to use it.")
+                elif not _tgt:
+                    r_hw.setdefault("assumptions", []).append(
+                        f"The plot is {_env:g} ft wide inside your setbacks; the house is planned {w_:g} ft wide so every room opens off "
+                        f"the lounge, and the rest is a side lawn.")
+                return r_hw
     if not best and prog.servant_gf_rear:
         import dataclasses as _dcs_sv
         r_sv = solve(brief, plot_w, plot_l, storeys, authority, variant_index=variant_index, style=style, req=req,
@@ -2547,6 +2656,20 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                 "front)." if has_pw else "The guest powder room did not fit on this plot; use the ground-floor "
                                          "bathroom for guests.")
             return r_pw
+    if not best and prog.drawing and _engine_prog and not _relaxed and not re.search(
+            r"drawing|majlis|guest|baithak|formal|mehman", (brief or "").lower()):
+        # the drawing room was only a default as well: the rooms the client named come first
+        import dataclasses as _dcs_nd
+        _p_nd = _dcs_nd.replace(prog, drawing=False)
+        setattr(_p_nd, "from_intent", True)
+        r_nd = solve(brief, plot_w, plot_l, storeys, authority, variant_index=variant_index, style=style, req=req,
+                     max_evals=max_evals, exclude_signatures=exclude_signatures,
+                     prog_override=_p_nd, explore_alternatives=False,
+                     site_req=site_req, verify_options=verify_options, accept=accept, prefer=prefer)
+        if r_nd.get("success"):
+            r_nd.setdefault("assumptions", []).append(
+                "Your brief does not ask for a drawing room and one does not fit beside the rooms you named, so guests use the lounge.")
+            return r_nd
     if not best and prog.cars and _engine_prog and not re.search(
             r"\bcars?\b|porch|garage|carport|parking|gaa?ri|vehicle", (brief or "").lower()):
         # the car porch was only a default (the brief does not ask for one) and it does not fit: design without it
@@ -2571,6 +2694,9 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
         if prog.bikes:
             _steps.append(({"bikes": 0}, "There is no room for a separate motorbike bay" + (" beside the car" + ("s" if prog.cars > 1 else "") if prog.cars else "")
                            + (", so the bikes stand on the driveway inside the gate." if site0.front_sb >= 7 else ".")))
+        if prog.cars > 2 and site0.front_sb >= 18.0 and site0.build_w >= 40.0:
+            _steps.append(({"cars": 2}, "The porch roof covers 2 cars; a porch for more would take the whole front of the house, so the other cars stand on "
+                                        f"the driveway in the {site0.front_sb:g} ft open space in front."))
         if prog.round_stair:
             _steps.append(({"round_stair": False}, "A round stair needs a wider room than this plan leaves, so the stair has straight flights."))
         if prog.dirty_kitchen:
@@ -2587,7 +2713,7 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
                 r_rx["assumptions"] = list(r_rx.get("assumptions") or []) + _said_x
                 for _w in _said_x:
                     r_rx.setdefault("requirements_report", []).append({
-                        "asked": "motorbike bay" if "motorbike" in _w else "round stair" if "round stair" in _w else "dirty kitchen",
+                        "asked": "motorbike bay" if "motorbike" in _w else "covered parking for every car" if "driveway in the" in _w else "round stair" if "round stair" in _w else "dirty kitchen",
                         "placed": 0, "met": False, "status": "NOT_DESIGNED", "where": [], "note": _w})
                 return r_rx
         prog = _px                                           # what is offered below starts from the simpler wishes
@@ -2671,6 +2797,11 @@ def _solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = No
         lay["site_constraints"] = site_req
         lay["site_plan"] = {"custom": site0.custom, "notes": (site0.plan or {}).get("notes", []),
                             "measured": measure_site(lay), "bylaw": site0.bylaw}
+        _cm = re.search(r"\b([4-9]|four|five|six)\s*(?:-\s*)?(?:cars?|gaa?ri\w*)\b", (brief or "").lower())
+        if _cm and prog.cars:
+            _ct = f"You asked for {_cm.group(1)} cars: the porch covers {prog.cars}, the others stand on the driveway in front."
+            if _ct not in lay.get("assumptions", []):
+                lay.setdefault("assumptions", []).append(_ct)
         for _ca in (getattr(site0.ctx, "assumptions", None) or []):
             if _ca and _ca not in lay.get("assumptions", []):
                 lay.setdefault("assumptions", []).append(_ca)
@@ -2807,6 +2938,9 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
         p_nc = dataclasses.replace(prog, cars=0, drawing=False) if prog.drawing else dataclasses.replace(prog, cars=0)
         cands.insert(0, ("No car porch" + (" and no separate drawing room" if prog.drawing else "")
                          + f" (keeps all {prog.beds_total} bedrooms)", p_nc, site_req))
+        if prog.storeys < min(3, max_st):
+            cands.insert(1, ("No car porch" + (", no separate drawing room" if prog.drawing else "") + f" and {prog.storeys + 1} storeys (keeps all "
+                             f"{prog.beds_total} bedrooms)", dataclasses.replace(p_nc, storeys=prog.storeys + 1, beds_pinned=False, beds_per_level={}), site_req))
         if prog.beds_total > 2:
             cands.insert(1, ("No car porch" + (", no separate drawing room" if prog.drawing else "")
                              + f" and {prog.beds_total - 1} bedrooms",
@@ -2929,6 +3063,8 @@ def _site_issues(lay: Dict[str, Any], site: Optional[Site], site_req: Optional[D
         if k in sb and m[k] + 0.3 < float(sb[k]):
             bad(f"{k} setback asked {float(sb[k]):g} ft, designed {m[k]:g} ft")
     fp = (site_req or {}).get("footprint_sqft")
+    if fp and site.plan and site.plan.get("target_footprint"):
+        fp = min(float(fp), float(site.plan["target_footprint"])) * float((site_req or {}).get("_fp_share") or 1.0)
     # the size of a house is its outline: porch, light wells and small courts inside it belong to it
     if fp and max(m["footprint_sqft"], m["house_w"] * m["house_d"]) < fp * 0.85:
         bad(f"house size asked {fp:,.0f} sq ft, designed {m['house_w'] * m['house_d']:,.0f} sq ft")
@@ -2964,10 +3100,14 @@ def _site_report(lay: Dict[str, Any], site: Optional[Site], site_req: Optional[D
                      "where": [f"left {m['left']:g} ft, right {m['right']:g} ft"]})
     fp = (site_req or {}).get("footprint_sqft")
     if fp:
+        tgt = float((site.plan or {}).get("target_footprint") or fp)
+        capped = tgt < float(fp) * 0.98                 # his setbacks leave less than the size he named
+        goal = min(float(fp), tgt) * float((site_req or {}).get("_fp_share") or 1.0)
         rows.append({"asked": f"House size {fp:,.0f} sq ft ({fp / _MARLA:.1f} marla) on the ground floor",
                      "placed": round(max(m["footprint_sqft"], m["house_w"] * m["house_d"]), 1), "need": fp,
-                     "met": max(m["footprint_sqft"], m["house_w"] * m["house_d"]) >= fp * 0.85,
-                     "where": [f"{m['house_w']:g} x {m['house_d']:g} ft, {m['footprint_sqft']:,.0f} sq ft incl. porch"]})
+                     "met": max(m["footprint_sqft"], m["house_w"] * m["house_d"]) >= goal * 0.85,
+                     "where": [f"{m['house_w']:g} x {m['house_d']:g} ft, {m['footprint_sqft']:,.0f} sq ft incl. porch"
+                               + (" - as large as your own setbacks allow" if capped else "")]})
     if (site_req or {}).get("placement") == "centre":
         off = abs(m["left"] - m["right"])
         rows.append({"asked": "House in the centre of the plot", "placed": f"{m['left']:g} / {m['right']:g} ft",

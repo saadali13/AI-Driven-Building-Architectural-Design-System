@@ -3674,6 +3674,23 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
     return res
 
 
+def _plot_outline(brief: str, W: Any, L: Any) -> Dict[str, Any]:
+    """The real outline and the link-road side for the plot sketch on the website (empty for a plain rectangle)."""
+    if not (W and L):
+        return {}
+    try:
+        from generation.plot_context import parse_plot_context
+        from generation.site_planner import MARLA_SQFT
+        c = parse_plot_context(brief, float(W), float(L))
+    except Exception as exc:
+        print(f"[read_brief] plot outline not available: {exc}")
+        return {}
+    poly = (c.get("shape") or {}).get("polygon")
+    area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))) / 2.0 if poly else 0.0
+    return {**({"outline": [[round(float(x), 2), round(float(y), 2)] for x, y in poly], "marla": round(area / MARLA_SQFT, 1)} if poly else {}),
+            **({"road_side": c.get("corner_road")} if c.get("corner") else {})}
+
+
 def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
     """Everything the design is built from, read from the prompt alone: plot, storeys, setbacks, style and the
     client's items (rules + Gemini's evidence-checked reading). Nothing is taken from form defaults."""
@@ -3759,7 +3776,7 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
         "conflicts": (feasibility.get("conflicts", []) if feasibility else []),
         "options": (feasibility.get("options", []) if feasibility else []),
         "plot": {"width_ft": W, "length_ft": L, "source": site.get("plot_source"), "quote": site.get("plot_quote"),
-                 "marla": site.get("marla") or (round(W * L / 225.0, 1) if W and L else None)},
+                 "marla": site.get("marla") or (round(W * L / 225.0, 1) if W and L else None), **_plot_outline(brief, W, L)},
         "storeys": floors or None, "storeys_quote": site.get("storeys_quote"),
         "portion": portion or None,
         "setbacks": {"front_ft": eff["front"], "rear_ft": eff["rear"],

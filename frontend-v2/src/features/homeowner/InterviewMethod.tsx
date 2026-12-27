@@ -21,7 +21,18 @@ interface Props {
   busy?: boolean;
   externalMessage?: { text: string; seq: number } | null;
   onComplete: (compiledPrompt: string) => void;
+  /** The page makes room for the talk once it has begun. */
+  onStarted?: (started: boolean) => void;
 }
+
+/** Quick picks for the opening text. A plot with an odd shape is as normal here as a plain one. */
+const PLOTS = ['5 marla 25x45', '7 marla 30x55', '10 marla 35x65', '1 kanal 50x90', '2 kanal 75x120'];
+const SHAPES: [string, string][] = [
+  ['Corner plot', 'It is a corner plot'],
+  ['Sides not equal', 'It is an irregular plot, the sides are not equal'],
+  ['L-shaped', 'It is an L-shaped plot'],
+  ['Triangle', 'It is a triangular plot'],
+];
 
 function load(): { brief: string; turns: Said[] } | null {
   try {
@@ -32,34 +43,23 @@ function load(): { brief: string; turns: Said[] } | null {
   }
 }
 
-/** The five parts of the talk, with the one we are in. */
-const Stages: React.FC<{ stages: NonNullable<InterviewReply['stages']> }> = ({ stages }) => {
+/** Where we are in the talk: one line and a bar, so the question itself stays at the top of the page. */
+const Progress: React.FC<{ stages: NonNullable<InterviewReply['stages']>; asked: number; left: number; done: boolean }> = ({ stages, asked, left, done }) => {
   const now = Math.max(0, stages.findIndex((s) => s.state === 'now'));
-  const all = stages.every((s) => s.state === 'done');
+  const pct = done ? 100 : Math.max(4, Math.round((asked / Math.max(1, asked + left)) * 100));
   return (
-    <>
-      <ol className="hidden gap-2 md:flex" aria-label="Parts of the interview">
-        {stages.map((s) => (
-          <li key={s.id} aria-current={s.state === 'now' ? 'step' : undefined} className="min-w-0 flex-1">
-            <span className={`block h-1 rounded-full transition-colors duration-500 ${s.state === 'done' ? 'bg-accent' : s.state === 'now' ? 'bg-accent/50' : 'bg-[var(--border)]'}`} />
-            <span className={`mt-2 flex items-center gap-1.5 text-sm ${s.state === 'now' ? 'font-semibold text-ink-900' : s.state === 'done' ? 'text-[var(--text-2)]' : 'text-[var(--muted)]'}`}>
-              {s.state === 'done' && <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />}
-              {s.label}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="md:hidden" aria-hidden="true">
-        <div className="flex gap-1.5">
-          {stages.map((s) => <span key={s.id} className={`h-1 flex-1 rounded-full ${s.state === 'done' ? 'bg-accent' : s.state === 'now' ? 'bg-accent/50' : 'bg-[var(--border)]'}`} />)}
-        </div>
-        <p className="mt-2 text-sm font-medium text-ink-900">{all ? 'All parts covered' : stages[now].label}</p>
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-sm text-[var(--text-2)]" aria-live="polite">
+        {done ? <span className="font-semibold text-ink-900">Interview complete</span> : <><span className="font-semibold text-ink-900">{stages[now].label}</span>, question {asked + 1}</>}
+      </p>
+      <div className="mt-2 h-1.5 max-w-md overflow-hidden rounded-full bg-[var(--border)]" role="progressbar" aria-label="Interview progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
-    </>
+    </div>
   );
 };
 
-export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage, onComplete }) => {
+export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage, onComplete, onStarted }) => {
   const [kept] = useState(load);
   const seed = externalMessage?.text?.trim() || '';
   const [brief, setBrief] = useState(seed || kept?.brief || '');
@@ -95,6 +95,12 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
     // only on arrival: later turns are asked for by the answer itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    onStarted?.(started);
+    // the page only needs to know when this changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started]);
 
   useEffect(() => {
     if (!started) return;
@@ -149,13 +155,28 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
   };
 
   const sheet = reply?.plot
-    ? ({ plot: { width_ft: reply.plot.w, length_ft: reply.plot.l }, feasibility: reply.plot.box ? { envelope: reply.plot.box } : undefined } as unknown as BriefReading)
+    ? ({ plot: { width_ft: reply.plot.w, length_ft: reply.plot.l, outline: reply.plot.outline || undefined, road_side: reply.plot.road_side }, feasibility: reply.plot.box ? { envelope: reply.plot.box } : undefined } as unknown as BriefReading)
     : null;
+
+  /** Picks go into the text itself, so the person sees and can change exactly what will be sent. */
+  const put = (words: string, others: string[]) => setBrief((old) => {
+    const kept_ = old.split(/\.\s+|\.$/).map((p) => p.trim()).filter((p) => p && p !== words && !others.includes(p));
+    return old.includes(words) ? kept_.join('. ') + (kept_.length ? '.' : '') : [words, ...kept_].join('. ') + '.';
+  });
+  const chip = (label: string, words: string, others: string[]) => {
+    const on = brief.includes(words);
+    return (
+      <button key={label} type="button" aria-pressed={on} onClick={() => put(words, others)}
+        className={`min-h-11 cursor-pointer rounded-full border px-4 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? 'border-accent bg-accent-soft font-medium text-ink-900' : 'border-[var(--field-border)] text-ink-900 hover:border-accent'}`}>
+        {label}
+      </button>
+    );
+  };
 
   if (!started) {
     return (
       <section className="grid overflow-hidden rounded-[14px] border border-line bg-surface lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="space-y-6 p-5 sm:p-8">
+        <div className="space-y-5 p-5 sm:p-7">
           <div className="max-w-[40rem] space-y-2">
             <h2 className="text-2xl font-semibold text-ink-900">Sit down with the architect</h2>
             <p className="text-base leading-relaxed text-[var(--text-2)]">
@@ -163,11 +184,16 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
               English or Roman Urdu, as you like.
             </p>
           </div>
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-base font-medium text-ink-900">Your plot, if you know it</legend>
+            <div className="flex flex-wrap gap-2">{PLOTS.map((p) => chip(p.replace(/ (\d+)x(\d+)$/, ', $1 x $2'), `We have a ${p} plot`, PLOTS.map((o) => `We have a ${o} plot`)))}</div>
+            <div className="flex flex-wrap gap-2">{SHAPES.map(([l, w]) => chip(l, w, SHAPES.map((o) => o[1])))}</div>
+          </fieldset>
           <div className="space-y-2">
             <label htmlFor="iv-start" className="block text-base font-medium text-ink-900">What do you have in mind?</label>
             <textarea
               id="iv-start"
-              rows={5}
+              rows={3}
               value={brief}
               onChange={(e) => setBrief(e.target.value)}
               placeholder="For example: we have a 10 marla plot in DHA Lahore. My parents will live with us and we have three children."
@@ -210,23 +236,22 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
   }
 
   return (
-    <div className="space-y-5" ref={topRef} style={{ scrollMarginTop: '5rem' }}>
-      {reply?.stages && <Stages stages={reply.stages} />}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div ref={topRef} style={{ scrollMarginTop: '5rem' }}>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]">
         <section className="overflow-hidden rounded-[14px] border border-line bg-surface" aria-label="Interview">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-7">
-            <p className="text-sm text-[var(--text-2)]" aria-live="polite">
-              {reply?.done ? 'Interview complete' : turns.length === 0 ? 'First question' : `${turns.length} answered, about ${Math.max(1, reply?.about_left || 1)} to go`}
-            </p>
-            <div className="flex gap-1">
+          <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-7">
+            {reply?.stages
+              ? <Progress stages={reply.stages} asked={turns.length} left={reply.about_left} done={reply.done} />
+              : <p className="text-sm text-[var(--text-2)]">First question</p>}
+            <div className="flex shrink-0 gap-1">
               {turns.length > 0 && (
                 <Button variant="ghost" size="sm" onClick={() => reopen(turns.length - 1)} leftIcon={<Undo2 className="h-4 w-4" />}>Back</Button>
               )}
-              <Button variant="ghost" size="sm" onClick={restart} leftIcon={<RotateCcw className="h-4 w-4" />}>Start over</Button>
+              <Button variant="ghost" size="sm" onClick={restart} leftIcon={<RotateCcw className="h-4 w-4" />}><span className="sr-only sm:not-sr-only">Start over</span></Button>
             </div>
           </header>
 
-          <div className="px-4 py-6 sm:px-7 sm:py-8">
+          <div className="px-4 py-5 sm:px-7 sm:py-7">
             {loading && (
               <p className="flex min-h-48 items-center gap-2.5 text-base text-[var(--text-2)]"><Loader2 className="h-5 w-5 animate-spin text-accent" /> {waitText}</p>
             )}
@@ -253,6 +278,7 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
                         key={o.label}
                         type="button"
                         onClick={() => answer(o.value)}
+                        data-iv-option
                         className="group flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-[var(--field-border)] px-4 py-3 text-left text-base text-ink-900 transition-colors hover:border-accent hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <span>
@@ -267,11 +293,11 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
 
                 <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); answer(text); }}>
                   <label htmlFor="iv-answer" className="block text-sm font-medium text-ink-900">{q.options.length ? 'Or in your own words' : 'Your answer'}</label>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <div className="flex items-end gap-2">
                     <textarea
                       id="iv-answer"
                       ref={inputRef}
-                      rows={2}
+                      rows={q.options.length ? 1 : 3}
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                       onKeyDown={(e) => {
@@ -283,7 +309,7 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
                       placeholder={q.placeholder || 'Type your answer'}
                       className="w-full flex-1 resize-none rounded-[10px] border border-[var(--field-border)] bg-[var(--bg)] px-4 py-3 text-base text-ink-900 placeholder:text-[var(--muted-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     />
-                    <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={!text.trim()}>Answer</Button>
+                    <Button type="submit" size="lg" className="shrink-0" disabled={!text.trim()}>Answer</Button>
                   </div>
                   <div className="flex flex-wrap gap-x-5 text-[15px]">
                     {!q.required && (
@@ -330,7 +356,7 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
           </div>
 
           {turns.length > 0 && (
-            <details className="border-t border-line" open={turns.length <= 3 || undefined}>
+            <details className="border-t border-line">
               <summary className="flex min-h-12 cursor-pointer items-center px-4 text-[15px] font-medium text-ink-900 sm:px-7">Your answers so far ({turns.length})</summary>
               <ol className="divide-y divide-[var(--border)] border-t border-line">
                 {turns.map((t, i) => (
@@ -352,8 +378,8 @@ export const InterviewMethod: React.FC<Props> = ({ busy = false, externalMessage
           )}
         </section>
 
-        <aside className="overflow-hidden rounded-[14px] border border-line bg-surface lg:sticky lg:top-20" aria-label="What I know so far">
-          {sheet && <div className="border-b border-line p-3"><PlotPreview prompt="" reading={sheet} /></div>}
+        <aside className="overflow-hidden rounded-[14px] border border-line bg-surface sm:grid sm:grid-cols-2 lg:sticky lg:top-20 lg:block" aria-label="What I know so far">
+          {sheet && <div className="border-b border-line p-3 sm:border-b-0 sm:border-r lg:border-b lg:border-r-0"><PlotPreview prompt="" reading={sheet} /></div>}
           <div className="p-5">
             <h3 className="text-base font-semibold text-ink-900">What I know so far</h3>
             {reply?.summary?.length ? (

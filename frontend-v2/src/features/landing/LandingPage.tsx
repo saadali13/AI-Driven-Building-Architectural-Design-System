@@ -6,21 +6,24 @@ import { BILLING_ENABLED } from '../../config/billing';
 import { FinalCta, HouseGallery, PricingSection, ProductBento, ProfessionalsSection, TrustSection } from './LandingSections';
 import { HERO_COST, HERO_HOUSE, HERO_RULES, formatCrore } from './siteFacts';
 import { useMedia, useSmoothScroll } from './smoothScroll';
+import { HeroPoster } from './HeroPoster';
 import type { Scene3D } from '../../components/architectural/House3DViewer';
 import SpecularButton from '../../components/reactbits/SpecularButton/SpecularButton';
 
 // Website 1 landing (Night Studio). The previous landing is kept in _backup_web1/phase1/.
 const HeroHouse = lazy(() => import('./HeroHouse'));
 
-/**
- * Start loading the 3D hero right after first paint so the house begins rotating smoothly on load.
- */
+/** The still picture is on the screen at once; the 3D house starts to load when the page has settled. */
 function useDeferred3D(enabled: boolean) {
   const [go, setGo] = useState(false);
   useEffect(() => {
     if (!enabled) return;
-    const raf = window.requestAnimationFrame(() => setGo(true));
-    return () => window.cancelAnimationFrame(raf);
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setGo(true), { timeout: 700 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(() => setGo(true), 120);
+    return () => window.clearTimeout(t);
   }, [enabled]);
   return go;
 }
@@ -168,13 +171,16 @@ const HeroStage: React.FC<{ reduced: boolean; startPath: string }> = ({ reduced,
             className="absolute inset-0 h-full w-full object-cover object-[60%_70%] lg:object-center"
           />
         ) : (
-          load3D && (
+          <>
+            <HeroPoster hidden={ready3D} />
+            {load3D && (
             <Suspense fallback={null}>
               <div data-testid="hero-3d-container" className={`absolute inset-0 transition-opacity duration-700 ${ready3D ? 'opacity-100' : 'opacity-0'}`}>
                 <HeroHouse sceneUrl={HERO_HOUSE.scene} reduced={reduced} progress={progress} onReady={() => setReady3D(true)} onScene={setScene} onError={() => setWebglFailed(true)} />
               </div>
             </Suspense>
-          )
+            )}
+          </>
         )}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 stage-scrim" />
 

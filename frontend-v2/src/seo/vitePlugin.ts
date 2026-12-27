@@ -45,6 +45,7 @@ export function searchPages(): Plugin {
             `<meta name="description" content="${esc(meta.description)}" />`,
             '<meta name="robots" content="index,follow,max-image-preview:large" />',
             `<link rel="canonical" href="${url}" />`,
+            ...(meta.path === '/' ? ['<link rel="preload" as="image" href="/hero/poster_wide.webp" media="(min-width: 1024px)" fetchpriority="high" />', '<link rel="preload" as="image" href="/hero/poster_tall.webp" media="(max-width: 1023px)" fetchpriority="high" />'] : []),
             '<meta property="og:type" content="website" />',
             `<meta property="og:site_name" content="${SITE_NAME}" />`,
             `<meta property="og:title" content="${esc(meta.title)}" />`,

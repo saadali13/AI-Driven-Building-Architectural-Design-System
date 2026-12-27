@@ -16,13 +16,14 @@ The server keeps nothing: the client sends the brief and the turns so far with e
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 MAX_QUESTIONS = 18
 # the parts of the talk, shown to the client as progress
 STAGES = (("site", "Plot and rules"), ("people", "Family"), ("rooms", "Rooms"), ("outside", "Parking and garden"), ("look", "Look and budget"))
-STAGE_OF = {"plot": "site", "plot_shape": "site", "plot_sides": "site", "place": "site", "phase": "site", "open_space": "site", "house_size": "site",
+STAGE_OF = {"plot": "site", "plot_shape": "site", "plot_sides": "site", "corner_road": "site", "place": "site", "phase": "site", "open_space": "site", "house_size": "site",
             "facing": "site", "family": "people", "ground_bed": "people", "portion_entry": "people", "tight": "rooms", "tight2": "rooms", "trouble": "people", "rent": "people", "guests": "people",
             "guest_stay": "people", "cars": "outside", "cars_fit": "outside", "bikes": "outside", "garden": "outside", "courtyard": "outside",
             "walls": "look", "style": "look", "budget": "look"}
@@ -133,6 +134,7 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     sd = ans.get("plot_sides", "")
     f["sides"] = four_sides(f"irregular plot, {sd}" if sd else low)
     f["uneven"] = bool(f["sides"]) or bool(re.search(r"\b(irregular|uneven|not (?:a )?(?:rectangle|equal)|tedha|tedhi|l[- ]shaped plot|triang\w+)\b", low))
+    _site_shape(f, sd, low)
     f["stair"] = None
     if (f["storeys"] or 2) > 1:
         from generation.stairs import wanted
@@ -264,6 +266,41 @@ def _place(t: str) -> Optional[str]:
     return None
 
 
+def _site_shape(f: Dict[str, Any], sides_answer: str, low: str) -> None:
+    """The real outline of the plot and the side of its link road, read by the same code the design engine uses."""
+    from generation.plot_context import parse_plot_context
+    f["outline"], f["road_side"] = None, None
+    if f["corner"]:
+        ans = f["answers"].get("corner_road", "").lower()
+        m = re.search(r"\b(left|right)\b", ans)
+        ctx = parse_plot_context(low, f["w"] or 0.0, f["l"] or 0.0)
+        f["road_side"] = m.group(1) if m else ctx.get("corner_road") if not any("side road was not named" in a for a in ctx["assumptions"]) else None
+    if f["sides"]:
+        said = "irregular plot front {front:g} ft, back {rear:g} ft, left {left:g} ft, right {right:g} ft".format(**f["sides"])
+    elif f["uneven"] or re.search(r"corners?\s*\(|\btapered\b|\btrapez", low):
+        said = f"{low}. {sides_answer.lower()}"
+    else:
+        return
+    W, L = f["w"] or 0.0, f["l"] or 0.0
+    dims = re.findall(r"(\d+(?:\.\d+)?)\s*(?:ft|feet)?\s*(?:x|by)\s*(\d+(?:\.\d+)?)", sides_answer.lower())
+    if len(dims) >= 2:                                   # "50x90 with 20x30 missing": the first is the whole plot
+        W, L = float(dims[0][0]), float(dims[0][1])
+    shape = parse_plot_context(said, W, L).get("shape") or {}
+    if shape.get("polygon"):
+        pts = [(round(float(x), 2), round(float(y), 2)) for x, y in shape["polygon"]]
+        f["outline"] = pts
+        f["uneven"] = True
+        f["w"], f["l"] = (math.ceil(max(p[i] for p in pts) * 8 - 1e-6) / 8 for i in (0, 1))     # the planner's 1/8 ft step
+        if not f["sides"]:
+            # corner points say any shape without a second reading ("L-shaped", "triangle", "tapered")
+            f["shape_text"] = f"{shape['kind']} plot with corners " + " ".join(f"({x:g},{y:g})" for x, y in pts)
+
+
+def _plot_out(f: Dict[str, Any]) -> Dict[str, Any]:
+    return {"w": f["w"], "l": f["l"], "box": (f["env"] or {}).get("box"), "authority": (f["env"] or {}).get("authority"),
+            "outline": [list(p) for p in f["outline"]] if f.get("outline") else None, "road_side": f.get("road_side")}
+
+
 def envelope(f: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """What the by-law table allows on this plot (generation.feasibility_engine), or None until the plot is known."""
     if not (f.get("w") and f.get("l") and f.get("place")):
@@ -272,6 +309,10 @@ def envelope(f: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         from generation.feasibility_engine import FeasibilityEngine
         from generation.rag.hybrid_rag import get_bylaw_context
         q = f"{f['w']:g}x{f['l']:g} house in {f['place']}, {f.get('storeys') or 2} storey"
+        if f.get("outline"):
+            q += ", plot corners " + " ".join(f"({x:g},{y:g})" for x, y in f["outline"])
+        if f.get("corner"):
+            q += f", corner plot, link road on the {f.get('road_side') or 'right'} side"
         ctx = get_bylaw_context(q, plot_w=f["w"], plot_l=f["l"], floors=f.get("storeys") or 2)
         rep = FeasibilityEngine.evaluate(brief=q, plot_w=f["w"], plot_d=f["l"], bylaw_context=ctx,
                                          authority=getattr(ctx, "authority", "LDA"), auto_adjust=False)
@@ -344,7 +385,7 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
         if qid in done and not again:
             return
         out.append({"score": score, "id": qid, "question": ask, "why": why, "options": list(options),
-                    "placeholder": placeholder or "Type your answer in your own words", "required": required})
+                    "placeholder": placeholder or "Type your answer", "required": required})
 
     if not w:
         add(100, "plot", "How big is your plot? If you know the front and the depth in feet, give me both." if "plot" not in done else
@@ -356,12 +397,17 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not f["shape_given"] and not f["sides"] and not (f["uneven"] and "plot_sides" not in done):
         add(97, "plot_shape", f"{marla:g} marla is often {size}, and I am working with that for now. Is it right, or are your front and depth different?"
             if marla else f"I am working with {size}. Is that right?", "A few feet on the front can cost or save a whole room.",
-            _opt((f"Yes, {w:g} x {l_:g}", f"{w:g}x{l_:g}"), ("The sides are not equal", f"{w:g}x{l_:g}, irregular plot, the sides are not equal")),
+            _opt((f"Yes, {w:g} x {l_:g}", f"{w:g}x{l_:g}"), ("The sides are not equal", f"{w:g}x{l_:g}, irregular plot, the sides are not equal"),
+                 ("It is a corner plot", f"{w:g}x{l_:g}, corner plot")),
             "Front x depth, for example 33x68")
-    if f["uneven"] and not f["sides"] and not re.search(r"corners?\s*\(", f["text"]):
+    if f["corner"] and not f["road_side"]:
+        add(96, "corner_road", "Stand on the main road and look at your plot. On which side is the second road?",
+            "That side stays open along its whole length, and it can carry windows, a side gate or a second entrance.",
+            _opt(("Left side", "link road on the left side"), ("Right side", "link road on the right side")), "Left or right")
+    if f["uneven"] and not f["outline"]:
         add(98, "plot_sides", "An uneven plot is no problem, I only need its real shape. How long is each side: front, back, left and right?",
             "The house stays square inside it and the uneven strip becomes garden or passage. Your title deed or site plan has these figures.",
-            (), "For example: front 35, back 42, left 65, right 68")
+            (), "Four sides: front 35, back 42, left 65, right 68. Three sides: triangle, front 60, left 80, right 90. L-shape: 50x90 with 20x30 missing at back right")
     if not f["place"]:
         add(95, "place", f"Where is the plot? City, and the society if it is in one.",
             "Each authority has its own setbacks, so the same plot gives a different house in DHA and in LDA.",
@@ -567,7 +613,9 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
     if qid == "bikes":
         return f"A bay for {f['bikes']} motorbike{'s' if f['bikes'] > 1 else ''} beside the entrance, out of the car's way." if f["bikes"] else "No bike bay then."
     if qid == "plot_sides":
-        return "I have the real shape now and will place the house square to the road inside it." if f["sides"] else "I could not read four sides there, so I will ask you to check the plot shape on the drawing."
+        return "I have the real shape now and will place the house square to the road inside it." if f["outline"] else "I could not read four sides there, so I will ask you to check the plot shape on the drawing."
+    if qid == "corner_road":
+        return f"The link road is on the {f['road_side']}, so that side stays open and gets windows." if f["road_side"] else "I will put the second road on the right until you tell me."
     if qid == "open_space":
         return "You leave more open than the rule needs, so there is no approval problem with that." if f["open_space"] else "Then I use the ground up to the legal line."
     if qid == "house_size" and f["house_size"]:
@@ -622,12 +670,14 @@ def final_brief(f: Dict[str, Any]) -> str:
         x = f["sides"]
         parts[0] = (f"{f['marla']:g} marla " if f["marla"] else "") + \
             f"irregular plot with front {x['front']:g} ft, back {x['rear']:g} ft, left {x['left']:g} ft, right {x['right']:g} ft"
+    elif f.get("shape_text"):
+        parts[0] = f"House on a {f['w']:g}x{f['l']:g} ft {f['shape_text']}"
     if f["place"]:
         parts[0] += f" in {f['place']}"
     if f["sides"]:
         parts.append("house")
     if f["corner"]:
-        parts.append("corner plot")
+        parts.append("corner plot" + (f" with the link road on the {f['road_side']} side" if f.get("road_side") else ""))
     if f["facing"]:
         parts.append(f"{f['facing']} facing")
     parts.append(f"{n} storey")
@@ -688,8 +738,11 @@ def architect_notes(f: Dict[str, Any]) -> List[str]:
 
 
 def summary(f: Dict[str, Any]) -> List[Dict[str, str]]:
-    rows = [("Plot", f"{f['w']:g} x {f['l']:g} ft" + (f", {f['marla']:g} marla" if f["marla"] else "") if f["w"] else ""),
-            ("Place", f["place"] or ""), ("Floors", str(f["storeys"] or "")), ("Bedrooms", str(f["beds"] or "")),
+    sides = f.get("sides")
+    size = f"front {sides['front']:g}, back {sides['rear']:g}, left {sides['left']:g}, right {sides['right']:g} ft" if sides else \
+        f"{f['w']:g} x {f['l']:g} ft" + (", uneven" if f.get("outline") else "") if f["w"] else ""
+    rows = [("Plot", size + (f", {f['marla']:g} marla" if f["marla"] else "") if f["w"] else ""),
+            ("Corner", f"link road on the {f['road_side']}" if f.get("road_side") else ""), ("Place", f["place"] or ""), ("Floors", str(f["storeys"] or "")), ("Bedrooms", str(f["beds"] or "")),
             ("Family", _join([s for s, on in ((f["elder"].replace("your ", ""), f["parents"]), (f"{f['kids']} children" if f["kids"] != 1 else "1 child", f["kids"]), ("second family", f["joint"])) if on])),
             ("Parking", "" if f["cars"] is None else (("no car" if f["cars"] == 0 else f"{f['cars']} car{'s' if f['cars'] > 1 else ''}") + (f", {f['bikes']} bike{'s' if f['bikes'] > 1 else ''}" if f["bikes"] else ""))),
             ("Also", _join([w for k, w in (("ground_bed", "bedroom downstairs"), ("drawing", "drawing room"), ("dirty_kitchen", "dirty kitchen"),
@@ -806,7 +859,7 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
                                 "options": [{"label": o, "value": o} for o in fit["options"][:4]],
                                 "placeholder": "Or tell me what else you would give up"}}
             if f["w"] and f["l"]:
-                out["plot"] = {"w": f["w"], "l": f["l"], "box": (f["env"] or {}).get("box"), "authority": (f["env"] or {}).get("authority")}
+                out["plot"] = _plot_out(f)
             return out
     out: Dict[str, Any] = {"success": True, "done": done, "can_finish": bool(f["w"]), "summary": summary(f), "missing": need,
                            "asked": asked, "about_left": 0 if done else min(max(len(worth), len(need)), MAX_QUESTIONS - asked if asked < MAX_QUESTIONS else 1)}
@@ -815,7 +868,7 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
     left = {STAGE_OF.get(c["id"], "rooms") for c in worth if c["score"] >= 65 or not any(STAGE_OF.get(t["id"], "rooms") == STAGE_OF.get(c["id"], "rooms") for t in clean)}
     had = {STAGE_OF.get(t["id"], "rooms") for t in clean}
     if f["w"] and f["l"]:
-        out["plot"] = {"w": f["w"], "l": f["l"], "box": (f["env"] or {}).get("box"), "authority": (f["env"] or {}).get("authority")}
+        out["plot"] = _plot_out(f)
     out["stages"] = [{"id": k, "label": v, "state": "done" if done else "now" if k == now else "done" if k not in left and (k in had or known) else "open"} for k, v in STAGES]
     if done:
         out.update(reflection=reflect(f, clean) if clean else "", brief=final_brief(f), notes=architect_notes(f) + ((fit or {}).get("notes") or []),

@@ -68,7 +68,7 @@ export interface InterviewReply {
   assumed?: string[];
   error?: string;
   stages?: { id: string; label: string; state: 'done' | 'now' | 'open' }[];
-  plot?: { w: number; l: number; box?: { x0: number; y0: number; x1: number; y1: number } | null; authority?: string };
+  plot?: { w: number; l: number; box?: { x0: number; y0: number; x1: number; y1: number } | null; authority?: string; outline?: [number, number][] | null; road_side?: string | null };
 }
 
 /** One builder's rate for this house: printed on their website, or written in their ArchiCraft listing. */

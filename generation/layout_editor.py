@@ -696,7 +696,7 @@ def redesign(layout, variant_index: int = 0) -> Dict[str, Any]:
 # ----------------------------------------------------------------------------------------------
 _AUTH_WORD = (r"\b(dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawalpindi|karachi|peshawar|quetta|"
               r"society|societies|authority)\b")
-_AUTH_VERB = (r"\b(apply|use|change|switch|follow|convert|move|shift|as per|according to|set ?backs?|rules?|"
+_AUTH_VERB = (r"\b(appl(?:y|ied|ying)|use|change|switch|follow|convert|move|shift|as per|according to|set ?backs?|rules?|"
               r"bylaws?|byelaws?|regulations?|instead|for)\b")
 _AUTH_NAMES = {"DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad / Rawalpindi", "DHA_KARACHI": "DHA Karachi",
                "DHA_PESHAWAR": "DHA Peshawar", "BAHRIA_RWP_ISB": "Bahria Town (Rawalpindi / Islamabad)",
@@ -713,8 +713,20 @@ def authority_request(message: str) -> Optional[str]:
             r"\b(dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawalpindi|karachi|peshawar|quetta)\b", m):
         return None
     from generation.rag.hybrid_rag import resolve_authority_and_city
+    # "switch from LDA to CDA", "CDA instead of LDA": the society he leaves is not the one he wants
+    places = r"(?:dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawalpindi|karachi|peshawar|quetta)"
+    left = re.sub(r"\b(?:from|instead\s+of|not|rather\s+than|replace)\s+(?:the\s+)?" + places + r"(?:\s+(?:town\s+)?(?:lahore|islamabad|rawalpindi|karachi|peshawar))?\b", " ", m)
+    if re.search(r"\b" + places + r"\b", left):
+        m = left
     code, _city = resolve_authority_and_city(m)
     return code
+
+
+def society_unnamed(message: str) -> bool:
+    """"Apply another society's rules" without saying which."""
+    m = (message or "").lower()
+    return bool(re.search(r"\b(?:another|other|different|new|change|switch|dusri|doosri)\b[^.]{0,25}\b(?:society|societies|authority)\b"
+                          r"|\b(?:society|authority)\b[^.]{0,12}\b(?:change|switch|badal\w*)\b", m)) and authority_request(message) is None
 
 
 def _auth_name(code: str) -> str:
@@ -800,10 +812,26 @@ def change_authority(layout: Dict[str, Any], new_auth: str) -> Dict[str, Any]:
     checked["authority_switched"] = new_auth
     plot = f"{W:g} x {L:g} ft"
     broken = _broken_by(layout, bn)
+    if not broken and not checked.get("success"):
+        # the new society asks for less than this house already leaves open (one side strip instead of two, a smaller front):
+        # the house stays where it stands, its real distances are the client's own setbacks now
+        m = ps.measure_site(layout)
+        keep = copy.deepcopy(cand)
+        sc = copy.deepcopy(site_req or {})
+        sc["setbacks"] = {k: max(float(m.get(k) or 0.0), 0.0) for k in ("front", "rear", "left", "right")}
+        keep["site_constraints"] = sc
+        keep["side_setback_ft"] = 0.0                    # a client's own site is measured, never re-fitted to the strip width
+        again = reanalyse(keep, prog)
+        again["authority_switched"] = new_auth
+        if again.get("success"):
+            checked = again
     if checked.get("success") and not broken:
-        diff = "" if (abs(so.coverage_pct - sn.coverage_pct) < 0.05 and so.max_storeys == sn.max_storeys) else \
-            f" Other limits differ: {n_name} allows {sn.coverage_pct:g} % ground coverage ({o_name} {so.coverage_pct:g} %)" + \
-            (f" and {int(sn.max_storeys)} storeys" if sn.max_storeys else "") + "; this design is inside them."
+        more = []
+        if abs(so.coverage_pct - sn.coverage_pct) >= 0.05:
+            more.append(f"{sn.coverage_pct:g} % ground coverage ({o_name} {so.coverage_pct:g} %)")
+        if sn.max_storeys and so.max_storeys != sn.max_storeys:
+            more.append(f"{int(sn.max_storeys)} storeys" + (f" ({o_name} {int(so.max_storeys)})" if so.max_storeys else ""))
+        diff = f" One thing differs: {n_name} allows {' and '.join(more)}; this design is inside that." if more else ""
         if same:
             summary = (f"{o_name} and {n_name} have the same setbacks for a {plot} plot ({_sb_text(bn)}), "
                        f"so the layout stays the same; it is now checked against {n_name}." + diff)
@@ -826,6 +854,17 @@ def change_authority(layout: Dict[str, Any], new_auth: str) -> Dict[str, Any]:
         if r2 is not None:
             r2.update(authority_switched=new_auth)
             opts.append(_option("one_bed_less", f"Fit {n_name} with {less.beds_total} bedrooms instead of {prog.beds_total}", r2))
+    if not opts:
+        # nothing one bedroom away fits: the smallest changes that do (no porch, another storey, no drawing room)
+        for i, a in enumerate(ps._feasible_alternatives(b_new, W, L, new_auth, prog, str(layout.get("style") or "modern"), site_req)[:2]):
+            try:
+                pa = ps.Programme(**a["program"])
+            except TypeError:
+                continue
+            ra = _redesign(dict(cand, site_constraints=a.get("site_constraints") or site_req), prog=pa, exclude_current=False, like=layout)
+            if ra is not None:
+                ra.update(authority_switched=new_auth)
+                opts.append(_option(f"alt_{i + 1}", f"Fit {n_name}: {a['change'][:1].lower()}{a['change'][1:]}", ra))
     if opts:
         opts.append(_option("keep_old", f"Keep this layout and stay with {o_name}", copy.deepcopy(layout), "nothing changes"))
     text = (f"{n_name} rules for a {plot} plot are {_rule_text(bn, sn)}; {o_name} was {_sb_text(bo)}. "
@@ -1064,6 +1103,11 @@ def _edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
     new_auth = authority_request(message)
     if new_auth:
         return change_authority(layout, new_auth)
+    if society_unnamed(message):
+        now = _auth_name(str(layout.get("authority") or "LDA"))
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{
+            "id": "which_society", "question": f"This design follows {now}. Which society's rules should I check it against? Write for example "
+            "\"apply CDA rules\", \"apply DHA Lahore rules\", \"apply Bahria Town Rawalpindi rules\" or \"apply RDA rules\".", "options": []}]}
     corners = corners_request(layout, message)
     if corners is not None:
         return corners

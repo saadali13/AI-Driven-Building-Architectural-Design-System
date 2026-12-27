@@ -19,14 +19,24 @@ export class RouteErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: unknown) {
-    // Error captured by boundary; avoid printing sensitive stack details to users.
+  componentDidCatch(error: unknown) {
+    // After an update of the site an open tab still asks for the old files: load the new version, once.
+    const text = String((error as Error)?.message || error);
+    if (!/dynamically imported module|module script failed|importing a module/i.test(text)) return;
+    try {
+      const last = Number(sessionStorage.getItem('archicraft_reloaded') || 0);
+      if (Date.now() - last < 60_000) return;
+      sessionStorage.setItem('archicraft_reloaded', String(Date.now()));
+    } catch {
+      return; // no storage: leave the choice to the visitor, never loop
+    }
+    window.location.reload();
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[60vh] bg-[#FAF8F5] flex items-center justify-center p-4">
+        <div className="min-h-[60vh] bg-canvas flex items-center justify-center p-4">
           <Card padding="lg" className="max-w-md w-full text-center space-y-4">
             <div className="mx-auto h-12 w-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-danger">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />

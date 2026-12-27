@@ -427,6 +427,8 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
     if (pointersRef.current.size === 1) {
       pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
       dragRef.current = { x: e.clientX, y: e.clientY, tx: transform.tx, ty: transform.ty };
+      // a drag that ends outside the drawing still ends
+      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* the pointer is already gone */ }
     } else if (pointersRef.current.size === 2) {
       dragRef.current = null;
       pointerDownPosRef.current = null;
@@ -450,13 +452,13 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
       }
       return;
     }
-    if (dragRef.current) {
+    const from = dragRef.current;
+    if (from) {
       userZoomedRef.current = true;
-      setTransform((prev) => ({
-        ...prev,
-        tx: dragRef.current!.tx + (e.clientX - dragRef.current!.x),
-        ty: dragRef.current!.ty + (e.clientY - dragRef.current!.y),
-      }));
+      // worked out now: React may run the update after the finger is lifted, when the start point is already cleared
+      const tx = from.tx + (e.clientX - from.x);
+      const ty = from.ty + (e.clientY - from.y);
+      setTransform((prev) => ({ ...prev, tx, ty }));
     }
   };
 

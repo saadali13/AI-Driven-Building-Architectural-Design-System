@@ -35,3 +35,5 @@ All files: units metres, FRONT = +X, up = +Y, origin = bottom centre, same mater
 
 The licences of these downloads were not in the archives. Until the download pages are checked, treat the models as free for a
 demo only, not for a paid product.
+
+All files were welded, simplified and quantized with gltf-transform on 27 Dec 2026 to load faster; sizes above are from before.

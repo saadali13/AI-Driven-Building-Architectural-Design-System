@@ -24,7 +24,7 @@ export interface BriefRuleItem {
 
 export interface BriefReading {
   prompt?: string;
-  plot?: { width_ft?: number; length_ft?: number; label?: string };
+  plot?: { width_ft?: number; length_ft?: number; label?: string; outline?: [number, number][]; road_side?: string | null };
   storeys?: number;
   portion?: { kind?: string; level?: number };
   setbacks?: { front_ft?: number; rear_ft?: number; side_ft?: number; front_source?: string; rear_source?: string };

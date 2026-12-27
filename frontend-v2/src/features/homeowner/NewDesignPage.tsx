@@ -78,6 +78,7 @@ export const NewDesignPage: React.FC = () => {
   const templatePromptParam = searchParams.get('templatePrompt') || searchParams.get('prompt');
 
   const [method, setMethod] = useState<InputMethod>('prompt');
+  const [talking, setTalking] = useState(false);
   const [stage, setStage] = useState<WorkflowStage>('input');
 
   const [promptText, setPromptText] = useState<string>(() => {
@@ -539,17 +540,23 @@ export const NewDesignPage: React.FC = () => {
     );
   };
 
+  // while the architect is asking, the page steps back: no tabs, no picture button, a short heading
+  const talk = stage === 'input' && method === 'interview' && talking;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[var(--border)] pb-4">
+    <div className={talk ? 'space-y-4' : 'space-y-6'}>
+      <div className={`flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[var(--border)] pb-4 ${talk ? 'hidden lg:flex' : 'flex'}`}>
         <div>
           <h1 className="font-display text-2xl sm:text-3xl text-[var(--ink)] tracking-tight">New Design</h1>
-          <p className="text-sm text-[var(--muted)] mt-1">
+          <p className={`text-sm text-[var(--muted)] mt-1 ${talk ? 'hidden' : ''}`}>
             Pick the plot, rooms and style, or write it in your own words. You check the brief before anything is drawn.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {talk && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setMethod('prompt')}>Write the brief instead</Button>
+          )}
           {/* Origin UI horizontal stepper */}
           <ol aria-label="Design workflow steps" className="flex items-center gap-2 text-xs">
             {[
@@ -921,7 +928,7 @@ export const NewDesignPage: React.FC = () => {
               </Card>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className={talk ? 'hidden' : 'space-y-4'}>
               <div
                 role="tablist"
                 aria-label="Design input method"
@@ -997,6 +1004,7 @@ export const NewDesignPage: React.FC = () => {
               busy={analyzing}
               externalMessage={interviewSeedMsg}
               onComplete={(compiled) => handleCompileAndOpenReview(compiled)}
+              onStarted={setTalking}
             />
           )}
         </div>
