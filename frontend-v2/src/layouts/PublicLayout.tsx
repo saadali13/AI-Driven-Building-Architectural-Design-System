@@ -4,6 +4,8 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { getRoleHomeRoute } from '../auth/permissions';
 import { useTheme } from '../design-system';
+import { BrandMark } from '../components/BrandMark';
+import { SIZE_PAGES } from '../seo/pages';
 import CardNav, { type CardNavItem } from '../components/reactbits/CardNav/CardNav';
 
 // Website 1 (Night Studio) public shell. The previous version is kept in _backup_web1/phase1/.
@@ -16,6 +18,7 @@ const CARD_NAV_ITEMS: CardNavItem[] = [
     description: 'Floor plans, elevations, 3D and PKR cost.',
     links: [
       { label: 'Features', href: '/features' },
+      { label: 'House designs', href: '/house-design' },
       { label: 'How it works', href: '/how-it-works' },
       { label: 'Design gallery', href: '/gallery' },
     ],
@@ -61,6 +64,16 @@ const FOOTER_GROUPS = [
     ],
   },
   {
+    title: 'House designs',
+    links: [
+      ...SIZE_PAGES.map((p) => ({ label: `${p.plot} house`, to: p.path })),
+      { label: 'Front elevations', to: '/front-elevation-design' },
+      { label: 'Construction cost', to: '/house-construction-cost' },
+      { label: 'Setback rules', to: '/building-bylaws' },
+      { label: 'Ghar ka naksha', to: '/ghar-ka-naksha' },
+    ],
+  },
+  {
     title: 'People',
     links: [
       { label: 'For professionals', to: '/professionals' },
@@ -89,11 +102,8 @@ const FOOTER_GROUPS = [
 /** Mark + wordmark. `dark` is kept for older callers; the mark reads on both themes. */
 export const ArchiCraftLogo: React.FC<{ dark?: boolean }> = () => (
   <span className="inline-flex items-center gap-2.5">
-    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="6" stroke="var(--border)" strokeWidth="1.5" fill="var(--surface-1)" />
-      <path d="M7 8h14v12H7V8Zm0 6h8m0-6v12m0-4h6" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="square" />
-    </svg>
-    <span className="text-[15px] font-medium tracking-tight text-ink-900">ArchiCraft</span>
+    <BrandMark size={30} />
+    <span className="text-[17px] font-semibold tracking-tight text-ink-900">ArchiCraft</span>
   </span>
 );
 
@@ -139,7 +149,7 @@ export const PublicLayout: React.FC = () => {
       </main>
 
       <footer className="border-t border-line">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-6 gap-10">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-10">
           <div className="col-span-2 space-y-3">
             <ArchiCraftLogo />
             <p className="text-sm text-slate-500 leading-relaxed max-w-xs">House design for Pakistani plots. Your architect and engineer stamp the set before you build.</p>

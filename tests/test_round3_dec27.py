@@ -138,7 +138,7 @@ def test_email_escapes_what_people_write(monkeypatch):
     monkeypatch.setenv("ARCHAI_PUBLIC_URL", "https://archicraft.site")
     from store import emails
     _, _, html = emails.notice("<b>x</b>", "message", "New message from <script>", "<img src=x onerror=1>", "https://evil.example/x")
-    assert "<script" not in html and "<img" not in html and "<b>x" not in html and "evil.example" not in html
+    assert "<script" not in html and html.count("<img") == 1 and "onerror=1>" not in html and "<b>x" not in html and "evil.example" not in html
 
 
 def test_notice_email_respects_the_switch(monkeypatch, tmp_path):

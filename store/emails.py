@@ -91,7 +91,7 @@ def layout(name: str, title: str, lines: Sequence[str], button: str = "", url: s
         f'<div style="display:none;max-height:0;overflow:hidden;">{e(_one_line(lines[0] if lines else title, 110))}</div>'
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{PAPER};"><tr><td align="center" style="padding:28px 14px;">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">'
-        f'<tr><td style="background:{INK};border-radius:12px 12px 0 0;padding:20px 28px;font:700 18px/1 {FONT};color:#FFFFFF;">Archi<span style="color:{LIME};">Craft</span></td></tr>'
+        f'<tr><td style="background:{INK};border-radius:12px 12px 0 0;padding:16px 28px;font:700 18px/32px {FONT};color:#FFFFFF;"><img src="{e(base_url(), quote=True)}/icon-192.png" width="32" height="32" alt="" style="vertical-align:middle;border:0;margin-right:10px;">Archi<span style="color:{LIME};">Craft</span></td></tr>'
         f'<tr><td style="background:#FFFFFF;border-radius:0 0 12px 12px;padding:30px 28px 14px;">'
         f'<h1 style="margin:0 0 18px;font:700 23px/1.3 {FONT};color:{INK};">{e(title)}</h1><p {p}>Hello {e(who)},</p>{rows}</td></tr>'
         f'<tr><td style="padding:18px 28px;font:400 13px/1.6 {FONT};color:{SOFT};">{e(foot)}{stop}<br>'

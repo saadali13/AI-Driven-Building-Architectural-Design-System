@@ -13,7 +13,6 @@ import {
   X,
   LogOut,
   HelpCircle,
-  Compass,
   Lock,
   Bell,
   Moon,
@@ -28,6 +27,7 @@ import {
   MessageSquare,
   Wallet,
 } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark';
 import { useAuth } from '../auth/useAuth';
 import { Badge, Tooltip, useTheme } from '../design-system';
 import { communityApi, normalizeNoticeLink, type NoticeItem } from '../services/communityApi';
@@ -205,9 +205,7 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
       {/* Brand Header */}
       <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
         <Link to="/" className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-[6px] bg-[var(--accent)] flex items-center justify-center shrink-0">
-            <Compass className="h-4 w-4 text-[#0C1115]" />
-          </div>
+          <BrandMark size={32} />
           {(!effectiveCollapsed || isMobile) && (
             <div className="truncate">
               <p className="text-sm font-bold tracking-tight leading-none text-[var(--text)]">ArchiCraft</p>

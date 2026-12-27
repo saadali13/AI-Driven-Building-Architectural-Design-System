@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="frontend-v2/public/icon-192.png" alt="ArchiCraft AI logo" width="84" height="84" />
+
 # ArchiCraft AI
 
 **House design for Pakistani plots: floor plans checked against the bylaws, a front elevation, a 3D house, a CAD file and a PKR bill of quantities, from one brief.**
@@ -22,7 +24,7 @@
 | | |
 |---|---|
 | **An architect's interview** | One question at a time, each worked out from the last answer. It counts the bedrooms your family needs, asks for the real shape of an uneven plot, and tries the plan on your plot before it writes the brief. If something will not fit, you choose what gives. English or Roman Urdu. |
-| **Layouts to choose from** | Ask for a new layout and get three checked plans of different shapes: rooms round a lounge, a bedroom wing along a gallery, a front or rear courtyard. What you pick becomes the next version. |
+| **Layouts to choose from** | Ask for a new layout and get three checked plans of different shapes: rooms round a lounge, a bedroom wing along a gallery, a front or rear courtyard. What you pick becomes the next version. Two clients with the same brief get two different houses. |
 | **Bylaw checks with the clause** | Setbacks, coverage and storeys for LDA, CDA, DHA, RDA and Bahria, each with its document, clause and page. |
 | **Front elevation** | A square-on view of the 3D model with real materials and shadows, level marks and dimensions. |
 | **3D house** | Orbit it, open the floors, walk inside, change the time of day or the car's colour, save a picture or a GLB. |

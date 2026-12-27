@@ -6,7 +6,8 @@ The solver is deterministic: the same brief used to give the same plan and the s
 * offers up to four checked layouts per brief that really differ (rooms, sizes, positions), each with its own front
   variation and its real plan, so the client chooses between drawings and not between names;
 * keeps the chosen layout on the server and builds exactly that one (`take`);
-* remembers what a client was already given for a brief (`used`), so the next "generate" gives something new.
+* remembers what a client was already given for a brief (`used`), so the next "generate" gives something new;
+* remembers which plans went out for each kind of house (`given`), so two clients with the same brief get two houses.
 
 Files live under output/variety (JSON, no personal data: owners and briefs are stored as hashes).
 """
@@ -18,7 +19,7 @@ import os
 import re
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 KEEP_OPTIONS_S = 3 * 24 * 3600
 FRONTS = ("v1", "v2", "v3", "v4", "v5")
@@ -73,13 +74,90 @@ def used(owner: Any, bkey: str) -> Dict[str, Any]:
 def remember(owner: Any, bkey: str, layout: Dict[str, Any]) -> None:
     d = used(owner, bkey)
     d["keys"] = (d["keys"] + [layout_key(layout)])[-60:]
+    d["plans"] = (list(d.get("plans") or []) + [_bare(layout)])[-12:]
     d["count"] = int(d.get("count") or 0) + 1
     _write(_used_path(owner, bkey), d)
+    g = given(layout)
+    path = _given_path(layout)
+    _write(path, {"plans": (g + [{"who": _sha(owner), "plan": _bare(layout)}])[-40:]})
 
 
 def front_for(owner: Any, bkey: str, offset: int = 0) -> str:
     """The next of the style's five fronts for this client and brief."""
     return FRONTS[(int(used(owner, bkey).get("count") or 0) + offset) % len(FRONTS)]
+
+
+def _bare(layout: Dict[str, Any]) -> Dict[str, Any]:
+    """Room names, places and sizes only: enough to compare two plans, nothing about the client."""
+    return {"plot_width_ft": layout.get("plot_width_ft"), "floors": [
+        {"level": f.get("level", 0), "rooms": [{k: r.get(k) for k in ("name", "category", "x_ft", "y_ft", "w_ft", "l_ft")}
+                                               for r in f.get("rooms", [])]} for f in layout.get("floors", [])]}
+
+
+def _given_path(layout: Dict[str, Any]) -> str:
+    """One file for each kind of house (plot size, storeys, bedrooms), whoever asked for it."""
+    beds = sum(1 for f in layout.get("floors", []) for r in f.get("rooms", []) if str(r.get("category")) == "bedroom")
+    return os.path.join(_dir(), "given_" + _sha(round(float(layout.get("plot_width_ft") or 0), 1),
+                                                round(float(layout.get("plot_length_ft") or 0), 1), len(layout.get("floors", [])), beds) + ".json")
+
+
+def given(layout: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The plans every client got lately for the same kind of house."""
+    d = _read(_given_path(layout))
+    return list(d["plans"]) if isinstance(d, dict) and isinstance(d.get("plans"), list) else []
+
+
+def twin(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+    """Likeness, also counting the same plan turned left to right as the same plan."""
+    return max(likeness(a, b), likeness(_turned(a), b))
+
+
+def _unmet(layout: Dict[str, Any]) -> int:
+    return sum(1 for r in (layout.get("requirements_report") or []) if isinstance(r, dict) and r.get("met") is False)
+
+
+ALIKE = 0.6                                              # above this a client says "that is the same house"
+
+
+def choose_new(first: Dict[str, Any], alternative: Callable[[int], Dict[str, Any]], owner: Any, bkey: str,
+               budget_s: float = 7.0) -> Dict[str, Any]:
+    """`first`, or another checked plan when `first` looks like one this client, or another client, already has.
+
+    `alternative(i)` designs variant i (i = 1, 2, ...) for the same brief. A plan that misses more of the brief than
+    `first`, or has a blank street face, is never taken for the sake of being different.
+    """
+    mine = list(used(owner, bkey).get("plans") or [])
+    me = _sha(owner)
+    others = [g["plan"] for g in given(first) if g.get("who") != me]
+    if not mine and not others:
+        return first
+
+    def rate(lay: Dict[str, Any]) -> Tuple[float, float, float]:
+        m = max((twin(lay, p) for p in mine), default=0.0)
+        o = max((twin(lay, p) for p in others), default=0.0)
+        return max(m, 0.8 * o), m, o                     # the client's own earlier plans weigh more
+
+    misses = _unmet(first)
+    best, best_r = first, rate(first)
+    t0 = time.monotonic()
+    turn = len(mine) + len(others) - 1                   # another house shape each time
+    for j in range(5):
+        i = 1 + (turn + j) % 5
+        if best_r[1] <= ALIKE and best_r[2] <= ALIKE or time.monotonic() - t0 > budget_s:
+            break
+        res = alternative(i)
+        if not res.get("success"):
+            continue
+        pool = [res] + [lay for _q, lay in (res.pop("_pool", None) or [])]
+        for lay in pool:
+            r = rate(lay)
+            if r[0] < best_r[0] - 0.02 and _unmet(lay) <= misses and _street_glass(lay) >= 3.0:
+                best, best_r = lay, r
+    if best_r[1] > 0.8:
+        best.setdefault("assumptions", []).append(
+            "This plot and room list allow only a few different plans, and you already have most of them. For a clearly "
+            "different house, change the rooms, the storeys or the setbacks.")
+    return best
 
 
 # ------------------------------------------------------------------------------------------------ how alike two are
@@ -200,6 +278,7 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
     bkey = brief_key(brief, w, l_)
     before = used(owner, bkey)
     done = set(before["keys"])
+    mine = list(before.get("plans") or [])
     t0 = time.monotonic()
     pool: List[Tuple[int, float, Dict[str, Any]]] = []
     seen = set()
@@ -224,7 +303,7 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
             if k in seen:
                 continue
             seen.add(k)
-            pool.append((1 if k in done else 0, q, lay))
+            pool.append((1 if k in done or any(twin(lay, p) > 0.8 for p in mine) else 0, q, lay))
         res.pop("_pool", None)
     skip = set(exclude_keys or [])
     fresh = [p for p in pool if not p[0] and layout_key(p[2]) not in skip]

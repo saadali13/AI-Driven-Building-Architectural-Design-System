@@ -132,6 +132,23 @@ put its host, user and password in the same five lines.
 longer printed there. Run it once a month; new builders and rates go into `data/costs/builder_rates.csv` with the page address.
 The server restarts the site by itself after a reboot (`restart: unless-stopped`).
 
+## Google search
+
+The build writes a ready HTML file for every public page, with its own title, description and text, and `sitemap.xml`.
+Page titles and descriptions are in `frontend-v2/src/seo/pages.ts`. The site address is there too (`SITE_URL`) and in
+`frontend-v2/public/robots.txt`; change both if the domain changes.
+
+Do this once, after the site is updated:
+
+1. Open https://search.google.com/search-console, choose **Domain**, and type the domain.
+2. Google shows a TXT record. Add it where you manage the domain's DNS, then press **Verify**.
+3. Under **Sitemaps**, send `sitemap.xml`.
+4. Under **URL inspection**, paste the home page address and press **Request indexing**. Do the same for the house-size pages.
+
+A new title, picture or icon can take days or weeks to show in Google.
+
+After new gallery houses, rules or builders' rates: `python scripts/build_search_pages.py`, then build the website.
+
 ## Checks before showing it to anyone
 - Sign up, log in, log out on the phone and the laptop.
 - Generate one 5 marla and one 1 kanal design; note the time.

@@ -1,0 +1,84 @@
+/** Title and description of every public page: used in the browser, in the built HTML files and in the sitemap. */
+import facts from './facts.json';
+
+export const SITE_URL = 'https://archicraft.site';
+export const SITE_NAME = 'ArchiCraft AI';
+
+export interface PageMeta {
+  path: string;
+  title: string;
+  description: string;
+  /** Picture for shared links; the default is /og.jpg. */
+  image?: string;
+  /** false: search engines are asked to leave the page out. */
+  index?: boolean;
+}
+
+export type House = (typeof facts.houses)[number];
+export const HOUSES: House[] = facts.houses;
+/** Rs 70 lakh, Rs 1.40 crore */
+export const crore = (n: number) => (n < 9_950_000 ? `Rs ${Math.round(n / 100_000)} lakh` : `Rs ${(n / 10_000_000).toFixed(2)} crore`);
+
+/** One page per plot size that has a real, finished design in the gallery. */
+export const SIZE_PAGES = [
+  { slug: '5-marla', plot: '5 Marla', keys: ['5m'] },
+  { slug: '7-marla', plot: '7 Marla', keys: ['7m'] },
+  { slug: '8-marla', plot: '8 Marla', keys: ['8m'] },
+  { slug: '10-marla', plot: '10 Marla', keys: ['10m'] },
+  { slug: '1-kanal', plot: '1 Kanal', keys: ['1k', '1kc'] },
+  { slug: '2-kanal', plot: '2 Kanal', keys: ['2k'] },
+].map((p) => ({ ...p, path: `/house-design/${p.slug}`, houses: p.keys.map((k) => HOUSES.find((h) => h.key === k)!) }));
+
+const sizeMeta: PageMeta[] = SIZE_PAGES.map(({ path, plot, houses: [h] }) => ({
+  path,
+  title: `${plot} House Design ${h.w}x${h.l}: Plan, Elevation, Cost`,
+  description: `${plot} house design on a ${h.w} x ${h.l} ft plot: floor plan (naksha) with room sizes, front elevation, 3D view, setbacks, and an estimate of ${crore(h.cost.total)}.`,
+  image: `/gallery/${h.key}/3d_front_right.webp`,
+}));
+
+export const PUBLIC_PAGES: PageMeta[] = [
+  { path: '/', title: 'House Design & Naksha for Pakistan | ArchiCraft AI', description: 'Make a house design for your plot in Pakistan: floor plan (naksha), front elevation, 3D view and construction cost in PKR, checked against LDA, CDA, DHA and Bahria Town setbacks.' },
+  { path: '/house-design', title: 'House Designs in Pakistan: 5 Marla to 2 Kanal', description: 'House designs for 5, 7, 8 and 10 Marla, 1 Kanal and 2 Kanal plots, each with floor plans, front elevation, 3D view, room sizes and a cost estimate.' },
+  ...sizeMeta,
+  { path: '/front-elevation-design', title: 'Front Elevation Design for Houses in Pakistan', description: 'House front elevation designs in modern, Spanish, classical, brick and tropical styles, each drawn from a real floor plan for a Pakistani plot.' },
+  { path: '/house-construction-cost', title: 'House Construction Cost in Pakistan by Marla', description: 'What a 5 Marla to 2 Kanal house costs to build in Pakistan: estimates from real plans, and grey structure and turnkey rates per sq ft printed by named builders.' },
+  { path: '/building-bylaws', title: 'House Setback Rules: LDA, DHA Lahore, DHA Islamabad', description: 'Front, rear and side setbacks, covered area and height for houses under LDA, DHA Lahore and DHA Islamabad rules, with the clause and page of each document.' },
+  { path: '/ghar-ka-naksha', title: 'Ghar ka Naksha Online Banayein | ArchiCraft AI', description: 'Apne plot ka size likhein aur ghar ka naksha, front elevation, 3D aur kharcha dekhein. 5 marla, 10 marla aur 1 kanal ke naksha samples room sizes ke sath.' },
+  { path: '/features', title: 'Features: Floor Plans, 3D, Elevation, Cost | ArchiCraft AI', description: '2D floor plans, 3D house view, front elevation, bill of quantities and DXF drawings for Pakistani plots.' },
+  { path: '/how-it-works', title: 'How It Works | ArchiCraft AI', description: 'Give your plot size, society and rooms. See the plan, the elevation, the 3D house and the cost, with the setback rule it was checked against.' },
+  { path: '/gallery', title: 'House Design Gallery: Plans, 3D, Elevations | ArchiCraft AI', description: 'Finished house designs for 5 Marla to 2 Kanal plots with floor plans, front elevations and 3D views.' },
+  { path: '/templates', title: 'House Plan Templates for Pakistani Plots | ArchiCraft AI', description: 'Start your house plan from a common Pakistani plot size and change it to fit your family.' },
+  { path: '/professionals', title: 'For Architects and Contractors | ArchiCraft AI', description: 'Architects and contractors can get verified, review homeowners’ designs, and send quotations on ArchiCraft AI.' },
+  { path: '/marketplace', title: 'Find Architects and Contractors in Pakistan | ArchiCraft AI', description: 'Find verified architects and contractors in Pakistan and share your house design with them.' },
+  { path: '/about', title: 'About ArchiCraft AI', description: 'ArchiCraft AI helps families in Pakistan plan a house before they pay for drawings.' },
+  { path: '/contact', title: 'Contact | ArchiCraft AI', description: 'Send a message to the ArchiCraft AI team.' },
+  { path: '/support', title: 'Help and Support | ArchiCraft AI', description: 'Help with your account, your brief or your drawings on ArchiCraft AI.' },
+  { path: '/privacy', title: 'Privacy Policy | ArchiCraft AI', description: 'How ArchiCraft AI stores and protects your account, designs and messages.' },
+  { path: '/terms', title: 'Terms of Use | ArchiCraft AI', description: 'Terms of use for ArchiCraft AI, and what a concept design is and is not.' },
+  { path: '/refund', title: 'Refund Policy | ArchiCraft AI', description: 'Refund policy of ArchiCraft AI.' },
+  { path: '/acceptable-use', title: 'Acceptable Use | ArchiCraft AI', description: 'What is and is not allowed on ArchiCraft AI.' },
+  { path: '/signup', title: 'Create Your Account | ArchiCraft AI', description: 'Create an ArchiCraft AI account and start a house design for your plot.' },
+  { path: '/login', title: 'Log In | ArchiCraft AI', description: 'Log in to your ArchiCraft AI house designs.' },
+];
+
+/** Pages behind the sign-in, by the start of their address. They are never offered to search engines. */
+const PRIVATE_PAGES: Array<[string, string]> = [
+  ['/app/homeowner/new-design', 'New design'],
+  ['/app/homeowner/workspace', 'Design workspace'],
+  ['/app/homeowner', 'Homeowner dashboard'],
+  ['/app/architect', 'Architect portal'],
+  ['/app/contractor', 'Contractor portal'],
+  ['/app', 'Dashboard'],
+  ['/admin', 'Admin console'],
+  ['/forgot-password', 'Forgot password'],
+  ['/reset-password', 'Reset password'],
+  ['/verify-email', 'Confirm email'],
+];
+
+export function pageMeta(pathname: string): PageMeta {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const found = PUBLIC_PAGES.find((p) => p.path === (path === '/register' ? '/signup' : path));
+  if (found) return found;
+  const own = PRIVATE_PAGES.find(([p]) => path === p || path.startsWith(`${p}/`));
+  return { path, title: `${own ? own[1] : 'House design for Pakistani plots'} | ${SITE_NAME}`, description: PUBLIC_PAGES[0].description, index: false };
+}

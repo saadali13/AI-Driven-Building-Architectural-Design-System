@@ -38,7 +38,11 @@
 		header @pictures Cache-Control "public, max-age=86400"
 		@page not path /assets/* /gallery/* /auth/* /styles/* /features/* /fonts/* /models/* /hero/*
 		header @page Cache-Control "no-cache"
-		try_files {path} /index.html
+		# one address per page: /gallery/ goes to /gallery
+		@slash path_regexp slash ^/([a-z0-9][a-z0-9/-]*)/$
+		redir @slash /{re.slash.1} 308
+		# public pages are ready-made HTML files; everything else (sign-in area, unknown addresses) is the app itself
+		try_files {path} {path}.html {path}index.html /app.html
 		file_server
 	}
 }

@@ -103,6 +103,9 @@ def main(only):
                                         encoding="utf-8")).get("style_name") or style_name
         except Exception:
             pass
+        words = style_name.split()                    # "Modern Tropical Modern" -> "Tropical Modern"
+        if len(words) > 2 and words[0].startswith(words[-1]):
+            style_name = " ".join(words[1:])
         item = by_id.get(iid, {"id": iid})
         item.update(plot=plot, size=f"{W}' x {L}'", style=style_name, summary=summary, source_project=pid,
                     plan=f"/gallery/{key}/plan.webp", plan_first=f"/gallery/{key}/plan_first.webp",

@@ -3,6 +3,9 @@
  * written next to it. Do not add a number without a source (CLAUDE.md: never invent regulation values or prices).
  */
 
+import facts from '../../seo/facts.json';
+import { HOUSES } from '../../seo/pages';
+
 /** The house in the hero, the scroll story and the cost card: gallery 10 Marla (public/gallery/manifest.json). */
 export const HERO_HOUSE = {
   designId: 'archi_35x65_modern_con_184dcc',
@@ -20,25 +23,21 @@ export const HERO_HOUSE = {
   view3d: '/gallery/10m/3d_front_left.webp',
 } as const;
 
-/** public/features/cost_facts.json -> "10m" (generated 26 Nov 2026). Concept estimate, PKR. */
-export const HERO_COST = {
-  grandTotal: 14137821,
-  groups: [
-    { label: 'Grey structure materials', pkr: 4821053 },
-    { label: 'Finishing', pkr: 7380480 },
-    { label: 'Labour', pkr: 1263058 },
-  ],
-  frontWorksAllowance: 599427,
-  generated: '26 Nov 2026',
-} as const;
+const hero = HOUSES.find((h) => h.key === '10m')!;
 
-/** public/features/cost_facts.json grand_total_pkr per gallery house (7 Marla has no estimate on file). */
-export const GALLERY_COST: Record<string, number | undefined> = {
-  '5_marla': 8126567,
-  '7_marla': undefined,
-  '10_marla': 14137821,
-  '1_kanal': 20722295,
+/** src/seo/facts.json (scripts/build_search_pages.py): the same plan as the pictures, at standard finish. Concept estimate, PKR. */
+export const HERO_COST = {
+  grandTotal: hero.cost.total,
+  groups: [
+    { label: 'Grey structure materials', pkr: hero.cost.grey },
+    { label: 'Finishing', pkr: hero.cost.finishing },
+    { label: 'Labour', pkr: hero.cost.labour },
+  ],
+  generated: new Date(`${facts.made}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
 };
+
+/** Estimate per gallery house, from the same file. */
+export const GALLERY_COST: Record<string, number | undefined> = Object.fromEntries(HOUSES.map((h) => [h.id, h.cost.total]));
 
 /** output/web_generated/archi_35x65_modern_con_184dcc/layout_ai.json "brief" (the real brief of the hero house). */
 export const HERO_BRIEF = {

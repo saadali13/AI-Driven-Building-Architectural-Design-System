@@ -1,0 +1,1894 @@
+{
+ "made": "2026-12-27",
+ "houses": [
+  {
+   "key": "5m",
+   "id": "5_marla",
+   "plot": "5 Marla",
+   "marla": 5,
+   "w": 25,
+   "l": 45,
+   "style": "Modern Minimal White",
+   "place": "Islamabad (CDA)",
+   "beds": 3,
+   "setbacks": {
+    "front": 5.0,
+    "rear": 5.0,
+    "side": 0.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 11.0,
+      "l": 10.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 10.0
+     },
+     {
+      "name": "Kitchen",
+      "w": 6.5,
+      "l": 10.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 18.0,
+      "l": 14.5
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 12.5,
+      "l": 10.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 10.5
+     }
+    ],
+    [
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 10.0
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 11.5,
+      "l": 10.0
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.5,
+      "l": 10.0
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 10.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 10.5
+     }
+    ]
+   ],
+   "covered_sqft": 1361,
+   "cost": {
+    "city": "Islamabad",
+    "total": 7028951,
+    "grey": 2521070,
+    "labour": 654449,
+    "finishing": 3518720,
+    "other": 334712,
+    "per_sqft": 5166
+   }
+  },
+  {
+   "key": "7m",
+   "id": "7_marla",
+   "plot": "7 Marla",
+   "marla": 7,
+   "w": 30,
+   "l": 55,
+   "style": "Spanish Revival Villa",
+   "place": "Lahore (LDA)",
+   "beds": 4,
+   "setbacks": {
+    "front": 5.0,
+    "rear": 5.0,
+    "side": 0.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 13.5,
+      "l": 12.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 9.0,
+      "l": 8.25
+     },
+     {
+      "name": "Ots",
+      "w": 9.0,
+      "l": 4.25
+     },
+     {
+      "name": "Drawing Room",
+      "w": 12.25,
+      "l": 17.5
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.75,
+      "l": 17.5
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.25,
+      "l": 15.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 9.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.25,
+      "l": 5.5
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 5.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 13.5,
+      "l": 12.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Ots",
+      "w": 9.0,
+      "l": 4.25
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 13.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 6.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 6.5
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 11.25,
+      "l": 15.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bath 4",
+      "w": 6.25,
+      "l": 7.5
+     }
+    ]
+   ],
+   "covered_sqft": 2184,
+   "cost": {
+    "city": "Lahore",
+    "total": 11374129,
+    "grey": 3787120,
+    "labour": 1050504,
+    "finishing": 5994880,
+    "other": 541625,
+    "per_sqft": 5208
+   }
+  },
+  {
+   "key": "8m",
+   "id": "8_marla",
+   "plot": "8 Marla",
+   "marla": 8,
+   "w": 30,
+   "l": 60,
+   "style": "Traditional Brick Vernacular",
+   "place": "Bahria Town Lahore",
+   "beds": 4,
+   "setbacks": {
+    "front": 5.0,
+    "rear": 5.0,
+    "side": 0.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 13.5,
+      "l": 15.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 15.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 9.0,
+      "l": 9.75
+     },
+     {
+      "name": "Ots",
+      "w": 9.0,
+      "l": 5.75
+     },
+     {
+      "name": "Drawing Room",
+      "w": 12.25,
+      "l": 18.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.75,
+      "l": 18.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.25,
+      "l": 16.5
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 8.25
+     },
+     {
+      "name": "Bath 1",
+      "w": 6.25,
+      "l": 8.25
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 10.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.25,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 6.0
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 13.5,
+      "l": 15.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 15.5
+     },
+     {
+      "name": "Ots",
+      "w": 9.0,
+      "l": 5.75
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 13.5
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 6.75
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 6.75
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 11.25,
+      "l": 16.5
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 8.25
+     },
+     {
+      "name": "Bath 4",
+      "w": 6.25,
+      "l": 8.25
+     }
+    ]
+   ],
+   "covered_sqft": 2442,
+   "cost": {
+    "city": "Lahore",
+    "total": 12751406,
+    "grey": 4177594,
+    "labour": 1174602,
+    "finishing": 6792000,
+    "other": 607210,
+    "per_sqft": 5222
+   }
+  },
+  {
+   "key": "10m",
+   "id": "10_marla",
+   "plot": "10 Marla",
+   "marla": 10,
+   "w": 35,
+   "l": 65,
+   "style": "Modern Box-Frame",
+   "place": "DHA Islamabad",
+   "beds": 4,
+   "setbacks": {
+    "front": 10.0,
+    "rear": 3.0,
+    "side": 3.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 13.5,
+      "l": 17.5
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.5,
+      "l": 18.0
+     },
+     {
+      "name": "Drawing Room",
+      "w": 11.5,
+      "l": 18.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 11.5,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Kitchen",
+      "w": 13.5,
+      "l": 14.0
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 13.5,
+      "l": 12.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 11.5,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 15.5,
+      "l": 12.0
+     },
+     {
+      "name": "Bath 2",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 11.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 13.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 4",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.5,
+      "l": 6.0
+     }
+    ]
+   ],
+   "covered_sqft": 2631,
+   "cost": {
+    "city": "Islamabad",
+    "total": 13993972,
+    "grey": 4651617,
+    "labour": 1265415,
+    "finishing": 7410560,
+    "other": 666380,
+    "per_sqft": 5319
+   }
+  },
+  {
+   "key": "1k",
+   "id": "1_kanal",
+   "plot": "1 Kanal",
+   "marla": 20,
+   "w": 50,
+   "l": 90,
+   "style": "Pakistani Classic",
+   "place": "Islamabad (CDA)",
+   "beds": 5,
+   "setbacks": {
+    "front": 15.0,
+    "rear": 10.0,
+    "side": 5.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 22.5,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 10.0,
+      "l": 10.75
+     },
+     {
+      "name": "Ots",
+      "w": 10.0,
+      "l": 6.25
+     },
+     {
+      "name": "Drawing Room",
+      "w": 11.5,
+      "l": 20.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.75,
+      "l": 20.0
+     },
+     {
+      "name": "Dining",
+      "w": 10.75,
+      "l": 20.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 7.0,
+      "l": 8.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 22.5,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Ots",
+      "w": 10.0,
+      "l": 6.25
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 15.5
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 4",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bedroom 5",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 5",
+      "w": 7.0,
+      "l": 8.5
+     }
+    ]
+   ],
+   "covered_sqft": 3805,
+   "cost": {
+    "city": "Islamabad",
+    "total": 20512788,
+    "grey": 6666888,
+    "labour": 1830061,
+    "finishing": 11039040,
+    "other": 976799,
+    "per_sqft": 5391
+   }
+  },
+  {
+   "key": "1kc",
+   "id": "1_kanal_classical",
+   "plot": "1 Kanal",
+   "marla": 20,
+   "w": 50,
+   "l": 90,
+   "style": "Spanish Mediterranean",
+   "place": "Bahria Town",
+   "beds": 5,
+   "setbacks": {
+    "front": 10.0,
+    "rear": 7.0,
+    "side": 5.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 22.5,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 10.0,
+      "l": 10.75
+     },
+     {
+      "name": "Ots",
+      "w": 10.0,
+      "l": 6.25
+     },
+     {
+      "name": "Drawing Room",
+      "w": 11.5,
+      "l": 20.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.75,
+      "l": 20.0
+     },
+     {
+      "name": "Dining",
+      "w": 10.75,
+      "l": 20.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 7.0,
+      "l": 8.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 22.5,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Ots",
+      "w": 10.0,
+      "l": 6.25
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 15.5
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 4",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bedroom 5",
+      "w": 12.5,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 5",
+      "w": 7.0,
+      "l": 8.5
+     }
+    ]
+   ],
+   "covered_sqft": 3650,
+   "cost": {
+    "city": "Rawalpindi",
+    "total": 19677302,
+    "grey": 6442478,
+    "labour": 1755410,
+    "finishing": 10542400,
+    "other": 937014,
+    "per_sqft": 5392
+   }
+  },
+  {
+   "key": "2k",
+   "id": "2_kanal",
+   "plot": "2 Kanal",
+   "marla": 40,
+   "w": 75,
+   "l": 120,
+   "style": "Tropical Modern",
+   "place": "DHA Lahore",
+   "beds": 6,
+   "setbacks": {
+    "front": 20.75,
+    "rear": 8.375,
+    "side": 5.375
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 24.0,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 20.5,
+      "l": 10.75
+     },
+     {
+      "name": "Ots",
+      "w": 20.5,
+      "l": 6.25
+     },
+     {
+      "name": "Drawing Room",
+      "w": 13.125,
+      "l": 20.0
+     },
+     {
+      "name": "Dining",
+      "w": 10.75,
+      "l": 20.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 28.125,
+      "l": 20.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.125,
+      "l": 13.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 6.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 6.25,
+      "l": 6.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 11.125,
+      "l": 13.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 6.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.25,
+      "l": 6.5
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 11.0,
+      "l": 13.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 6.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 6.25,
+      "l": 6.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 24.0,
+      "l": 17.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Store",
+      "w": 7.5,
+      "l": 4.5
+     },
+     {
+      "name": "Study",
+      "w": 20.5,
+      "l": 10.75
+     },
+     {
+      "name": "Ots",
+      "w": 20.5,
+      "l": 6.25
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 12.5,
+      "l": 15.5
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Bath 4",
+      "w": 7.0,
+      "l": 7.75
+     },
+     {
+      "name": "Gym",
+      "w": 13.0,
+      "l": 15.5
+     },
+     {
+      "name": "Bedroom 5",
+      "w": 11.125,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 5",
+      "w": 6.25,
+      "l": 8.5
+     },
+     {
+      "name": "Bedroom 6",
+      "w": 11.125,
+      "l": 17.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 8.5
+     },
+     {
+      "name": "Bath 6",
+      "w": 6.25,
+      "l": 8.5
+     }
+    ]
+   ],
+   "covered_sqft": 4779,
+   "cost": {
+    "city": "Lahore",
+    "total": 24863987,
+    "grey": 7887385,
+    "labour": 2298843,
+    "finishing": 13493760,
+    "other": 1183999,
+    "per_sqft": 5202
+   }
+  }
+ ],
+ "rules": [
+  {
+   "authority": "LDA Lahore",
+   "band": "Less than 5-Marla",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.1, page 12",
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    0.0,
+    5.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "rear": 5.0,
+   "side": 0.0,
+   "storeys": 3.0,
+   "coverage": 80.0,
+   "height": 38.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "5 Marla & above but less than 10 marlas",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.1, page 12"
+   ],
+   "marla": [
+    5.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "rear": 5.0,
+   "side": 0.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "10 Marlas to 30 Marlas",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.1, page 12"
+   ],
+   "marla": [
+    10.0,
+    30.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "Above 30 Marlas but less than 2-kanals",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.1, page 12"
+   ],
+   "marla": [
+    30.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "2-kanals & above",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.1, page 12",
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    40.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "rear": 10.0,
+   "side": 10.0,
+   "side_note": "both sides",
+   "storeys": 4.0,
+   "coverage": 55.0,
+   "height": 45.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "5 Marla & above but less than 10 Marla",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    5.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 3.0,
+   "coverage": 75.0,
+   "height": 38.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "10 Marla & above but less than 1 Kanal",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    10.0,
+    20.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 4.0,
+   "coverage": 70.0,
+   "height": 45.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "1 Kanal to 30 Marla",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    20.0,
+    30.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 4.0,
+   "coverage": 65.0,
+   "height": 45.0
+  },
+  {
+   "authority": "LDA Lahore",
+   "band": "Above 30 Marlas but less than 2 kanals",
+   "document": "LDA Building and Zoning Regulations 2019 (with all amendments approved till 28-01-2020)",
+   "sources": [
+    "clause 2.2.3, page 13"
+   ],
+   "marla": [
+    30.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 4.0,
+   "coverage": 60.0,
+   "height": 45.0
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "2 Kanal Plot 75'x120'",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    40.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.75,
+   "rear": 8.375,
+   "side": 5.375,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "2 Kanal Plot 100'x90'",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    40.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.75,
+   "rear": 8.375,
+   "side": 5.375,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "1 Kanal Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    20.0,
+    20.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.75,
+   "rear": 5.375,
+   "side": 5.375,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "10 Marla Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    10.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.75,
+   "rear": 5.375,
+   "side": 5.375,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "9 Marla Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    9.0,
+    9.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 9.0,
+   "rear": 5.375,
+   "side": 4.75,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "8 Marla Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    8.0,
+    8.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 8.0,
+   "rear": 4.0,
+   "side": 4.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "7 Marla Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    7.0,
+    7.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 7.0,
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "5 Marla Plot",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 22(a), page 21"
+   ],
+   "marla": [
+    5.0,
+    5.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Lahore",
+   "band": "all residential",
+   "document": "DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026)",
+   "sources": [
+    "clause 23(a), page 22"
+   ],
+   "marla": [
+    0.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "height": 39.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "upto 200 sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    0.0,
+    200.0
+   ],
+   "coverage": 85.0,
+   "front": 5.0,
+   "rear": 3.0,
+   "side": 0.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "201 to 249 sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    201.0,
+    249.0
+   ],
+   "coverage": 75.0,
+   "front": 7.0,
+   "rear": 3.0,
+   "side": 3.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "250 to 399 sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    250.0,
+    399.0
+   ],
+   "coverage": 70.0,
+   "front": 10.0,
+   "rear": 3.0,
+   "side": 3.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "400 to 600 sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    400.0,
+    600.0
+   ],
+   "coverage": 68.0,
+   "front": 15.0,
+   "rear": 5.0,
+   "side": 5.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "601 to 800 sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    601.0,
+    800.0
+   ],
+   "coverage": 68.0,
+   "front": 18.0,
+   "rear": 5.0,
+   "side": 5.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "801 and above sq yd",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.54, page 46"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    801.0,
+    null
+   ],
+   "coverage": 60.0,
+   "front": 20.0,
+   "rear": 5.0,
+   "side": 5.0
+  },
+  {
+   "authority": "DHA Islamabad and Rawalpindi",
+   "band": "all residential",
+   "document": "DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023)",
+   "sources": [
+    "clause 8.56.2, page 46",
+    "clause 8.56.3, page 46"
+   ],
+   "marla": [
+    0.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 2.0,
+   "height": 37.0
+  }
+ ],
+ "builders": [
+  {
+   "builder": "AL Naafay Construction Company",
+   "city": "Lahore",
+   "scope": "labour",
+   "tier": "",
+   "low": 450.0,
+   "high": 450.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-11-12",
+   "url": "https://www.constructioncompanylahore.com/house-construction-rates/"
+  },
+  {
+   "builder": "AL Naafay Construction Company",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 2950.0,
+   "high": 2950.0,
+   "min_marla": 0,
+   "max_marla": 7.5,
+   "date": "2026-11-12",
+   "url": "https://www.constructioncompanylahore.com/house-construction-rates/"
+  },
+  {
+   "builder": "AL Naafay Construction Company",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 2900.0,
+   "high": 2900.0,
+   "min_marla": 7.5,
+   "max_marla": 15.0,
+   "date": "2026-11-12",
+   "url": "https://www.constructioncompanylahore.com/house-construction-rates/"
+  },
+  {
+   "builder": "AL Naafay Construction Company",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 2800.0,
+   "high": 2800.0,
+   "min_marla": 15.0,
+   "max_marla": 0,
+   "date": "2026-11-12",
+   "url": "https://www.constructioncompanylahore.com/house-construction-rates/"
+  },
+  {
+   "builder": "Glorious Builders",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 3000.0,
+   "high": 3250.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-11-05",
+   "url": "https://gloriousbuilders.com/construction-cost-in-pakistan-grey-structure-rate-sqft-glorious-builders/"
+  },
+  {
+   "builder": "Elegant Properties",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 3300.0,
+   "high": 4300.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-12-01",
+   "url": "https://elegantdha.com/construction-services/grey-structure/"
+  },
+  {
+   "builder": "Elegant Properties",
+   "city": "Lahore",
+   "scope": "turnkey",
+   "tier": "",
+   "low": 5500.0,
+   "high": 8500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-12-01",
+   "url": "https://elegantdha.com/construction-services/grey-structure/"
+  },
+  {
+   "builder": "Ahmed Construction Company (ACCO)",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "",
+   "low": 2800.0,
+   "high": 3500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-10-14",
+   "url": "https://acco.com.pk/grey-structure-construction-lahore/"
+  },
+  {
+   "builder": "Premium Constructions",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "grey",
+   "tier": "",
+   "low": 2800.0,
+   "high": 3900.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanyislamabad.com/"
+  },
+  {
+   "builder": "Premium Constructions",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "turnkey",
+   "tier": "standard",
+   "low": 6000.0,
+   "high": 8500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanyislamabad.com/"
+  },
+  {
+   "builder": "Premium Constructions",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "turnkey",
+   "tier": "premium",
+   "low": 8500.0,
+   "high": 11500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanyislamabad.com/"
+  },
+  {
+   "builder": "PakNest Builders",
+   "city": "Islamabad",
+   "scope": "grey",
+   "tier": "",
+   "low": 2000.0,
+   "high": 3800.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://paknestbuilders.com/construction-rates-2026/"
+  },
+  {
+   "builder": "PakNest Builders",
+   "city": "Islamabad",
+   "scope": "turnkey",
+   "tier": "standard",
+   "low": 5000.0,
+   "high": 6500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://paknestbuilders.com/construction-rates-2026/"
+  },
+  {
+   "builder": "PakNest Builders",
+   "city": "Islamabad",
+   "scope": "turnkey",
+   "tier": "premium",
+   "low": 6500.0,
+   "high": 9000.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://paknestbuilders.com/construction-rates-2026/"
+  },
+  {
+   "builder": "Construction Company DHA",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "grey",
+   "tier": "",
+   "low": 2500.0,
+   "high": 3700.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanydha.pk/cities/dha-islamabad-rawalpindi/phase-2/"
+  },
+  {
+   "builder": "Construction Company DHA",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "turnkey",
+   "tier": "",
+   "low": 6000.0,
+   "high": 8800.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanydha.pk/cities/dha-islamabad-rawalpindi/phase-2/"
+  },
+  {
+   "builder": "Construction Company DHA",
+   "city": "Karachi",
+   "scope": "grey",
+   "tier": "",
+   "low": 2400.0,
+   "high": 3500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanydha.pk/cities/dha-karachi/"
+  },
+  {
+   "builder": "Construction Company DHA",
+   "city": "Karachi",
+   "scope": "turnkey",
+   "tier": "",
+   "low": 5800.0,
+   "high": 9000.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026",
+   "url": "https://constructioncompanydha.pk/cities/dha-karachi/"
+  },
+  {
+   "builder": "Advanced Engineering & Construction (AEC)",
+   "city": "Karachi",
+   "scope": "grey",
+   "tier": "",
+   "low": 1800.0,
+   "high": 2800.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-12-09",
+   "url": "https://advancedengineering.com.pk/"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "economy",
+   "low": 3150.0,
+   "high": 3150.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "finishing",
+   "tier": "economy",
+   "low": 3500.0,
+   "high": 3500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "grey",
+   "tier": "economy",
+   "low": 3250.0,
+   "high": 3250.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "finishing",
+   "tier": "economy",
+   "low": 3700.0,
+   "high": 3700.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "standard",
+   "low": 3450.0,
+   "high": 3450.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "finishing",
+   "tier": "standard",
+   "low": 4200.0,
+   "high": 4200.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "grey",
+   "tier": "standard",
+   "low": 3600.0,
+   "high": 3600.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "finishing",
+   "tier": "standard",
+   "low": 4400.0,
+   "high": 4400.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "grey",
+   "tier": "premium",
+   "low": 3950.0,
+   "high": 3950.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Lahore",
+   "scope": "finishing",
+   "tier": "premium",
+   "low": 6300.0,
+   "high": 6300.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "grey",
+   "tier": "premium",
+   "low": 4050.0,
+   "high": 4050.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  },
+  {
+   "builder": "Avenir Developments",
+   "city": "Islamabad, Rawalpindi",
+   "scope": "finishing",
+   "tier": "premium",
+   "low": 6500.0,
+   "high": 6500.0,
+   "min_marla": 0,
+   "max_marla": 0,
+   "date": "2026-Q4",
+   "url": "https://avenirdevelopments.com/?p=73953"
+  }
+ ]
+}

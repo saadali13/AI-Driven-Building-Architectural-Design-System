@@ -6,6 +6,7 @@ import { BILLING_ENABLED } from './config/billing';
 import { AuthProvider } from './auth/AuthProvider';
 import { PublicConfigBanner } from './components/PublicConfigBanner';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
+import { SIZE_PAGES } from './seo/pages';
 import { RouteMeta } from './components/RouteMeta';
 import { Skeleton } from './design-system';
 import { useAuth } from './auth/useAuth';
@@ -27,6 +28,13 @@ const HomeownerMessagesRedirect: React.FC = () => {
   return <Navigate to={`/app/homeowner/marketplace?${next.toString()}`} replace />;
 };
 
+const SearchPages = () => import('./seo/SearchPages');
+const HouseDesignIndexPage = lazy(() => SearchPages().then((m) => ({ default: m.HouseDesignIndexPage })));
+const HouseSizePage = lazy(() => SearchPages().then((m) => ({ default: m.HouseSizePage })));
+const FrontElevationPage = lazy(() => SearchPages().then((m) => ({ default: m.FrontElevationPage })));
+const ConstructionCostPage = lazy(() => SearchPages().then((m) => ({ default: m.ConstructionCostPage })));
+const BylawsPage = lazy(() => SearchPages().then((m) => ({ default: m.BylawsPage })));
+const NakshaPage = lazy(() => SearchPages().then((m) => ({ default: m.NakshaPage })));
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const CoreFeaturesSection = lazy(() => import('./features/landing/CoreFeaturesSection').then((m) => ({ default: m.CoreFeaturesSection })));
 const HowItWorksPage = lazy(() => import('./features/landing/PublicInfoPages').then((m) => ({ default: m.HowItWorksPage })));
@@ -162,6 +170,14 @@ const AppRoutes: React.FC = () => {
               <Route path="/features" element={<CoreFeaturesSection headingAsPageTitle />} />
               <Route path="/how-it-works" element={<HowItWorksPage />} />
               <Route path="/gallery" element={<GalleryPage />} />
+              <Route path="/house-design" element={<HouseDesignIndexPage />} />
+              {SIZE_PAGES.map((p) => (
+                <Route key={p.slug} path={p.path} element={<HouseSizePage slug={p.slug} />} />
+              ))}
+              <Route path="/front-elevation-design" element={<FrontElevationPage />} />
+              <Route path="/house-construction-cost" element={<ConstructionCostPage />} />
+              <Route path="/building-bylaws" element={<BylawsPage />} />
+              <Route path="/ghar-ka-naksha" element={<NakshaPage />} />
               <Route path="/templates" element={<PublicTemplatesPage />} />
               <Route path="/professionals" element={<ProfessionalsPage />} />
               <Route path="/pricing" element={BILLING_ENABLED ? <PricingPage /> : <Navigate to="/" replace />} />

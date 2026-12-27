@@ -2547,25 +2547,19 @@ def synthesize_design(
                 typo_layout["rag_context"] = _intent.get("context")
             if _prog_obj is not None and isinstance(typo_layout, dict):
                 typo_layout["program_override"] = dict(_po)
-            # the same client asking for the same brief again gets a new house, not the last one redrawn
+            # the same brief again, from this client or another one, gets a new house and not the last one redrawn
             _own = kwargs.get("variety_owner")
             if _own is not None and not _change and typo_layout.get("success"):
                 try:
                     from generation import variety as _var
                     _bk = _var.brief_key(ctx["brief"], ctx["W"], ctx["L"])
-                    _seen = set(_var.used(_own, _bk)["keys"])
-                    typo_layout.setdefault("front_variation", _var.front_for(_own, _bk))
-                    if _seen and _var.layout_key(typo_layout) in _seen:
-                        _t_var = time.monotonic()
-                        for _k in range(1, 5):
-                            if time.monotonic() - _t_var > 8.0:
-                                break                    # a tight brief: few plans fit it, and each search is long
-                            _alt = _program_solve(**dict(_solve_kw, variant_index=_v_idx + _k), explore_alternatives=False)
-                            if _alt.get("success") and _var.layout_key(_alt) not in _seen:
-                                _alt["front_variation"] = typo_layout["front_variation"]
-                                _alt["variant_index"] = _v_idx
-                                typo_layout = _alt
-                                break
+                    _front_v = typo_layout.get("front_variation") or _var.front_for(_own, _bk, len(_var.given(typo_layout)))
+                    if _prog_obj is None:
+                        typo_layout = _var.choose_new(
+                            typo_layout, lambda k: _program_solve(**dict(_solve_kw, variant_index=_v_idx + k),
+                                                                  explore_alternatives=False, keep_pool=True), _own, _bk)
+                    typo_layout["variant_index"] = _v_idx
+                    typo_layout["front_variation"] = _front_v
                 except Exception as _e_var:
                     print(f"[variety] skipped: {_e_var}")
         if typo_layout.get("status") == "NEEDS_USER_CHOICE":
