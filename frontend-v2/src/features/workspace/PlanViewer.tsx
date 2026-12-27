@@ -649,7 +649,7 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
       className="flex flex-col bg-[#EEF0F3] border border-line rounded-[12px] overflow-hidden"
     >
       {/* One-row 44px Toolbar */}
-      <div className="h-11 px-3 glass-panel bg-white border-b border-line flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+      <div className="min-h-11 px-3 py-1.5 glass-panel bg-white border-b border-line flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 shrink-0">
         {/* Floor tabs */}
         <div className="flex items-center gap-1 bg-[#FAF8F5] p-0.5 rounded-[7px] border border-line shrink-0">
           {floors.map((fl, idx) => {
@@ -712,7 +712,7 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
         </div>
 
         {/* View / Zoom / Downloads / Collapse */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex max-w-full flex-wrap items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -737,18 +737,6 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
           >
             Fit page
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSelectedRoomId(null);
-              userZoomedRef.current = false;
-              animateToTransform(fitPageTransform());
-            }}
-            title="Reset to 100%"
-          >
-            100%
-          </Button>
           <Button variant="ghost" size="sm" onClick={() => zoomAtPoint(0.8)} aria-label="Zoom out">
             <ZoomOut className="h-3.5 w-3.5" />
           </Button>
@@ -764,7 +752,7 @@ export const PlanViewer: React.FC<PlanViewerProps> = ({
 
           {onSwitchTo3D && (
             <Button variant="secondary" size="sm" onClick={onSwitchTo3D} leftIcon={<Box className="h-3.5 w-3.5" />}>
-              2D ⇄ 3D
+              See in 3D
             </Button>
           )}
           <Button

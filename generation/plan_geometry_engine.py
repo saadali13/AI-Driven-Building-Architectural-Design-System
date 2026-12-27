@@ -872,6 +872,9 @@ def build_wall_geometry(rooms: List[Dict[str, Any]], doors: List[Dict[str, Any]]
     if not enclosed:
         return {"building": Polygon(), "solid": Polygon(), "walls": Polygon()}
     building = unary_union(enclosed)
+    # sizes rounded to a hundredth can leave a hair between two rooms; it is not open air, and treating it so put two
+    # outside walls there and closed the door between them
+    building = building.buffer(0.02, join_style="mitre").buffer(-0.02, join_style="mitre")
     inner = building.buffer(-EXT_WALL, join_style="mitre")
     ext_ring = building.difference(inner)
     lines = unary_union([b.boundary for b in enclosed])

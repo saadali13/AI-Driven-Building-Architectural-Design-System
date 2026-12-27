@@ -28,6 +28,8 @@ import { GuidedFormMethod } from './GuidedFormMethod';
 import { InterviewMethod } from './InterviewMethod';
 import { BriefReviewGate, BriefReading } from './BriefReviewGate';
 import { DesignResultView } from './DesignResultView';
+import { getDesignTitle } from './projectHelpers';
+import { useAuth } from '../../auth/useAuth';
 import { GenerationProgressCard, resolveGenerationStageIndex } from './GenerationProgressCard';
 import { PlotImageCard, PlotImageDetails } from './PlotImageCard';
 import type { ImprovePromptResult } from './PromptImprovePanel';
@@ -73,7 +75,7 @@ const EXAMPLE_CHIPS = [
 ];
 
 export const NewDesignPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const presetParam = searchParams.get('preset');
   const projectIdParam = searchParams.get('projectId');
   const templatePromptParam = searchParams.get('templatePrompt') || searchParams.get('prompt');
@@ -136,6 +138,8 @@ export const NewDesignPage: React.FC = () => {
   } | null>(null);
   const timerRef = useRef<number | null>(null);
   const pollingRef = useRef<boolean>(false);
+  const shownRef = useRef<string | null>(null);
+  const { refreshMe } = useAuth();
 
   // Result state
   const [designResult, setDesignResult] = useState<any>(null);
@@ -220,6 +224,13 @@ export const NewDesignPage: React.FC = () => {
         stopTimer();
         setDesignResult(res);
         setStage('result');
+        const made = res?.root_project_id || res?.project_id;
+        if (made && res?.images) {
+          // the address names the design: refreshing the page, or coming back to it, shows it again
+          shownRef.current = made;
+          setSearchParams({ projectId: made }, { replace: true });
+        }
+        void refreshMe?.();                                   // the day's count in the header
       } catch (err: any) {
         stopTimer();
         try {
@@ -265,7 +276,7 @@ export const NewDesignPage: React.FC = () => {
         pollingRef.current = false;
       }
     },
-    [startTimerFrom, stopTimer]
+    [startTimerFrom, stopTimer, setSearchParams, refreshMe]
   );
 
   // Resume active job on page refresh OR load templatePrompt / projectId
@@ -305,18 +316,27 @@ export const NewDesignPage: React.FC = () => {
       return;
     }
 
-    if (!projectIdParam) return;
+    if (!projectIdParam) {
+      // "New Design" in the menu while a finished design is open: a fresh page, not the old design again
+      if (shownRef.current) {
+        shownRef.current = null;
+        setDesignResult(null);
+        setBriefReading(null);
+        setPromptText('');
+        setStage('input');
+      }
+      return;
+    }
+    if (shownRef.current === projectIdParam) return;       // it is the design on screen
     apiService
-      .getProjects()
-      .then((list) => {
-        const match = (list || []).find(
-          (p: any) => (p.project_id || p.id) === projectIdParam
-        );
-        if (match) {
-          setDesignResult(match);
-          if (match.prompt) setPromptText(match.prompt);
-          setStage('result');
-        }
+      .getProject(projectIdParam)
+      .then((res) => {
+        const found = res?.design ?? res;
+        if (!found?.project_id) return;
+        shownRef.current = projectIdParam;
+        setDesignResult(found);
+        if (found.brief) setPromptText(found.brief);
+        setStage('result');
       })
       .catch(() => {});
   }, [projectIdParam, templatePromptParam, pollJobUntilDone]);
@@ -537,6 +557,8 @@ export const NewDesignPage: React.FC = () => {
     );
   };
 
+  const finished = stage === 'result' && !needsDecisionOrFix && Boolean(designResult?.images);
+
   // while the architect is asking, the page steps back: no tabs, no picture button, a short heading
   const talk = stage === 'input' && method === 'interview' && talking;
 
@@ -544,9 +566,9 @@ export const NewDesignPage: React.FC = () => {
     <div className={talk ? 'space-y-4' : 'space-y-6'}>
       <div className={`flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[var(--border)] pb-4 ${talk ? 'hidden lg:flex' : 'flex'}`}>
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl text-[var(--ink)] tracking-tight">New Design</h1>
+          <h1 className="font-display text-2xl sm:text-3xl text-[var(--ink)] tracking-tight">{finished ? 'Your design is ready' : 'New Design'}</h1>
           <p className={`text-sm text-[var(--muted)] mt-1 ${talk ? 'hidden' : ''}`}>
-            Pick the plot, rooms and style, or write it in your own words. You check the brief before anything is drawn.
+            {finished ? 'Look at the floor plans first, then the front and the 3D house. Everything can still be changed.' : 'Pick the plot, rooms and style, or write it in your own words. You check the brief before anything is drawn.'}
           </p>
         </div>
 
@@ -1166,7 +1188,14 @@ export const NewDesignPage: React.FC = () => {
                     brief={designResult.brief || designResult.prompt || promptText}
                     latestRequest={designResult.change_request}
                     version={designResult.version || 1}
-                    onEditBrief={isReadOnly ? undefined : () => setStage('input')}
+                    onEditBrief={isReadOnly ? undefined : () => {
+                      setPromptText(designResult.brief || designResult.prompt || promptText);
+                      shownRef.current = null;
+                      setSearchParams({}, { replace: true });
+                      setMethod('prompt');
+                      setStage('input');
+                      window.scrollTo({ top: 0 });
+                    }}
                   />
                   <DesignResultView
                     key={`${pid}-${designResult.version || 1}`}
@@ -1187,7 +1216,7 @@ export const NewDesignPage: React.FC = () => {
                     open={shareOpen}
                     onClose={() => setShareOpen(false)}
                     projectId={pid}
-                    projectTitle={designResult.title || designResult.name}
+                    projectTitle={getDesignTitle(designResult)}
                   />
 
                   <RefineDesignDrawer

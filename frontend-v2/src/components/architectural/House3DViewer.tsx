@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { addFitout } from './houseFitout';
+import { FloorGrid, TourPlayer, planTour, roomLabel, roomSize, standIn, type P2, type TourPlan, type TourStop } from './houseTour';
 import * as THREE from 'three';
 import { buildFurniture } from './houseFurniture';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -70,6 +72,9 @@ const FINISH: Record<string, string> = {
 };
 const EYE = 5.25;
 const MAX_STEP = 1.6;
+const OUT_FOV = 42;
+/** wide enough to take in a room; an upright phone shows less to the sides, so it looks a little wider */
+const inFov = (aspect: number) => (aspect < 0.8 ? 82 : aspect < 1.2 ? 74 : 68);
 const INTERIOR_WALL = '#F4F1EA';
 
 type TimeOfDay = 'morning' | 'noon' | 'evening';
@@ -2311,8 +2316,9 @@ export function buildHouse(
   }
 
   applyWorldUVs(root);
+  addFitout(sc, lvl, ceil, mergeStaticGroup);
 
-  return { root, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves, vehiclesReady: Promise.all(vehicles) };
+  return { root, glassM, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves, vehiclesReady: Promise.all(vehicles) };
 }
 
 export type ViewName = 'corner' | 'street' | 'left' | 'aerial' | 'rear' | 'top';
@@ -2342,11 +2348,16 @@ export default function House3DViewer({
   sceneUrl,
   height: wantedHeight = 640,
   brief,
+  active = true,
 }: {
   sceneUrl: string;
   height?: number;
   brief?: string;
+  /** false while another tab is in front: nothing is drawn, so the page stays light */
+  active?: boolean;
 }) {
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const mountRef = useRef<HTMLDivElement | null>(null);
   // a phone gets a frame it can show whole; turning the phone re-fits it
   const fitHeight = () => (typeof window === 'undefined' || window.innerWidth >= 1024 ? wantedHeight
@@ -2368,7 +2379,17 @@ export default function House3DViewer({
   const [room, setRoom] = useState<string>('');
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('noon');
   const [guidedTour, setGuidedTour] = useState(false);
-  const [walkPos, setWalkPos] = useState<{ x: number; y: number; level: number }>({ x: 0, y: 0, level: 0 });
+  const [walkPos, setWalkPos] = useState<{ level: number }>({ level: 0 });
+  /** goes up each time the house is drawn anew (another quality): what the buttons had set is then set again */
+  const [built, setBuilt] = useState(0);
+  const [tour, setTour] = useState<{ stop: TourStop; index: number; count: number; playing: boolean; ended: boolean } | null>(null);
+  const [tourSpeed, setTourSpeed] = useState(1);
+  const [full, setFull] = useState(false);
+  const [note, setNote] = useState('');
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const darkRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const dotRef = useRef<SVGGElement | null>(null);
   const [quality, setQuality] = useState<QualityLevel>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'low' : 'high'
   );
@@ -2389,7 +2410,6 @@ export default function House3DViewer({
   );
   const touchJoyRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const joyOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const lookLastRef = useRef<{ x: number; y: number } | null>(null);
   const stateRef = useRef<any>({});
 
   useEffect(() => {
@@ -2413,7 +2433,7 @@ export default function House3DViewer({
     const el = mountRef.current;
     const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low' });
     renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(el.clientWidth, height);
+    renderer.setSize(el.clientWidth, el.clientHeight || height);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = quality === 'low' ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
@@ -2485,10 +2505,11 @@ export default function House3DViewer({
     };
     makeEnv(timeOfDay);
 
-    const cam = new THREE.PerspectiveCamera(42, el.clientWidth / height, 0.5, 2200);
+    const cam = new THREE.PerspectiveCamera(OUT_FOV, el.clientWidth / (el.clientHeight || height), 0.5, 2200);
     const W = scene.plot.w, L = scene.plot.l;
     const home = homeView(W, L, el.clientWidth / height);
     cam.position.copy(home.pos);
+    cam.rotation.order = 'YXZ';
 
     const hemi = new THREE.HemisphereLight('#FFFFFF', '#7A8A6A', preset.hemiInt + (quality === 'low' ? 0.35 : 0));
     s3.add(hemi);
@@ -2568,19 +2589,56 @@ export default function House3DViewer({
       }
     }
 
-    const walk = new PointerLockControls(cam, renderer.domElement);
     const keys: Record<string, boolean> = {};
-    const kd = (e: KeyboardEvent) => { keys[e.code] = true; };
+    const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName || '');
+    const kd = (e: KeyboardEvent) => {
+      if (stateRef.current.mode !== 'walk' || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code.startsWith('Arrow')) e.preventDefault();       // the page must not scroll while walking
+      keys[e.code] = true;
+    };
     const ku = (e: KeyboardEvent) => { keys[e.code] = false; };
+    const letGo = () => { for (const k of Object.keys(keys)) keys[k] = false; };
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
+    window.addEventListener('blur', letGo);
+
+    // inside the house: drag to look round, click the floor to walk there
+    let drag: { x: number; y: number; moved: number } | null = null;
+    const pdown = (e: PointerEvent) => {
+      if (stateRef.current.mode !== 'walk') return;
+      drag = { x: e.clientX, y: e.clientY, moved: 0 };
+      renderer.domElement.setPointerCapture?.(e.pointerId);
+    };
+    const pmove = (e: PointerEvent) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = stateRef.current;
+      drag = { x: e.clientX, y: e.clientY, moved: drag.moved + Math.hypot(dx, dy) };
+      const k = 0.0042;
+      if (now.player) {
+        if (now.player.playing) { now.player.playing = false; now.tell?.(); }     // looking round pauses the tour
+        now.player.look(dx * k, dy * k);
+      } else {
+        cam.rotation.y += dx * k;
+        cam.rotation.x = Math.max(-1.2, Math.min(1.2, cam.rotation.x + dy * k));
+      }
+    };
+    const pup = (e: PointerEvent) => {
+      const click = drag && drag.moved < 6;
+      drag = null;
+      if (click && !stateRef.current.player) stateRef.current.walkToScreen?.(e.clientX, e.clientY);
+    };
+    const pcancel = () => { drag = null; };
+    renderer.domElement.addEventListener('pointerdown', pdown);
+    renderer.domElement.addEventListener('pointermove', pmove);
+    renderer.domElement.addEventListener('pointerup', pup);
+    renderer.domElement.addEventListener('pointercancel', pcancel);
 
     const ray = new THREE.Raycaster();
     const down = new THREE.Raycaster();
     const clock = new THREE.Clock();
     let raf = 0;
     const st = stateRef.current;
-    Object.assign(st, { renderer, s3, cam, orbit, walk, house, cloudsGroup, interior, fill, sun, hemi, skyMat, skyTex, keys, W, L, tourIdx: 0, fps: 60, makeEnv });
+    Object.assign(st, { renderer, s3, cam, orbit, house, cloudsGroup, interior, fill, sun, hemi, skyMat, skyTex, keys, W, L, fps: 60, makeEnv, way: null, lite: false });
     (el as any).__house3d = st;
 
     // Pre-allocated scratch vectors for zero-GC tick()
@@ -2593,28 +2651,56 @@ export default function House3DViewer({
     const _downDir = new THREE.Vector3(0, -1, 0);
     const _compassDir = new THREE.Vector3();
 
+    const levelAt = (feet: number) => {
+      let cur = scene.levels[0]?.level ?? 0;
+      for (const l of scene.levels) if (l.z0 <= feet + 0.6) cur = Math.max(cur, l.level);
+      return cur;
+    };
+    const grid = (lv: number): FloorGrid => {
+      const all: Record<number, FloorGrid> = (st.grids ||= {});
+      return (all[lv] ||= (st.plan as TourPlan | undefined)?.grids.find((g) => g.level === lv) || new FloorGrid(scene, lv));
+    };
+    st.grid = grid;
+    st.walkToScreen = (cx: number, cy: number) => {
+      const box = renderer.domElement.getBoundingClientRect();
+      const at = new THREE.Vector2(((cx - box.left) / box.width) * 2 - 1, -((cy - box.top) / box.height) * 2 + 1);
+      const pick = new THREE.Raycaster();
+      pick.setFromCamera(at, cam);
+      const lv = levelAt(cam.position.y - EYE), z = scene.levels.find((l) => l.level === lv)?.z0 ?? 0;
+      const seen = pick.intersectObjects([...house.walkable, ...(house.wallsByLevel[lv] || [])], false)[0];
+      if (!seen || Math.abs(seen.point.y - z) > 1.2) return;                       // a wall, or another floor
+      const from: P2 = [cam.position.x, -cam.position.z], to: P2 = [seen.point.x, -seen.point.z];
+      st.way = grid(lv).walk(from, to)?.slice(1) || null;
+    };
+
     const tick = (dt: number) => {
       if (st.mode === 'walk') {
         const feet = cam.position.y - EYE;
-        let cur = scene.levels[0]?.level ?? 0;
-        for (const l of scene.levels) if (l.z0 <= feet + 0.6) cur = Math.max(cur, l.level);
+        const cur = levelAt(feet);
         st.curLevel = cur;
 
-        if (st.guidedTour) {
-          const tourRooms = scene.rooms.filter((r) => r.level === 0 && r.enclosed !== false && r.category !== 'stair');
-          if (tourRooms.length > 0) {
-            const targetRoom = tourRooms[st.tourIdx % tourRooms.length];
-            const tx = (targetRoom.x0 + targetRoom.x1) / 2;
-            const tz = -((targetRoom.y0 + targetRoom.y1) / 2);
-            const dx = tx - cam.position.x, dz = tz - cam.position.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist < 1.5) st.tourIdx = (st.tourIdx + 1) % tourRooms.length;
-            else {
-              cam.position.x += (dx / dist) * Math.min(dist, 6 * dt);
-              cam.position.z += (dz / dist) * Math.min(dist, 6 * dt);
-              cam.lookAt(tx, cam.position.y, tz);
-            }
+        if (st.player) {
+          const f = (st.player as TourPlayer).step(dt);
+          if (darkRef.current) darkRef.current.style.opacity = String(f.dark);
+          if (barRef.current) barRef.current.style.transform = `scaleX(${st.player.progress.toFixed(4)})`;
+          if (f.out) {
+            const aspect = cam.aspect, k = f.out.k, soft = k * k * (3 - 2 * k);
+            const a = homeView(W, L, aspect, f.out.view === 'arrive' ? 'corner' : 'street'), b = homeView(W, L, aspect, f.out.view === 'arrive' ? 'street' : 'aerial');
+            // turn round the house, do not cut through it
+            const mid = a.target.clone().lerp(b.target, soft), va = a.pos.clone().sub(a.target), vb = b.pos.clone().sub(b.target);
+            const sa = new THREE.Spherical().setFromVector3(va), sb = new THREE.Spherical().setFromVector3(vb);
+            const s = new THREE.Spherical(sa.radius + (sb.radius - sa.radius) * soft, sa.phi + (sb.phi - sa.phi) * soft, sa.theta + (sb.theta - sa.theta) * soft);
+            cam.position.setFromSpherical(s).add(mid);
+            cam.lookAt(mid);
+          } else if (f.pose) {
+            cam.position.set(f.pose.x, f.pose.z, -f.pose.y);
+            cam.rotation.set(f.pose.pitch, f.pose.yaw, 0);
           }
+          const wantFov = f.out ? OUT_FOV : inFov(cam.aspect);
+          if (cam.fov !== wantFov) { cam.fov = wantFov; cam.near = f.out ? 0.5 : 0.2; cam.updateProjectionMatrix(); }
+          st.outside = Boolean(f.out);
+          const key = `${f.stop}|${st.player.playing}|${st.player.ended}`;
+          if (key !== st.tourKey) { st.tourKey = key; st.tell?.(); }
         } else {
           const speed = (keys.ShiftLeft ? 16 : 8) * dt;
           cam.getWorldDirection(_fwd);
@@ -2622,13 +2708,22 @@ export default function House3DViewer({
           _fwd.normalize();
           _right.crossVectors(_fwd, _up).normalize();
           _move.set(0, 0, 0);
+          if (keys.ArrowLeft) cam.rotation.y += 1.7 * dt;
+          if (keys.ArrowRight) cam.rotation.y -= 1.7 * dt;
           if (keys.KeyW || keys.ArrowUp) _move.add(_fwd);
           if (keys.KeyS || keys.ArrowDown) _move.sub(_fwd);
-          if (keys.KeyD || keys.ArrowRight) _move.add(_right);
-          if (keys.KeyA || keys.ArrowLeft) _move.sub(_right);
+          if (keys.KeyD) _move.add(_right);
+          if (keys.KeyA) _move.sub(_right);
           if (Math.abs(touchJoyRef.current.y) > 0.12) _move.addScaledVector(_fwd, -touchJoyRef.current.y);
           if (Math.abs(touchJoyRef.current.x) > 0.12) _move.addScaledVector(_right, touchJoyRef.current.x);
 
+          if (_move.lengthSq() > 0) st.way = null;
+          else if (st.way?.length) {
+            const [wx, wy] = st.way[0] as P2, dx = wx - cam.position.x, dz = -wy - cam.position.z, d = Math.hypot(dx, dz);
+            const go = Math.min(d, 7 * dt);
+            if (d > 0.01) { cam.position.x += (dx / d) * go; cam.position.z += (dz / d) * go; }
+            if (d - go < 0.05) st.way.shift();
+          }
           if (_move.lengthSq() > 0) {
             _move.normalize();
             const walls = cur > 0
@@ -2651,7 +2746,7 @@ export default function House3DViewer({
         _downOrigin.set(cam.position.x, feet + MAX_STEP, cam.position.z);
         down.set(_downOrigin, _downDir);
         down.far = 60;
-        const g0 = down.intersectObjects(house.walkable, false)[0];
+        const g0 = st.player ? undefined : down.intersectObjects(house.walkable, false)[0];
         if (g0) {
           const target = g0.point.y + EYE;
           cam.position.y = target > cam.position.y ? target : cam.position.y + (target - cam.position.y) * Math.min(1, dt * 10);
@@ -2660,10 +2755,16 @@ export default function House3DViewer({
         const inside = (q: Scene3D['rooms'][number]) => q.level === cur && px >= q.x0 && px <= q.x1 && py >= q.y0 && py <= q.y1;
         const r = scene.rooms.find((q) => q.enclosed !== false && inside(q)) || scene.rooms.find(inside);
         const lvName = scene.levels.find((l) => l.level === cur)?.label || '';
-        const name = `${r ? r.name : (py < 0 ? 'Street' : 'Outside')}${lvName ? ` - ${lvName.charAt(0) + lvName.slice(1).toLowerCase()}` : ''}`;
+        const name = `${r ? roomLabel(r) : (py < 0 ? 'Street' : 'Outside')}${lvName ? ` - ${lvName.charAt(0) + lvName.slice(1).toLowerCase()}` : ''}`;
         if (name !== st.room) { st.room = name; setRoom(name); }
-        setWalkPos({ x: px, y: py, level: cur });
-        interior.position.set(cam.position.x, cam.position.y + 2, cam.position.z);
+        if (cur !== st.shownLevel) { st.shownLevel = cur; setWalkPos({ level: cur }); }
+        dotRef.current?.setAttribute('transform', `translate(${Math.max(0, Math.min(W, px)).toFixed(2)} ${Math.max(0, Math.min(L, L - py)).toFixed(2)}) rotate(${((-cam.rotation.y * 180) / Math.PI).toFixed(1)})`);
+        // the light hangs in the middle of the room, it is not a torch in the visitor's hand
+        const lampY = (scene.levels.find((l) => l.level === cur)?.z0 ?? 0) + 8.2, k = Math.min(1, dt * 3);
+        interior.position.x += ((r ? (r.x0 + r.x1) / 2 : px) - interior.position.x) * k;
+        interior.position.z += ((r ? -(r.y0 + r.y1) / 2 : cam.position.z) - interior.position.z) * k;
+        interior.position.y = lampY;
+        interior.intensity += ((r && !st.outside ? 5 : 0) - interior.intensity) * k;
       } else {
         orbit.update();
         if (cam.position.y < 2.2) cam.position.y = 2.2;
@@ -2694,11 +2795,12 @@ export default function House3DViewer({
     let fpsT = performance.now();
     let lowStreak = 0;
     st.renderNow = () => {
-      if (composer && st.mode !== 'walk') composer.render();
+      if (composer && !(st.mode === 'walk' && st.lite)) composer.render();
       else renderer.render(s3, cam);
     };
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      if (!activeRef.current || document.hidden) { clock.getDelta(); return; }
       tick(Math.min(0.05, clock.getDelta()));
       st.renderNow();
       frames += 1;
@@ -2707,6 +2809,7 @@ export default function House3DViewer({
         const nextFps = Math.round((frames * 1000) / (nowMs - fpsT));
         st.fps = nextFps;
         lowStreak = nextFps < 15 ? lowStreak + 1 : 0;
+        if (st.mode === 'walk' && lowStreak >= 2) st.lite = true;       // a slow computer walks without the soft shading
         setSlowGraphics(lowStreak >= 5);
         frames = 0;
         fpsT = nowMs;
@@ -2714,19 +2817,26 @@ export default function House3DViewer({
     };
     loop();
     const onResize = () => {
-      renderer.setSize(el.clientWidth, height);
-      composer?.setSize(el.clientWidth, height);
-      cam.aspect = el.clientWidth / height;
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      composer?.setSize(w, h);
+      cam.aspect = w / h;
       cam.updateProjectionMatrix();
     };
+    // the frame also changes size without the window: full screen, the menu closing, a side panel opening
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    watch?.observe(el);
     window.addEventListener('resize', onResize);
+    setBuilt((n) => n + 1);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
+      window.removeEventListener('blur', letGo);
+      watch?.disconnect();
       orbit.dispose();
-      walk.unlock?.();
       st.skyTex?.dispose?.();
       pmrem?.dispose();
       envTex?.dispose();
@@ -2735,13 +2845,16 @@ export default function House3DViewer({
       renderer.dispose();
       if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
     };
-  }, [scene, height, quality, brief]);
+  }, [scene, quality, brief]);
 
   function goTo(view: ViewName) {
     const st = stateRef.current;
     const el = mountRef.current;
     if (!st.cam || !st.orbit || !el) return;
     const v = homeView(st.W, st.L, el.clientWidth / Math.max(1, el.clientHeight || height), view);
+    st.cam.fov = OUT_FOV;
+    st.cam.near = 0.5;
+    st.cam.updateProjectionMatrix();
     st.cam.position.copy(v.pos);
     st.orbit.target.copy(v.target);
     st.orbit.update();
@@ -2753,7 +2866,7 @@ export default function House3DViewer({
     if (carPaint === null || !st.house) return;
     const p = CAR_PAINTS[carPaint];
     for (const cp of st.house.carPaints) if (cp.car === 0) { cp.mat.color.set(p.hex); cp.mat.metalness = p.metal; }
-  }, [carPaint, scene, quality]);
+  }, [carPaint, built]);
 
   // Toggle "House only" view without rebuilding geometry, and persist per design
   useEffect(() => {
@@ -2777,7 +2890,7 @@ export default function House3DViewer({
       }
     }
     houseOnlyInitRef.current = true;
-  }, [houseOnly, sceneUrl, scene, quality, height]);
+  }, [houseOnly, sceneUrl, built]);
 
   // Update time-of-day lighting & sky dome without rebuilding geometry
   useEffect(() => {
@@ -2811,7 +2924,7 @@ export default function House3DViewer({
     st.hemi.intensity = preset.hemiInt;
     st.makeEnv?.(timeOfDay);
     st.renderer.shadowMap.needsUpdate = true;
-  }, [timeOfDay]);
+  }, [timeOfDay, built]);
 
   useEffect(() => {
     const st = stateRef.current;
@@ -2822,43 +2935,96 @@ export default function House3DViewer({
       const lv = Number(k);
       (g as THREE.Group).visible = upto >= 99 || lv < upto;
     }
-  }, [showUpTo, mode, walkLevel, scene]);
+  }, [showUpTo, mode, built]);
 
+  /** Stands in a room, looking across it. */
+  function goToRoom(r: Scene3D['rooms'][number]) {
+    const st = stateRef.current;
+    if (!st.cam || !scene) return;
+    setGuidedTour(false);
+    const z = scene.levels.find((l) => l.level === r.level)?.z0 ?? 0, stand = st.grid ? standIn(st.grid(r.level), r) : null;
+    st.way = null;
+    st.cam.position.set(stand ? stand.at[0] : (r.x0 + r.x1) / 2, z + EYE, -(stand ? stand.at[1] : (r.y0 + r.y1) / 2));
+    st.cam.rotation.set(-0.08, stand ? stand.yaw : 0, 0);
+  }
+
+  const enterLevel = (lv: number) => {
+    if (!scene) return;
+    setWalkLevel(lv);
+    const rs = scene.rooms.filter((q) => q.level === lv && q.enclosed !== false && q.category !== 'stair');
+    const pick = rs.find((q) => q.category === 'lounge') || [...rs].sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0] || scene.rooms.find((q) => q.level === lv);
+    if (pick) goToRoom(pick);
+  };
+
+  // outside, walking or on the tour: the camera is handed over here
   useEffect(() => {
     const st = stateRef.current;
     if (!st.cam || !scene) return;
     st.mode = mode;
-    for (const lf of st.house?.extLeaves || []) lf.visible = mode !== 'walk';
-    st.walkLevel = walkLevel;
-    st.guidedTour = guidedTour;
-    if (mode === 'walk') {
-      st.orbit.enabled = false;
-      st.interior.intensity = 6.0;
-      st.fill.intensity = 0.9;
-      const lv = scene.levels.find((l) => l.level === walkLevel) || scene.levels[0];
-      if (walkLevel > 0) {
-        const rs = scene.rooms.filter((q) => q.level === walkLevel && q.enclosed !== false && q.category !== 'stair');
-        const pick = rs.find((q) => /LOUNGE|LIVING/i.test(q.name)) ||
-          rs.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0];
-        if (pick) {
-          const cx = (pick.x0 + pick.x1) / 2, cy = pick.y0 + (pick.y1 - pick.y0) * 0.7;
-          st.cam.position.set(cx, lv.z0 + EYE, -cy);
-          st.cam.lookAt(cx, lv.z0 + EYE, -(pick.y0 - 10));
-        }
-      } else if (walkLevel === 0) {
-        const gate = scene.boundary.gate;
-        const gx = gate ? (gate[0] + gate[1]) / 2 : scene.plot.w / 2;
-        st.cam.position.set(gx, EYE, 10);
-        st.cam.lookAt(gx, EYE, -(scene.plot.l * 0.45));
-      }
-    } else {
-      st.orbit.enabled = true;
-      st.interior.intensity = 0.0;
-      st.fill.intensity = 0.0;
-      st.walk.unlock?.();
-      goTo('corner');
+    st.way = null;
+    const indoors = mode === 'walk';
+    for (const lf of st.house?.extLeaves || []) lf.visible = !indoors;
+    // from inside, a window is something to look through; from the street it mirrors the sky
+    const gl = st.house?.glassM as THREE.MeshStandardMaterial | undefined;
+    if (gl) { gl.userData.out ??= { o: gl.opacity, e: gl.envMapIntensity }; gl.opacity = indoors ? 0.16 : gl.userData.out.o; gl.envMapIntensity = indoors ? 0.35 : gl.userData.out.e; }
+    st.orbit.enabled = !indoors;
+    st.fill.intensity = indoors ? 0.85 : 0;
+    if (!indoors) { st.interior.intensity = 0; st.outside = false; goTo('corner'); return; }
+    st.cam.fov = inFov(st.cam.aspect);
+    st.cam.near = 0.2;
+    st.cam.updateProjectionMatrix();
+    if (guidedTour) return;
+    const gate = scene.boundary.gate;
+    st.cam.position.set(gate ? (gate[0] + gate[1]) / 2 : scene.plot.w / 2, EYE, 10);
+    st.cam.rotation.set(0, 0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, built, scene]);
+
+  // the guided tour itself
+  useEffect(() => {
+    const st = stateRef.current;
+    if (!st.cam || !scene) return;
+    if (!guidedTour || mode !== 'walk') {
+      st.player = null;
+      st.outside = false;
+      st.tourKey = '';
+      setTour(null);
+      if (darkRef.current) darkRef.current.style.opacity = '0';
+      if (mode === 'walk') { st.cam.fov = inFov(st.cam.aspect); st.cam.near = 0.2; st.cam.updateProjectionMatrix(); }
+      return;
     }
-  }, [mode, walkLevel, guidedTour, scene]);
+    if (!st.plan || st.plan.of !== scene) st.plan = Object.assign(planTour(scene), { of: scene });
+    st.grids = null;
+    const player = new TourPlayer(st.plan);
+    player.speed = tourSpeed;
+    st.player = player;
+    st.tell = () => setTour({ stop: st.plan.stops[player.stop], index: player.stop, count: st.plan.stops.length, playing: player.playing, ended: player.ended });
+    st.tell();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guidedTour, mode, built, scene]);
+
+  useEffect(() => {
+    if (stateRef.current.player) stateRef.current.player.speed = tourSpeed;
+  }, [tourSpeed]);
+
+  useEffect(() => {
+    const f = () => setFull(document.fullscreenElement === frameRef.current && frameRef.current !== null);
+    document.addEventListener('fullscreenchange', f);
+    return () => document.removeEventListener('fullscreenchange', f);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (frameRef.current?.requestFullscreen) frameRef.current.requestFullscreen().catch(() => setFull((v) => !v));
+    else setFull((v) => !v);                 // an iPhone has no full screen for a page part: the frame fills the page
+  };
+  const startTour = () => { setMode('walk'); setGuidedTour(true); };
+  const playPause = () => {
+    const p = stateRef.current.player as TourPlayer | undefined;
+    if (!p) return;
+    if (p.ended) p.seek(0);
+    else p.playing = !p.playing;
+    stateRef.current.tell?.();
+  };
 
   const handleSaveImage = () => {
     const st = stateRef.current;
@@ -2870,14 +3036,18 @@ export default function House3DViewer({
       const a = document.createElement('a');
       a.href = url;
       a.download = 'archicraft-3d-view.png';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setNote('Picture saved to your downloads.');
     }, 'image/png');
   };
 
   const handleDownloadGlb = () => {
     const st = stateRef.current;
     if (!st.house?.root) return;
+    setNote('Preparing the 3D model file...');
     const exporter = new GLTFExporter();
     exporter.parse(
       st.house.root,
@@ -2890,10 +3060,13 @@ export default function House3DViewer({
         const a = document.createElement('a');
         a.href = url;
         a.download = 'archicraft-house.glb';
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setNote('3D model saved to your downloads.');
       },
-      () => {},
+      () => setNote('The 3D model could not be saved. Try again with Quality: Medium.'),
       { binary: true }
     );
   };
@@ -2902,30 +3075,40 @@ export default function House3DViewer({
   if (!scene) return <div className="text-xs text-[#68736C] p-4">Loading 3D model...</div>;
   const levels = scene.levels;
   const btn = (on: boolean) => `px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${on ? 'bg-[#C2E76B] text-[#0C1115] border-[#C2E76B]' : 'bg-[#1B2127] text-white border-white/25 hover:bg-[#262E36]'}`;
-  const miniMapRooms = scene.rooms.filter((r) => r.level === walkPos.level && r.enclosed !== false);
+  const onRoof = levels.find((l) => l.level === walkPos.level)?.roof;
+  const miniMapRooms = scene.rooms.filter((r) => r.level === walkPos.level && (onRoof || r.enclosed !== false));
+  const visitable = scene.rooms.filter((r) => r.category !== 'stair' && r.category !== 'porch' && (r.enclosed !== false || r.level > 0));
+  const floorName = (lv: number) => { const t = levels.find((l) => l.level === lv)?.label || ''; return t.charAt(0) + t.slice(1).toLowerCase(); };
+  const round = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/15 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2E76B] disabled:opacity-35 disabled:cursor-default';
 
   return (
     <div className="flex w-full flex-col-reverse gap-2 lg:flex-col">
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0C1115]/95 border border-white/15 px-3 py-2 shadow-lg">
         <button type="button" className={btn(mode === 'orbit')} onClick={() => { setGuidedTour(false); setMode('orbit'); }}>3D model</button>
-        <button type="button" className={btn(mode === 'walk')} onClick={() => setMode('walk')}>Walkthrough</button>
+        <button type="button" className={btn(mode === 'walk' && guidedTour)} onClick={startTour}>Guided tour</button>
+        <button type="button" className={btn(mode === 'walk' && !guidedTour)} onClick={() => { setGuidedTour(false); setMode('walk'); }}>Walk yourself</button>
         <button type="button" className={btn(houseOnly)} onClick={() => setHouseOnly((v) => !v)}>
           House only
         </button>
         <span className="text-[11px] text-[#E2E8F0] ml-1">{mode === 'orbit' ? 'Show floors:' : 'Floor:'}</span>
         {mode === 'orbit' && <button type="button" className={btn(showUpTo >= 99)} onClick={() => setShowUpTo(99)}>All</button>}
         {levels.map((l) => (
-          <button type="button" key={l.level} className={btn(mode === 'orbit' ? showUpTo === l.level : walkLevel === l.level)}
-            onClick={() => (mode === 'orbit' ? setShowUpTo(l.level) : setWalkLevel(l.level))}>
+          <button type="button" key={l.level} className={btn(mode === 'orbit' ? showUpTo === l.level : walkPos.level === l.level)}
+            onClick={() => (mode === 'orbit' ? setShowUpTo(l.level) : enterLevel(l.level))}>
             {l.label.charAt(0) + l.label.slice(1).toLowerCase()}
           </button>
         ))}
-        {mode === 'walk' && (
-          <button type="button" className={btn(guidedTour)} onClick={() => setGuidedTour((g) => !g)}>
-            {guidedTour ? 'Stop Tour' : 'Guided Tour'}
-          </button>
+        {mode === 'walk' && !guidedTour && (
+          <select
+            aria-label="Go to a room"
+            value=""
+            onChange={(e) => { const r = visitable[Number(e.target.value)]; if (e.target.value && r) goToRoom(r); }}
+            className="min-h-7 rounded-lg border border-white/25 bg-[#1B2127] px-2 text-[11px] font-semibold text-white cursor-pointer"
+          >
+            <option value="">Go to a room</option>
+            {visitable.map((r, i) => <option key={i} value={i}>{roomLabel(r)}, {floorName(r.level).toLowerCase()}</option>)}
+          </select>
         )}
-        {mode === 'walk' && <span className="text-[11px] font-semibold text-[#E2E8F0]">{room}</span>}
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {scene.site_context?.facing && (
@@ -2955,14 +3138,14 @@ export default function House3DViewer({
         </div>
       </div>
 
-      <div className="relative w-full rounded-xl overflow-hidden border border-[#E2E7E1]" style={{ height }}>
+      <div
+        ref={frameRef}
+        className={full ? 'fixed inset-0 z-[80] h-full w-full overflow-hidden bg-black' : 'relative w-full overflow-hidden rounded-xl border border-[#E2E7E1]'}
+        style={full ? undefined : { height }}
+      >
         <div
           ref={mountRef}
-          className="w-full h-full touch-none"
-          onClick={() => {
-            const st = stateRef.current;
-            if (!isTouchUI && mode === 'walk' && !guidedTour && st.walk) st.walk.lock();
-          }}
+          className={`h-full w-full touch-none ${mode === 'walk' ? 'cursor-grab active:cursor-grabbing' : ''}`}
         />
 
         {mode === 'orbit' && hasCars && (
@@ -2985,6 +3168,44 @@ export default function House3DViewer({
           </div>
         )}
 
+        <div ref={darkRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#0C1115]" style={{ opacity: 0 }} />
+
+        <button
+          type="button"
+          onClick={toggleFull}
+          aria-label={full ? 'Close full screen' : 'Full screen'}
+          title={full ? 'Close full screen' : 'Full screen'}
+          className={`absolute z-10 grid h-10 w-10 place-items-center rounded-lg border border-white/25 bg-[#0C1115]/80 text-white backdrop-blur-sm hover:border-[#C2E76B] cursor-pointer ${mode === 'walk' ? 'left-3 top-16' : 'bottom-3 right-3'}`}
+        >
+          {full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </button>
+
+        {/* The guided tour: where we are, and the controls of a film */}
+        {guidedTour && tour && (
+          <div className="absolute inset-x-2 bottom-2 rounded-2xl border border-white/15 bg-[#0C1115]/85 text-white shadow-xl backdrop-blur-md sm:inset-x-4 sm:bottom-4 md:left-1/2 md:right-auto md:w-[640px] md:-translate-x-1/2" role="group" aria-label="Guided tour">
+            <div className="h-1 overflow-hidden rounded-t-2xl bg-white/15"><div ref={barRef} className="h-full origin-left bg-[#C2E76B]" style={{ transform: 'scaleX(0)' }} /></div>
+            <div className="flex flex-col px-3 pb-1 pt-1.5 sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2 sm:block" aria-live="polite">
+                <p className="shrink-0 whitespace-nowrap text-[15px] font-semibold sm:text-base">{tour.stop.name}</p>
+                <p className="whitespace-nowrap text-xs tabular-nums text-white/75">
+                  {tour.stop.size}{!tour.stop.outside && <span className="hidden sm:inline">, {floorName(tour.stop.level).toLowerCase()}</span>}
+                  <span className="text-white/55"> &nbsp;{tour.index + 1} of {tour.count}</span>
+                </p>
+              </div>
+              <div className="flex items-center justify-between">
+                <button type="button" className={round} aria-label="Previous room" disabled={tour.index === 0} onClick={() => { stateRef.current.player?.seek(tour.index - 1); stateRef.current.tell?.(); }}><SkipBack className="h-5 w-5" /></button>
+                <button type="button" className={`${round} !bg-[#C2E76B] !text-[#0C1115]`} aria-label={tour.playing ? 'Pause' : tour.ended ? 'Play again' : 'Play'} onClick={playPause}>{tour.playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}</button>
+                <button type="button" className={round} aria-label="Next room" disabled={tour.index >= tour.count - 1} onClick={() => { stateRef.current.player?.seek(tour.index + 1); stateRef.current.tell?.(); }}><SkipForward className="h-5 w-5" /></button>
+                <button type="button" className={`${round} text-xs font-bold`} aria-label={`Speed ${tourSpeed} times`} onClick={() => setTourSpeed((v) => (v === 1 ? 1.5 : v === 1.5 ? 2 : 1))}>{tourSpeed}x</button>
+                <button type="button" className={round} aria-label="End the tour" onClick={() => { setGuidedTour(false); setMode('orbit'); }}><X className="h-5 w-5" /></button>
+              </div>
+            </div>
+          </div>
+        )}
+        {mode === 'walk' && !guidedTour && (
+          <p className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#0C1115]/80 px-4 py-1.5 text-sm font-medium text-white ${isTouchUI ? 'top-3' : 'bottom-4'}`}>{room}</p>
+        )}
+
         {/* Compass North Arrow (rotates with camera azimuth) */}
         {scene.site_context?.north_angle_deg != null && (
           <div
@@ -3000,7 +3221,7 @@ export default function House3DViewer({
 
         {/* Ready-made camera views */}
         {mode === 'orbit' && (
-          <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5" role="group" aria-label="Camera views">
+          <div className="absolute bottom-3 left-3 right-16 flex flex-wrap gap-1.5" role="group" aria-label="Camera views">
             {(Object.keys(VIEW_LABEL) as ViewName[]).map((v) => (
               <button
                 key={v}
@@ -3015,9 +3236,9 @@ export default function House3DViewer({
         )}
 
         {/* Walkthrough Mini-map (click a room to jump there) */}
-        {mode === 'walk' && (
-          <div className="absolute top-3 right-3 w-36 rounded-lg border border-white/25 bg-[#0C1115]/80 p-2 backdrop-blur-sm">
-            <p className="text-[10px] font-semibold text-white/80 mb-1">Mini-map (click room)</p>
+        {mode === 'walk' && !tour?.stop.outside && (
+          <div className="absolute top-3 right-3 w-28 sm:w-36 rounded-lg border border-white/25 bg-[#0C1115]/80 p-2 backdrop-blur-sm">
+            <p className="text-[10px] font-semibold text-white/80 mb-1">{floorName(walkPos.level)}</p>
             <svg viewBox={`0 0 ${scene.plot.w} ${scene.plot.l}`} className="w-full h-28 bg-black/30 rounded">
               {miniMapRooms.map((r, i) => (
                 <rect
@@ -3030,30 +3251,21 @@ export default function House3DViewer({
                   stroke="rgba(255,255,255,0.4)"
                   strokeWidth={0.6}
                   className="cursor-pointer hover:fill-[#C2E76B]/40"
-                  onClick={() => {
-                    const st = stateRef.current;
-                    const lvObj = scene.levels.find((l) => l.level === r.level) || scene.levels[0];
-                    if (st.cam) {
-                      setGuidedTour(false);
-                      st.cam.position.set((r.x0 + r.x1) / 2, lvObj.z0 + EYE, -((r.y0 + r.y1) / 2));
-                    }
-                  }}
+                  onClick={() => goToRoom(r)}
                 >
-                  <title>{r.name}</title>
+                  <title>{`${roomLabel(r)}, ${roomSize(r)}`}</title>
                 </rect>
               ))}
-              <circle
-                cx={Math.max(0, Math.min(scene.plot.w, walkPos.x))}
-                cy={Math.max(0, Math.min(scene.plot.l, scene.plot.l - walkPos.y))}
-                r={1.6}
-                fill="#C2E76B"
-              />
+              <g ref={dotRef}>
+                <path d="M0 0 L-4 -8 A9 9 0 0 1 4 -8 Z" fill="#C2E76B" opacity="0.45" />
+                <circle r={1.6} fill="#C2E76B" stroke="#0C1115" strokeWidth={0.4} />
+              </g>
             </svg>
           </div>
         )}
 
-        {mode === 'walk' && isTouchUI && (
-          <div className="pointer-events-none absolute inset-0 flex items-end justify-between p-4">
+        {mode === 'walk' && !guidedTour && isTouchUI && (
+          <div className="pointer-events-none absolute inset-0 flex items-end p-4">
             <div
               role="application"
               aria-label="Walk movement joystick"
@@ -3080,43 +3292,19 @@ export default function House3DViewer({
               </div>
             </div>
 
-            <div
-              role="application"
-              aria-label="Drag to look around"
-              className="pointer-events-auto h-24 w-32 rounded-xl bg-black/30 border border-white/20 backdrop-blur-sm flex items-center justify-center text-[11px] font-medium text-white/85 touch-none select-none"
-              onTouchStart={(e) => {
-                const t = e.touches[0];
-                if (t) lookLastRef.current = { x: t.clientX, y: t.clientY };
-              }}
-              onTouchMove={(e) => {
-                const t = e.touches[0];
-                const last = lookLastRef.current;
-                const st = stateRef.current;
-                if (!t || !last || !st.cam) return;
-                const dx = t.clientX - last.x;
-                const dy = t.clientY - last.y;
-                lookLastRef.current = { x: t.clientX, y: t.clientY };
-                st.cam.rotation.order = 'YXZ';
-                st.cam.rotation.y -= dx * 0.005;
-                st.cam.rotation.x = Math.max(-1.2, Math.min(1.2, st.cam.rotation.x - dy * 0.004));
-              }}
-              onTouchEnd={() => {
-                lookLastRef.current = null;
-              }}
-            >
-              Drag to look
-            </div>
           </div>
         )}
       </div>
-      <p className="text-[10px] text-[#8C9890]">
+      <p className="text-xs text-[var(--muted)]">
         {mode === 'orbit'
-          ? 'Drag (or 1-finger swipe) to turn, 2-finger pinch/drag to zoom & pan. Choose a floor to see inside.'
+          ? 'Drag to turn the house, scroll or pinch to come closer. Choose a floor to look inside, or start the guided tour.'
+          : guidedTour
+          ? 'The tour walks through every room. Drag to look around: it waits for you, press Play to go on.'
           : isTouchUI
-          ? 'Use the left joystick to walk and drag the right pad to look around. Walk up stairs to reach the next floor.'
-          : 'Click the view, then W A S D (Shift = faster) to walk and the mouse to look. Esc to stop. Walk up the stairs to go to the next floor; walls block you, doors are open.'}
-        {' '}Built from the same checked plan and furniture as the 2D drawings.
+          ? 'Tap the floor to walk there, drag to look around, or use the stick. Tap a room on the small plan to go straight to it.'
+          : 'Click the floor to walk there and drag to look around, or use W A S D (Shift = faster) and the arrow keys. The stairs lead to the next floor.'}
       </p>
+      {note && <p role="status" className="text-xs text-[var(--text-2)]">{note}</p>}
       {slowGraphics && (
         <p className="text-[11px] text-amber-400">
           Slow graphics: turn on hardware acceleration in Chrome settings, or use Quality: Low / House only.

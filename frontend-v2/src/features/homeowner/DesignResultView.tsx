@@ -1,25 +1,35 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Download, ExternalLink, Minus, RotateCcw, Share2, Wand2 } from 'lucide-react';
+import { Box, Building2, Check, ChevronDown, Download, ExternalLink, FileText, LayoutPanelTop, Loader2, Minus, Paintbrush, RotateCcw, Share2, Wand2 } from 'lucide-react';
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
+import { apiService } from '../../services/apiService';
+import { isUpgradeError } from '../../services/upgrade';
 import { getDesignStyle, getDesignTitle } from './projectHelpers';
 import { Button } from '../../design-system';
 import { formatPKRWithUnit } from '../../domain/currency';
 import { formatConceptLabel } from './LayoutOptionsPicker';
 
 /**
- * The finished design: one large view (3D house, front elevation, plans), what was asked and what was built, room
+ * The finished design: the floor plans first, then the front elevation and the 3D house one press away, what was asked and what was built, room
  * sizes, cost. Everything shown is read from the design itself.
  */
 
 const House3DViewer = lazy(() => import('../../components/architectural/House3DViewer'));
+const FloorPlan2DViewer = lazy(() => import('../workspace/FloorPlan2DViewer').then((m) => ({ default: m.FloorPlan2DViewer })));
 const OUTSIDE = new Set(['outdoor', 'lawn', 'open', 'void', 'ots', 'pool', 'terrace', 'garden', 'balcony']);
 
-interface View {
-  id: string;
-  label: string;
-  src?: string;
-  paper?: boolean;
-}
+type Tab = 'plans' | 'elevation' | '3d';
+const TABS: { id: Tab; label: string; Icon: typeof Box }[] = [
+  { id: 'plans', label: 'Floor plans', Icon: LayoutPanelTop },
+  { id: 'elevation', label: 'Front elevation', Icon: Building2 },
+  { id: '3d', label: '3D model', Icon: Box },
+];
+const FILES: { id: 'pdf' | 'dxf' | 'svg' | 'png'; label: string; hint: string }[] = [
+  { id: 'pdf', label: 'PDF drawing set', hint: 'To print or send' },
+  { id: 'dxf', label: 'DXF for AutoCAD', hint: 'For your architect' },
+  { id: 'svg', label: 'SVG plan', hint: 'Sharp at any size' },
+  { id: 'png', label: 'PNG picture', hint: 'For WhatsApp' },
+];
 
 export interface DesignResultViewProps {
   design: any;
@@ -33,21 +43,7 @@ export interface DesignResultViewProps {
   children?: React.ReactNode;
 }
 
-function viewsOf(d: any): View[] {
-  const im = d.images || {};
-  const v: View[] = [];
-  if (d.scene3d_url) v.push({ id: '3d', label: '3D house' });
-  const add = (id: string, label: string, src?: string, paper = true) => src && v.push({ id, label, src, paper });
-  add('elevation', 'Front elevation', im.elevation);
-  add('ground', 'Ground floor', im.ground_furnishing || im.ground);
-  add('first', 'First floor', im.first_furnishing || im.first);
-  add('second', 'Second floor', im.second_furnishing || im.second);
-  add('roof', 'Roof', im.rooftop_plan || im.rooftop);
-  add('right', 'From the right', im.view3d_front_right, false);
-  add('left', 'From the left', im.view3d_front_left, false);
-  add('side', 'Side elevation', im.elevation_side);
-  return v;
-}
+const Waiting: React.FC<{ text: string }> = ({ text }) => <div className="grid h-[52vh] place-items-center p-6 text-center text-sm text-[var(--muted)]">{text}</div>;
 
 const Fact: React.FC<{ k: string; v?: React.ReactNode }> = ({ k, v }) =>
   v ? (
@@ -58,13 +54,46 @@ const Fact: React.FC<{ k: string; v?: React.ReactNode }> = ({ k, v }) =>
   ) : null;
 
 export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, projectId, readOnly, busy, onRefine, onNewVariation, onShare, children }) => {
-  const views = useMemo(() => viewsOf(design), [design]);
-  const [viewId, setViewId] = useState(views[0]?.id || '');
-  const view = views.find((v) => v.id === viewId) || views[0];
+  const [tab, setTab] = useState<Tab>('plans');
+  /** the 3D house is drawn when it is first asked for, and then kept: coming back to it is instant */
+  const [seen3d, setSeen3d] = useState(false);
+  const im = design.images || {};
+  const fronts = useMemo(
+    () => [
+      { id: 'front', label: 'Front', src: im.elevation as string | undefined },
+      { id: 'side', label: 'Side road', src: im.elevation_side as string | undefined },
+      { id: 'right', label: 'Picture from the right', src: im.view3d_front_right as string | undefined },
+      { id: 'left', label: 'Picture from the left', src: im.view3d_front_left as string | undefined },
+    ].filter((v) => v.src),
+    [im.elevation, im.elevation_side, im.view3d_front_right, im.view3d_front_left]
+  );
+  const [frontId, setFrontId] = useState('front');
+  const front = fronts.find((v) => v.id === frontId) || fronts[0];
+  const [saving, setSaving] = useState<string | null>(null);
+  const [fileNote, setFileNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async (format: (typeof FILES)[number]['id']) => {
+    setSaving(format);
+    setFileNote(null);
+    try {
+      const { blob, filename } = await apiService.exportFile(format, { project_id: design.project_id || projectId });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setFileNote({ ok: true, text: `${filename} is in your downloads.` });
+    } catch (e: any) {
+      if (!isUpgradeError(e)) setFileNote({ ok: false, text: e?.message || 'The file could not be made. Please try again.' });
+    } finally {
+      setSaving(null);
+    }
+  };
   const [floorLv, setFloorLv] = useState(0);
 
   const floors: any[] = Array.isArray(design.floors_detail) ? design.floors_detail : [];
-  const storeys = Number(design.layout_json?.storeys || design.storeys) || Math.max(1, floors.filter((f) => !/roof/i.test(f.name || '')).length);
+  const storeys = Number(design.layout_json?.storeys || design.storeys) || Math.max(1, floors.filter((f) => !f.roof && !/roof/i.test(f.name || '')).length);
   const rooms = floors.flatMap((f) => f.rooms || []);
   const beds = Number(design.bedrooms) || rooms.filter((r: any) => r.category === 'bedroom' && !/SERVANT/i.test(String(r.name))).length;
   const baths = Number(design.bathrooms) || rooms.filter((r: any) => r.category === 'bath').length;
@@ -108,47 +137,92 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
           {!readOnly && (
             <>
               <Button onClick={onRefine} disabled={busy} className="flex-1 whitespace-nowrap sm:flex-none" leftIcon={<Wand2 className="h-4 w-4" />}>{busy ? 'Updating' : 'Edit design'}</Button>
-              <Button variant="secondary" onClick={onNewVariation} disabled={busy} className="flex-1 whitespace-nowrap sm:flex-none" leftIcon={<RotateCcw className="h-4 w-4" />}>New design</Button>
+              <Button variant="secondary" onClick={onNewVariation} disabled={busy} className="flex-1 whitespace-nowrap sm:flex-none" leftIcon={<RotateCcw className="h-4 w-4" />}>Another layout</Button>
               <Button variant="secondary" onClick={onShare} className="flex-1 whitespace-nowrap sm:flex-none" leftIcon={<Share2 className="h-4 w-4" />}>Share</Button>
             </>
           )}
+          <Dropdown.Root>
+            <Dropdown.Trigger asChild>
+              <Button variant="secondary" disabled={saving !== null} className="flex-1 whitespace-nowrap sm:flex-none" leftIcon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} rightIcon={<ChevronDown className="h-4 w-4" />}>
+                {saving ? `Making ${saving.toUpperCase()}` : 'Download'}
+              </Button>
+            </Dropdown.Trigger>
+            <Dropdown.Portal>
+              <Dropdown.Content align="end" sideOffset={6} className="z-50 min-w-[230px] rounded-[12px] border border-line bg-surface p-1.5 shadow-[var(--shadow-panel)]">
+                {FILES.map((f) => (
+                  <Dropdown.Item key={f.id} onSelect={() => void save(f.id)} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[8px] px-3 outline-none data-[highlighted]:bg-[var(--surface-2)]">
+                    <FileText className="h-4 w-4 text-accent" />
+                    <span><span className="block text-sm font-medium text-ink-900">{f.label}</span><span className="block text-xs text-[var(--muted)]">{f.hint}</span></span>
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Content>
+            </Dropdown.Portal>
+          </Dropdown.Root>
         </div>
       </header>
+      {fileNote && <p role={fileNote.ok ? 'status' : 'alert'} className={`text-sm ${fileNote.ok ? 'text-[var(--text-2)]' : 'text-danger'}`}>{fileNote.text}</p>}
 
       <section aria-label="Drawings and 3D" className="overflow-hidden rounded-[14px] border border-line bg-surface">
-        <div role="tablist" aria-label="Views" className="flex gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none]">
-          {views.map((v) => (
+        <div role="tablist" aria-label="Views" className="grid grid-cols-3 gap-1 border-b border-line p-1.5 sm:p-2">
+          {TABS.map(({ id, label, Icon }) => (
             <button
-              key={v.id}
+              key={id}
+              id={`view-${id}`}
               role="tab"
               type="button"
-              aria-selected={v.id === view?.id}
-              onClick={() => setViewId(v.id)}
-              className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-[8px] px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                v.id === view?.id ? 'bg-accent text-[var(--on-accent)]' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-ink-900'
+              aria-selected={tab === id}
+              aria-controls="view-panel"
+              onClick={() => { setTab(id); if (id === '3d') setSeen3d(true); }}
+              className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-2 text-[13px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-[15px] ${
+                tab === id ? 'bg-accent text-[var(--on-accent)]' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-ink-900'
               }`}
             >
-              {v.label}
+              <Icon className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+              {label}
             </button>
           ))}
         </div>
-        {view?.id === '3d' ? (
-          <div className="p-2 sm:p-3">
-            <Suspense fallback={<div className="grid h-[56vh] place-items-center text-sm text-[var(--muted)]">Building the 3D house</div>}>
-              <House3DViewer sceneUrl={design.scene3d_url} brief={design.brief} height={600} />
+        <div id="view-panel" role="tabpanel" aria-labelledby={`view-${tab}`}>
+          {tab === 'plans' && (
+            <Suspense fallback={<Waiting text="Opening the floor plans" />}>
+              <FloorPlan2DViewer design={design} version={design.version || 1} projectId={projectId} readOnly={readOnly} onSwitchTo3D={() => { setTab('3d'); setSeen3d(true); }} />
             </Suspense>
-          </div>
-        ) : view?.src ? (
-          <a href={view.src} target="_blank" rel="noreferrer" title="Open full size" className={`block ${view.paper ? 'bg-[#F8F6F1]' : 'bg-[var(--bg)]'}`}>
-            <img src={view.src} alt={view.label} className={`mx-auto block w-auto max-w-full object-contain ${view.paper ? 'max-h-[82vh] p-2 sm:p-4' : 'max-h-[78vh]'}`} />
-          </a>
-        ) : (
-          <p className="p-8 text-sm text-[var(--muted)]">No drawing was returned for this view.</p>
-        )}
+          )}
+          {tab === 'elevation' && (front ? (
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
+                {fronts.length > 1 && fronts.map((v) => (
+                  <button key={v.id} type="button" aria-pressed={v.id === front.id} onClick={() => setFrontId(v.id)}
+                    className={`min-h-10 cursor-pointer rounded-[8px] px-3 text-sm font-medium ${v.id === front.id ? 'bg-[var(--surface-2)] text-ink-900' : 'text-[var(--muted)] hover:text-ink-900'}`}>
+                    {v.label}
+                  </button>
+                ))}
+                <span className="ml-auto flex flex-wrap gap-1.5">
+                  {!readOnly && (
+                    <Link to={`${ws}?tab=elevation`} className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-line px-3 text-sm font-medium text-ink-900 hover:border-[var(--muted)]"><Paintbrush className="h-4 w-4" /> Change the front</Link>
+                  )}
+                  <a href={front.src} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-line px-3 text-sm font-medium text-ink-900 hover:border-[var(--muted)]"><ExternalLink className="h-4 w-4" /> Full size</a>
+                </span>
+              </div>
+              <div className="bg-[#F8F6F1]">
+                <img src={front.src} alt={front.label === 'Front' ? 'Front elevation' : front.label} className="mx-auto block max-h-[78vh] w-auto max-w-full object-contain" />
+              </div>
+            </div>
+          ) : <Waiting text="No elevation was returned for this design." />)}
+          {seen3d && (
+            <div className={tab === '3d' ? 'p-2 sm:p-3' : 'hidden'}>
+              {design.scene3d_url ? (
+                <Suspense fallback={<Waiting text="Building the 3D house" />}>
+                  <House3DViewer sceneUrl={design.scene3d_url} brief={design.brief} height={640} active={tab === '3d'} />
+                </Suspense>
+              ) : <Waiting text="No 3D model was returned for this design." />}
+            </div>
+          )}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
           <p className="text-sm text-[var(--text-2)]">Plans, elevation and 3D come from one model, so they always agree.</p>
           <Link to={ws} className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-line px-4 text-sm font-medium text-ink-900 transition-colors hover:border-[var(--muted)]">
-            <Download className="h-4 w-4" /> DXF, PDF and workspace <ExternalLink className="h-3.5 w-3.5" />
+            Open the workspace <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>
@@ -238,7 +312,7 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
                 <Fact key={i} k={r.label || r.rule} v={<>{r.value}{r.met === false && <span className="text-[var(--warning)]"> not met</span>}{r.note && <span className="block text-[var(--muted)]">{r.design}. {r.note}</span>}</>} />
               ))}
             </dl>
-            <Link to={ws} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-ink-900 underline underline-offset-4">See each clause</Link>
+            <Link to={`${ws}?tab=rag`} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-ink-900 underline underline-offset-4">See each clause</Link>
           </section>
 
           <p className="px-1 text-sm leading-relaxed text-[var(--muted)]">
