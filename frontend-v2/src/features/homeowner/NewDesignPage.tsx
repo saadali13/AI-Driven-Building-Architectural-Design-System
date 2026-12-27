@@ -33,7 +33,10 @@ import { useAuth } from '../../auth/useAuth';
 import { GenerationProgressCard, resolveGenerationStageIndex } from './GenerationProgressCard';
 import { PlotImageCard, PlotImageDetails } from './PlotImageCard';
 import type { ImprovePromptResult } from './PromptImprovePanel';
-import { applyChange, setCity } from './briefText';
+import { applyChange, getCity, getFacing, getSetbacks, isCorner, setCity, setCorner, setFacing, setSetbacks } from './briefText';
+import { InputMethod, MethodTabs } from './MethodTabs';
+import { BriefHelper } from './BriefHelper';
+import { SetbackInputs } from './SetbackInputs';
 import { PromptImproveBox } from '../../components/ui/PromptImproveBox';
 import { PlanViewer } from '../workspace/PlanViewer';
 import { RefineDesignDrawer, NewVariationModal } from '../workspace/RefineDesignDrawer';
@@ -41,37 +44,18 @@ import { BriefBanner } from '../workspace/BriefBanner';
 import { ShareProjectModal } from '../shared/ShareProjectModal';
 import type { DesignQuestion } from '../../components/architectural/DesignAssistantPanel';
 
-type InputMethod = 'prompt' | 'form' | 'interview';
 type WorkflowStage = 'input' | 'brief_review' | 'generating' | 'result';
 
 const ACTIVE_JOB_KEY = 'archicraft_v2_active_job';
 const DRAFT_BRIEF_KEY = 'archicraft_v2_draft_brief';
 
-const EXAMPLE_CHIPS = [
-  {
-    label: '3 Marla',
-    text: '3 marla house 20x35, 2 storey, 2 bedrooms, kitchen, lounge, modern style',
-  },
-  {
-    label: '5 Marla',
-    text: '5 marla house 25x45, 2 storey, 1 ground bedroom, 2 first floor bedrooms, kitchen, car porch',
-  },
-  {
-    label: '7 Marla',
-    text: '7 marla house 30x55, 2 storey, 3 bedrooms, drawing room, TV lounge, kitchen, car porch',
-  },
-  {
-    label: '10 Marla',
-    text: '10 marla house 35x65, 2 storey, 4 bedrooms, drawing room, TV lounge, kitchen, car porch, modern style',
-  },
-  {
-    label: '1 Kanal',
-    text: '1 kanal house 50x90, 2 storey, 5 bedrooms with attached baths, drawing room, dining, TV lounge, double kitchen, servant quarter, 3-car porch',
-  },
-  {
-    label: 'Corner plot',
-    text: '10 marla corner plot 35x65, 2 storey, dual road access, 4 bedrooms, separate guest drawing room, car porch',
-  },
+/** Written the way people really ask; each one was designed by the engine before it was put here. */
+const EXAMPLES = [
+  { label: '5 marla family home', text: '5 marla house 25x45 in LDA Lahore, 2 storey, 3 bedrooms, attached baths, TV lounge, kitchen, 1-car porch, modern minimal white style' },
+  { label: '10 marla with drawing and dining', text: '10 marla house 35x65, CDA Islamabad, 2 storey, 4 bedrooms, attached baths, drawing room, dining room, TV lounge, kitchen, 2-car porch, modern stone and wood style' },
+  { label: '1 kanal in DHA', text: '1 kanal house 50x90 in DHA Lahore, 2 storey, 5 bedrooms, attached baths, drawing room, dining room, TV lounge, kitchen, dirty kitchen, guest toilet, front lawn, 2-car porch, Spanish villa style' },
+  { label: 'Parents on the ground floor', text: '10 marla house 35x65 in PDA Peshawar, 2 storey, 4 bedrooms (2 on the ground floor), attached baths, drawing room, TV lounge, kitchen, prayer room, 1-car porch, Pakistani classic style' },
+  { label: 'Roman Urdu', text: '7 marla ka ghar 30x55, LDA Lahore, 2 manzil, 3 kamre, drawing room, TV lounge, kitchen, 1 gari ki parking, modern style' },
 ];
 
 export const NewDesignPage: React.FC = () => {
@@ -110,8 +94,6 @@ export const NewDesignPage: React.FC = () => {
   const [liveReadingError, setLiveReadingError] = useState<string | null>(null);
   const [showPlotDropzone, setShowPlotDropzone] = useState(false);
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
-  const [facingOverride, setFacingOverride] = useState('');
-  const [setbackOverride, setSetbackOverride] = useState('');
   const [prepareValidationMsg, setPrepareValidationMsg] = useState<string | null>(null);
   const liveReadSeqRef = useRef(0);
   const [improving, setImproving] = useState(false);
@@ -430,11 +412,7 @@ export const NewDesignPage: React.FC = () => {
     tier?: 'economy' | 'standard' | 'luxury'
   ) => {
     if (tier) setBudgetTier(tier);
-    const extras = [
-      facingOverride ? `${facingOverride} facing` : '',
-      setbackOverride.trim() ? `setbacks: ${setbackOverride.trim()}` : '',
-    ].filter(Boolean);
-    const finalPrompt = extras.length > 0 ? `${trimInput(compiledPrompt)}, ${extras.join(', ')}` : trimInput(compiledPrompt);
+    const finalPrompt = trimInput(compiledPrompt);
     setPromptText(finalPrompt);
     const reading = await runBriefRead(finalPrompt);
     if (reading) {
@@ -619,57 +597,19 @@ export const NewDesignPage: React.FC = () => {
       {/* STAGE 1: 3 INPUT METHODS */}
       {stage === 'input' && (
         <div className="space-y-4">
+          {!talk && <MethodTabs method={method} onChange={setMethod} />}
+
           {method === 'prompt' ? (
             <div className="grid lg:grid-cols-12 gap-5 items-start">
-              {/* LEFT COLUMN: Method tabs -> Prompt box -> Plot image toggle -> Examples -> Primary CTA */}
+              {/* LEFT COLUMN: the writing box with the next open question, then the pickers that write into it */}
               <div className="lg:col-span-7 xl:col-span-8 space-y-4 min-w-0">
-                <div
-                  role="tablist"
-                  aria-label="Design input method"
-                  className="grid grid-cols-3 p-1 rounded-[10px] bg-[var(--surface-1)] border border-[var(--border)] gap-1"
-                >
-                  {[
-                    { id: 'prompt', label: 'Write brief', recommended: true },
-                    { id: 'form', label: 'Guided form', recommended: false },
-                    { id: 'interview', label: 'AI interview', recommended: false },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      role="tab"
-                      type="button"
-                      aria-selected={method === tab.id}
-                      onClick={() => setMethod(tab.id as InputMethod)}
-                      className={`w-full px-3 py-2 rounded-[6px] text-xs font-semibold text-center inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                        method === tab.id
-                          ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--border)]'
-                          : 'text-[var(--muted)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      {tab.recommended && (
-                        <span className="hidden sm:inline px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
-                          Recommended
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-
-                <BriefBuilder
-                  value={promptText}
-                  onChange={(next) => {
-                    setPromptText(next);
-                    setPrepareValidationMsg(null);
-                  }}
-                />
-
                 <Card padding="lg" className="space-y-3.5 bg-[var(--surface-1)] border-[var(--border)] !rounded-[14px]">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <label htmlFor="design-prompt-input" className="text-base font-semibold text-[var(--ink)]">
                       Describe your home
                     </label>
                     <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
-                      <span>Your picks are written here. Edit or add anything, in English or Roman Urdu.</span>
+                      <span>English or Roman Urdu. Short words are fine.</span>
                       {promptText && (
                         <button
                           type="button"
@@ -693,7 +633,7 @@ export const NewDesignPage: React.FC = () => {
                   <div className="relative rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:border-[var(--accent)]">
                     <textarea
                       id="design-prompt-input"
-                      rows={6}
+                      rows={4}
                       value={promptText}
                       onChange={(e) => setPromptText(e.target.value)}
                       onBlur={() => {
@@ -711,7 +651,7 @@ export const NewDesignPage: React.FC = () => {
                         }
                       }}
                       placeholder="e.g. 10 marla house 35x65, CDA Islamabad, 2 storey, 4 bedrooms, drawing, dining, TV lounge, 2-car porch, modern style"
-                      className="w-full bg-transparent p-3.5 pb-12 text-base sm:text-[15px] text-[var(--ink)] placeholder:text-[var(--muted-2)] leading-relaxed !outline-none resize-y min-h-[144px]"
+                      className="w-full bg-transparent p-3.5 pb-12 text-base sm:text-[15px] text-[var(--ink)] placeholder:text-[var(--muted-2)] leading-relaxed !outline-none resize-y min-h-[132px]"
                     />
                     <div className="absolute right-2.5 bottom-2.5 flex items-center gap-2">
                       <Button
@@ -728,6 +668,9 @@ export const NewDesignPage: React.FC = () => {
                     </div>
                   </div>
 
+                  <BriefHelper value={promptText} onChange={(next) => { setPromptText(next); setPrepareValidationMsg(null); }}
+                    onReady={() => void handleCompileAndOpenReview(promptText)} busy={analyzing} />
+
                   {improveResult && (
                     <PromptImproveBox
                       data={improveResult as any}
@@ -740,23 +683,27 @@ export const NewDesignPage: React.FC = () => {
                     />
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-[var(--muted)]">Try an example:</span>
-                    {EXAMPLE_CHIPS.map((chip) => (
-                      <button
-                        key={chip.label}
-                        type="button"
-                        title={chip.text}
-                        onClick={() => {
-                          setPromptText(chip.text);
-                          setPrepareValidationMsg(null);
-                        }}
-                        className="min-h-9 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-2)] hover:border-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
-                      >
-                        {chip.label}
-                      </button>
-                    ))}
-                  </div>
+                  {!promptText.trim() && (
+                    <div>
+                      <p className="mb-2 text-xs text-[var(--muted)]">Or start from an example and change it:</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {EXAMPLES.map((x) => (
+                          <button
+                            key={x.label}
+                            type="button"
+                            onClick={() => {
+                              setPromptText(x.text);
+                              setPrepareValidationMsg(null);
+                            }}
+                            className="flex flex-col rounded-[12px] border border-[var(--border)] p-3 text-left transition-colors hover:border-[var(--accent)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                          >
+                            <span className="block text-sm font-semibold text-[var(--ink)]">{x.label}</span>
+                            <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--muted)]">{x.text}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3.5">
                     <Button
@@ -774,42 +721,36 @@ export const NewDesignPage: React.FC = () => {
                       aria-expanded={moreOptionsOpen}
                       className="inline-flex min-h-9 items-center gap-1 px-2.5 rounded-[6px] text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
                     >
-                      <span>Facing and setbacks</span>
+                      <span>Facing, corner and own setbacks</span>
                       <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOptionsOpen ? 'rotate-180' : ''}`} />
                     </button>
                   </div>
 
                   {moreOptionsOpen && (
-                    <div className="p-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)]/60 grid sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label htmlFor="adv-facing" className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
-                          Plot facing
+                    <div className="space-y-4 rounded-[12px] bg-[var(--surface-2)]/60 p-3.5">
+                      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                        <fieldset>
+                          <legend className="mb-1.5 text-xs font-medium text-[var(--muted)]">The plot faces</legend>
+                          <div className="flex flex-wrap gap-2">
+                            {['North', 'East', 'South', 'West'].map((d) => {
+                              const on = getFacing(promptText) === d;
+                              return (
+                                <button key={d} type="button" aria-pressed={on} onClick={() => setPromptText(setFacing(promptText, on ? '' : d))}
+                                  className={`min-h-10 rounded-full border px-3.5 text-sm cursor-pointer ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]' : 'border-[var(--border)] text-[var(--text-2)] hover:border-[var(--muted)]'}`}>
+                                  {d}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-[var(--ink)]">
+                          <input type="checkbox" checked={isCorner(promptText)} onChange={(e) => setPromptText(setCorner(promptText, e.target.checked))} className="h-4 w-4 accent-[var(--accent)]" />
+                          Corner plot, road on two sides
                         </label>
-                        <select
-                          id="adv-facing"
-                          value={facingOverride}
-                          onChange={(e) => setFacingOverride(e.target.value)}
-                          className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
-                        >
-                          <option value="">Any / not specified</option>
-                          <option value="North">North</option>
-                          <option value="South">South</option>
-                          <option value="East">East</option>
-                          <option value="West">West</option>
-                        </select>
                       </div>
                       <div>
-                        <label htmlFor="adv-setback" className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
-                          Setbacks
-                        </label>
-                        <input
-                          id="adv-setback"
-                          type="text"
-                          value={setbackOverride}
-                          onChange={(e) => setSetbackOverride(e.target.value)}
-                          placeholder="e.g. 5ft front, 5ft rear"
-                          className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted-2)]"
-                        />
+                        <p className="mb-1.5 text-xs font-medium text-[var(--muted)]">Leave more open space than the rules ask? Write it here in feet.</p>
+                        <SetbackInputs value={getSetbacks(promptText)} onChange={(v) => setPromptText((t) => setSetbacks(t, v))} />
                       </div>
                     </div>
                   )}
@@ -830,6 +771,20 @@ export const NewDesignPage: React.FC = () => {
                   )}
 
                 </Card>
+
+                <div className="flex items-center gap-3 pt-1" aria-hidden="true">
+                  <span className="h-px flex-1 bg-[var(--border)]" />
+                  <span className="text-xs text-[var(--muted)]">or tap here, and it is written above for you</span>
+                  <span className="h-px flex-1 bg-[var(--border)]" />
+                </div>
+
+                <BriefBuilder
+                  value={promptText}
+                  onChange={(next) => {
+                    setPromptText(next);
+                    setPrepareValidationMsg(null);
+                  }}
+                />
               </div>
 
               {/* RIGHT COLUMN: Live "What we understood" panel */}
@@ -868,7 +823,7 @@ export const NewDesignPage: React.FC = () => {
                       </div>
                     )}
 
-                    <PlotPreview prompt={promptText} reading={briefReading} />
+                    <PlotPreview prompt={promptText} reading={briefReading} waiting={getCity(promptText) ? undefined : 'Say which city or society, and the open spaces are drawn here.'} />
 
                     <BriefChecklist
                       chips={liveChips}
@@ -907,38 +862,6 @@ export const NewDesignPage: React.FC = () => {
             </div>
           ) : (
             <div className={talk ? 'hidden' : 'space-y-4'}>
-              <div
-                role="tablist"
-                aria-label="Design input method"
-                className="grid grid-cols-3 p-1 rounded-[10px] bg-[var(--surface-1)] border border-[var(--border)] gap-1 max-w-2xl"
-              >
-                {[
-                  { id: 'prompt', label: 'Write brief', recommended: true },
-                  { id: 'form', label: 'Guided form', recommended: false },
-                  { id: 'interview', label: 'AI interview', recommended: false },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    role="tab"
-                    type="button"
-                    aria-selected={method === tab.id}
-                    onClick={() => setMethod(tab.id as InputMethod)}
-                    className={`w-full px-3 py-2 rounded-[6px] text-xs font-semibold text-center inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                      method === tab.id
-                        ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--border)]'
-                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    {tab.recommended && (
-                      <span className="hidden sm:inline px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent-soft)] text-[var(--accent)]">
-                        Recommended
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-
               <div>
                 <Button
                   type="button"

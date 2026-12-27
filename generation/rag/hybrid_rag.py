@@ -12,9 +12,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
 from generation.rag.bylaw_context import BylawContext, Citation, BylawRule
-from generation.rag.rule_retriever import RuleRetriever
+from generation.rag.rule_retriever import BINDING_STATUS, RuleRetriever
 from generation.rag.bm25_retriever import BM25Retriever
-from generation.rag.fallback_retriever import FallbackRetriever
 from generation.engineering_defaults import (
     SECONDARY_COMPACT_MARLA_THRESHOLD,
     SECONDARY_MEDIUM_MARLA_THRESHOLD,
@@ -77,6 +76,12 @@ def resolve_authority_and_city(
             return "DHA_KARACHI", "Karachi"
         if "peshawar" in text:
             return "DHA_PESHAWAR", "Peshawar"
+        if "multan" in text:
+            return "DHA_MULTAN", "Multan"
+        if "gujranwala" in text:
+            return "DHA_GUJRANWALA", "Gujranwala"
+        if "quetta" in text:
+            return "DHA_QUETTA", "Quetta"
         return "DHA_LAHORE", "Lahore"
 
     # Bahria Town: the verified Bahria bylaws are the Rawalpindi / Islamabad ones. Bahria Town Lahore and Karachi
@@ -97,6 +102,8 @@ def resolve_authority_and_city(
         return "RDA", "Rawalpindi"
     if "karachi" in text or said("sbca", "kda", "sindh"):
         return "SBCA", "Karachi"
+    if "faisalabad" in text or said("fda"):
+        return "FDA", "Faisalabad"
     if "peshawar" in text or said("pda", "kpk"):
         return "PDA", "Peshawar"
     if "quetta" in text or said("qda") or "balochistan" in text:
@@ -104,6 +111,15 @@ def resolve_authority_and_city(
 
     # Fallback default
     return "LDA", "Lahore"
+
+
+_OLD_AUTH = ("LDA", "CDA", "RDA", "DHA_LAHORE", "DHA_ISB_RWP", "BAHRIA_RWP_ISB")      # heights checked in their own way
+_RULE_NOTES = {
+    "SBCA": "SBCA Karachi's house table of June 2023 is used (regulation 25-2.1). Old city areas, cantonments and private towns have "
+            "their own tables: confirm with SBCA.",
+    "FDA": "FDA's 2020 regulations are used. The file on FDA's website is marked draft: confirm with FDA.",
+    "DHA_GUJRANWALA": "DHA Gujranwala's 2022 regulations give no covered-area percentage: the clear spaces decide it.",
+}
 
 
 def _num_or0(v) -> float:
@@ -166,7 +182,7 @@ def get_bylaw_context(
                            f"{resolved_city} before construction.")
 
     auth_explicit = bool(authority and str(authority).strip()) or any(
-        k in str(brief).upper() for k in ("LDA", "DHA", "CDA", "RDA", "BAHRIA", "SBCA", "KDA", "PDA", "QDA", "LAHORE", "ISLAMABAD", "RAWALPINDI", "KARACHI", "PESHAWAR", "QUETTA")
+        k in str(brief).upper() for k in ("LDA", "DHA", "CDA", "RDA", "BAHRIA", "SBCA", "KDA", "PDA", "QDA", "LAHORE", "ISLAMABAD", "RAWALPINDI", "KARACHI", "PESHAWAR", "QUETTA", "FAISALABAD", "FDA")
     )
     if not auth_explicit:
         assumptions.append(
@@ -190,51 +206,6 @@ def get_bylaw_context(
                 f"Plot dimensions assumed as {plot_w:.1f} × {plot_l:.1f} ft (10 Marla default) because no plot size was stated."
             )
 
-    # Karachi: no primary PDF in the dataset yet (Peshawar, DHA Peshawar and Quetta have theirs since 27 Dec 2026)
-    if auth in ("SBCA", "DHA_KARACHI") or resolved_city == "Karachi":
-        fallback_rows = FallbackRetriever.get_fallback_context(resolved_city, marla, brief)
-        ctx = BylawContext(
-            authority=auth,
-            city=resolved_city,
-            plot_marla=marla,
-            plot_width_ft=plot_w,
-            plot_length_ft=plot_l,
-            storeys=floors,
-            is_corner=is_corner,
-            source_quality="secondary",
-            assumptions=assumptions,
-        )
-        if marla <= SECONDARY_COMPACT_MARLA_THRESHOLD:
-            ctx.front_setback_ft = SECONDARY_FRONT_SETBACK_COMPACT
-            ctx.rear_setback_ft = SECONDARY_REAR_SETBACK_COMPACT
-            ctx.side_setback_ft = SECONDARY_SIDE_SETBACK_COMPACT
-        elif marla <= SECONDARY_MEDIUM_MARLA_THRESHOLD:
-            ctx.front_setback_ft = SECONDARY_FRONT_SETBACK_MEDIUM
-            ctx.rear_setback_ft = SECONDARY_REAR_SETBACK_MEDIUM
-            ctx.side_setback_ft = SECONDARY_SIDE_SETBACK_MEDIUM
-        else:
-            ctx.front_setback_ft = SECONDARY_FRONT_SETBACK_LARGE
-            ctx.rear_setback_ft = SECONDARY_REAR_SETBACK_LARGE
-            ctx.side_setback_ft = SECONDARY_SIDE_SETBACK_LARGE
-
-        ctx.side1_setback_ft = ctx.side_setback_ft
-        ctx.side2_setback_ft = ctx.side_setback_ft if marla > SECONDARY_MEDIUM_MARLA_THRESHOLD else 0.0
-        ctx.side_count = (1 if ctx.side1_setback_ft > 0 else 0) + (1 if ctx.side2_setback_ft > 0 else 0)
-
-        for f in fallback_rows:
-            ctx.advisory_notes.append(f"[{f.get('title', 'Advisory')}] {f.get('text', '')}")
-            ctx.citations.append(Citation(
-                authority=auth,
-                clause="Secondary-Guidance",
-                page=1,
-                document=f.get("source_title", "Secondary Regulatory Guide"),
-                source_file="secondary_cities.jsonl",
-                quote=f.get("text", "")[:120],
-                status="secondary_fallback",
-            ))
-        ctx.warnings.append(f"City '{resolved_city}' relies on secondary regulatory guidance; primary PDFs not in dataset.")
-        return ctx
-
     # PDA has two schedules: plots in approved schemes, and all other plots
     scope = None
     if auth == "PDA":
@@ -257,12 +228,16 @@ def get_bylaw_context(
     if auth == "QDA":
         assumptions.append("Quetta follows the Balochistan Building Control and Town Planning Rules 2022, which do not define a marla: "
                            f"{marla_factor:g} sq ft is used. QDA may have its own rules in its schemes: confirm with QDA.")
+    if auth in _RULE_NOTES:
+        assumptions.append(_RULE_NOTES[auth])
+    if auth == "SBCA" and int(floors or 0) >= 3 and sqyd < 400:
+        assumptions.append("SBCA allows the second floor on plots up to 399 sq yd only after its Additional Floor Charges are paid.")
     if auth == "DHA_PESHAWAR":
         assumptions.append("The DHA Peshawar Regulations 2025 copy has no day and month on its notification: confirm with DHA Peshawar "
                            "that it is the version in force.")
 
     # If authority has zero verified rules (e.g. CDA, BAHRIA), apply labelled engineering defaults and response warning
-    has_verified = any(r.citation.status == "verified_quote" for r in rules_dict.values())
+    has_verified = any(r.citation.status in BINDING_STATUS for r in rules_dict.values())
     advisory_notes = []
     if not has_verified:
         warnings.append(f"No verified rules for {auth}: values are defaults; verify with the authority")
@@ -458,7 +433,7 @@ def get_bylaw_context(
     ctx.section_profile = get_building_section_profile(ctx, auth)
 
     # A height limit can allow fewer storeys than the storey count does (Quetta City: ground + 2 on a small plot, 30 ft)
-    if auth in ("PDA", "DHA_PESHAWAR", "QDA") and ctx.max_height_ft and ctx.max_storeys:
+    if auth not in _OLD_AUTH and ctx.max_height_ft and ctx.max_storeys:
         sp = ctx.section_profile
         fit = int((ctx.max_height_ft - sp.plinth_height_ft + 1e-6) // sp.floor_to_floor_height_ft)
         if 1 <= fit < ctx.max_storeys:

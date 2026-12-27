@@ -146,7 +146,7 @@ bash deploy/update.sh
 It builds first and restarts after. If the new version does not answer, it starts the previous one again.
 
 - `.env` is written on the server and never committed.
-- `data/rag_index/` is not in Git and is copied to the server separately.
+- `data/rag_index/` is not in Git: the server image builds it with `python scripts/build_rag.py`.
 - Designs live in Docker volumes. Never run `docker compose down -v`.
 
 <details>
@@ -211,7 +211,18 @@ Found a weakness? Please report it privately through [GitHub security advisories
 
 ## Data
 
-The rules the design engine uses are in `data/rules/rules_table.csv`: **791 rows, 389 of them `verified_quote`**. On 27 December 2026 it gained **PDA Peshawar** (81 rows), **DHA Peshawar** (52) and **Quetta** (Balochistan Rules 2022, 54). Karachi still uses general figures with a warning.
+The rules the design engine uses are in `data/rules/rules_table.csv`: **1,031 rows for 15 authorities**. 389 are `verified_quote` (the quote was found in the document's text) and 240 are `official_page_read` (the table was read on the page of the PDF on the authority's own website). The rest are marked for checking or kept for reference only.
+
+| City | Authorities |
+|---|---|
+| Lahore | LDA, DHA Lahore |
+| Islamabad and Rawalpindi | CDA, RDA, DHA, Bahria Town |
+| Karachi | SBCA (KDA areas), DHA Karachi |
+| Faisalabad, Multan, Gujranwala | FDA, DHA Multan, DHA Gujranwala |
+| Peshawar | PDA, DHA Peshawar |
+| Quetta | Balochistan Rules 2022 (QDA areas), DHA Quetta |
+
+After changing `data/rules/` or `data/d2_regulations/`, rebuild the rules search with `python scripts/build_rag.py` and check it with `python scripts/eval_rules_search.py`: it asks about every authority and plot size and compares the answer with the rule the engine uses. All the rules in one readable list: [`docs/BUILDING_RULES_PAKISTAN.md`](docs/BUILDING_RULES_PAKISTAN.md).
 
 Reference data in `data/db/archicraft.sqlite`, the older search copy (read-only verified counts):
 

@@ -13,14 +13,17 @@ Nothing here changes the design. Units: drawings in feet; the OBJ is in metres, 
 """
 from __future__ import annotations
 
+import gc
 import glob
 import io
 import json
 import math
 import os
 import re
+import threading
+import uuid
 import zipfile
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 FT = 0.3048
 
@@ -186,16 +189,45 @@ def export_pdf(proj_dir: str, layout: Dict[str, Any], out_path: str, watermark: 
               "*_3d_view_front_left.png")
     if not pics:
         raise ValueError("This design has no drawings yet.")
-    pages = [_cover(layout)]
-    try:
-        pages.append(_rules_page(layout))
-    except Exception as e:
-        print(f"[export] rules page skipped: {e}")
-    pages += [_page(p, _label(p), project) for p in pics]
-    if watermark:
-        pages = [_watermark(pg, WATERMARK) for pg in pages]
-    pages[0].save(out_path, "PDF", resolution=300.0, save_all=True, append_images=pages[1:])
+
+    def pages():
+        yield _cover(layout)
+        try:
+            yield _rules_page(layout)
+        except Exception as e:
+            print(f"[export] rules page skipped: {e}")
+        for p in pics:
+            yield _page(p, _label(p), project)
+
+    # one page in memory at a time: a sheet at 300 dpi is about 50 MB, and a whole set held together took the server down
+    # when a few people downloaded at once
+    for n, page in enumerate(pages()):
+        if watermark:
+            page = _watermark(page, WATERMARK)
+        page.save(out_path, "PDF", resolution=300.0, append=n > 0)
+        page.close()
     return out_path
+
+
+_ONE_AT_A_TIME = threading.Lock()
+
+
+def exported(make: Callable[[str], str], out_path: str) -> bytes:
+    """Makes a file and gives its content. One export at a time in the whole server (they need a lot of memory and the drawing
+    library is not made for threads), into a file of its own, so two downloads of one design never write over each other."""
+    base, ext = os.path.splitext(out_path)
+    tmp = f"{base}.{uuid.uuid4().hex[:8]}{ext}"
+    with _ONE_AT_A_TIME:
+        try:
+            made = make(tmp)
+            with open(made, "rb") as fh:
+                data = fh.read()
+            os.replace(made, out_path)
+            return data
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            gc.collect()
 
 
 def export_png(proj_dir: str, layout: Dict[str, Any], out_path: str) -> str:

@@ -1,3 +1,4 @@
+import { budgetText, isoDay } from '../community/proUi';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -27,7 +28,7 @@ export const ContractorProgressPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [openLogContractId, setOpenLogContractId] = useState<number | null>(null);
   const [logStage, setLogStage] = useState('plinth');
-  const [logPercent, setLogPercent] = useState('45');
+  const [logPercent, setLogPercent] = useState('');
   const [logNote, setLogNote] = useState('');
   const [logPhoto, setLogPhoto] = useState('');
   const [saving, setSaving] = useState(false);
@@ -77,6 +78,11 @@ export const ContractorProgressPage: React.FC = () => {
 
   const handleCreateLog = async (contractId: number) => {
     if (!logNote.trim()) return;
+    if (logPercent.trim() === '' || Number(logPercent) < 0 || Number(logPercent) > 100) {
+      setError('Write how much is done, from 0 to 100 percent.');
+      return;
+    }
+    setError(null);
     setSaving(true);
     try {
       await proWorkApi.createSiteLog({
@@ -364,7 +370,7 @@ export const ContractorQuotationsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
   const [clientId, setClientId] = useState('');
-  const [validUntil, setValidUntil] = useState('2026-12-31');
+  const [validUntil, setValidUntil] = useState(() => isoDay(30));
   const [items, setItems] = useState<Array<{ description: string; qty: number; unit: string; rate: number }>>([
     { description: 'Grey Structure RCC & Brick Masonry', qty: 2450, unit: 'sqft', rate: 2850 },
   ]);
@@ -457,6 +463,7 @@ export const ContractorQuotationsPage: React.FC = () => {
           <ClientPicker value={clientId} onChange={setClientId} />
           <input
             type="date"
+            min={isoDay()}
             value={validUntil}
             onChange={(e) => setValidUntil(e.target.value)}
             className="min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -593,8 +600,8 @@ export const ContractorFindWorkPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [city, setCity] = useState('');
   const [biddingId, setBiddingId] = useState<number | null>(null);
-  const [amount, setAmount] = useState('4500000');
-  const [days, setDays] = useState('180');
+  const [amount, setAmount] = useState('');
+  const [days, setDays] = useState('');
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -606,7 +613,7 @@ export const ContractorFindWorkPage: React.FC = () => {
     proWorkApi
       .listJobs(city ? { city } : undefined)
       .then((res) => {
-        setJobs(Array.isArray(res.items) ? res.items : []);
+        setJobs((Array.isArray(res.items) ? res.items : []).filter((j: any) => !['full_design', 'design_review'].includes(j.kind))); // an architect's work
         setError(null);
       })
       .catch((err) => {
@@ -636,11 +643,13 @@ export const ContractorFindWorkPage: React.FC = () => {
     try {
       await proWorkApi.sendBid({
         job_id: jobId,
-        amount: Number(amount) || 0,
-        days: Number(days) || 30,
-        message: message || 'Turnkey grey structure & finishing bid per BOQ.',
+        amount: Number(amount),
+        days: Number(days),
+        message: message.trim(),
       });
       setBiddingId(null);
+      setAmount('');
+      setDays('');
       setMessage('');
       setFeedback('Bid submitted! View it in My Bids.');
     } catch (err: any) {
@@ -708,7 +717,7 @@ export const ContractorFindWorkPage: React.FC = () => {
                     <Badge tone="accent">{formatJobKind(j.kind)}</Badge>
                   </div>
                   <p className="text-[var(--muted)] mt-0.5">
-                    {j.city} · {j.plot_size} · {formatPkr(j.budget_min ?? j.budget_min_pkr)} – {formatPkr(j.budget_max ?? j.budget_max_pkr)}
+                    {j.city} · {j.plot_size} · {budgetText(j)}
                   </p>
                 </div>
                 <Button variant="primary" size="sm" onClick={() => setBiddingId(biddingId === j.id ? null : j.id)}>
@@ -722,14 +731,16 @@ export const ContractorFindWorkPage: React.FC = () => {
                       type="number"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      placeholder="Bid amount (PKR)"
+                      placeholder="Your price (PKR)"
+                      aria-label="Your price (PKR)"
                       className="min-h-[36px] px-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] text-[var(--ink)]"
                     />
                     <input
                       type="number"
                       value={days}
                       onChange={(e) => setDays(e.target.value)}
-                      placeholder="Duration (days)"
+                      placeholder="Time needed (days)"
+                      aria-label="Time needed (days)"
                       className="min-h-[36px] px-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] text-[var(--ink)]"
                     />
                   </div>
@@ -747,8 +758,8 @@ export const ContractorFindWorkPage: React.FC = () => {
                     <Button
                       variant="primary"
                       size="sm"
-                      disabled={!verLoading && !isVerified}
-                      title={!verLoading && !isVerified ? 'Get verified first' : undefined}
+                      disabled={!(Number(amount) > 0 && Number(days) > 0) || (!verLoading && !isVerified)}
+                      title={!verLoading && !isVerified ? 'Get verified first' : !(Number(amount) > 0 && Number(days) > 0) ? 'Enter your price and the number of days' : undefined}
                       leftIcon={<Send className="h-3.5 w-3.5" />}
                       onClick={() => submitBid(j.id)}
                     >

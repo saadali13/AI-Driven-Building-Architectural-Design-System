@@ -22,6 +22,10 @@ logger = logging.getLogger(__name__)
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 RULES_JSONL_PATH = ROOT_DIR / "data" / "rules" / "rules_table.jsonl"
 
+# Rows the engine builds to: quotes matched in the document's text, and tables read on the authority's own page.
+# Every other status is shown as a reference only.
+BINDING_STATUS = ("verified_quote", "official_page_read")
+
 _RULES_CACHE: Optional[List[Dict[str, Any]]] = None
 
 
@@ -118,7 +122,7 @@ class RuleRetriever:
             status = r.get("status", "")
             if status == "reference_only_superseded" and not include_superseded:
                 continue
-            if status != "verified_quote" and not include_unverified:
+            if status not in BINDING_STATUS and not include_unverified:
                 continue
 
             # Scope filtering
@@ -163,6 +167,12 @@ class RuleRetriever:
             matching_rows = [r for r in matching_rows if not (r.get("plot_min_marla") == marla and r.get("plot_max_marla") != marla
                                                               and (r.get("scope"), r.get("parameter")) in closed)]
 
+        closed_y = {(r.get("scope"), r.get("parameter")) for r in matching_rows
+                    if r.get("max_inclusive") and r.get("plot_max_sqyd") == calc_sqyd and (r.get("plot_min_sqyd") or 0) < calc_sqyd}
+        if closed_y:
+            matching_rows = [r for r in matching_rows if not (r.get("plot_min_sqyd") == calc_sqyd
+                                                              and (r.get("scope"), r.get("parameter")) in closed_y)]
+
         # Discrete Plot Bracket Fallback: For authorities with discrete size tiers (e.g. DHA, Bahria, CDA),
         # if no setback rules matched this exact marla/sqyd, map to the nearest standard bracket.
         has_setbacks = any(r.get("parameter") == "front_setback_ft" for r in matching_rows)
@@ -174,7 +184,7 @@ class RuleRetriever:
                 if r.get("authority") == target_auth
                 and "setback" in r.get("parameter", "")
                 and (r.get("plot_min_marla") is not None or r.get("plot_min_sqyd") is not None)
-                and (include_unverified or r.get("status") == "verified_quote")
+                and (include_unverified or r.get("status") in BINDING_STATUS)
                 and (include_superseded or r.get("status") != "reference_only_superseded")
             ]
             if auth_setback_rows:
@@ -208,7 +218,7 @@ class RuleRetriever:
 
         # Sort so latest available / verified quotes are evaluated first
         def _sort_key(item):
-            stat_rank = 0 if item.get("status") == "verified_quote" else 1
+            stat_rank = 0 if item.get("status") in BINDING_STATUS else 1
             in_force_rank = 0 if "latest" in str(item.get("in_force", "")) else 1
             return (stat_rank, in_force_rank)
 
@@ -246,7 +256,7 @@ class RuleRetriever:
                 parameter=param,
             )
 
-            is_unverified = (row.get("status") != "verified_quote")
+            is_unverified = (row.get("status") not in BINDING_STATUS)
             if is_unverified:
                 warnings.append(f"Rule for {param} ({citation.clause}) has status '{row.get('status')}'; using with advisory warning.")
 
@@ -292,7 +302,7 @@ class RuleRetriever:
             status = r.get("status", "")
             if status == "reference_only_superseded":
                 continue
-            if status != "verified_quote" and not include_unverified:
+            if status not in BINDING_STATUS and not include_unverified:
                 continue
             if "setback" not in r.get("parameter", "") and "coverage" not in r.get("parameter", ""):
                 continue
@@ -317,7 +327,7 @@ class RuleRetriever:
             lbl = str(r.get("plot_label") or "").strip()
             if lbl:
                 best_label = lbl
-                if status == "verified_quote":
+                if status in BINDING_STATUS:
                     return best_label
         if best_label:
             return best_label

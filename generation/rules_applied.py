@@ -45,6 +45,12 @@ DOC_LINKS: Dict[str, Dict[str, str]] = {
     "pda_bcr2024": {"official": "https://pda.kp.gov.pk/uploads/downloads/pdf-attchment-eb8ee58e1da100cb9601e30fce2aaed4.pdf"},
     "dhap_2025": {"official": "https://www.dhapeshawar.org/Content/Pdf/Amended%20DHAP%20Regulations%20final.pdf"},
     "bal_bctpr2022": {"official": "https://balochistan.gov.pk/wp-content/uploads/2024/11/Balochistan-Building-Control-And-Town-Planning-Rules-2022-2022.pdf"},
+    "sbca_kbtpr_2023": {"official": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf"},
+    "dha_khi_2020": {"official": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf"},
+    "fda_bzr2020": {"official": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf"},
+    "dham_2025": {"official": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf"},
+    "dhag_2022": {"official": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf"},
+    "dhaq_2024": {"official": "https://dhaquetta.org/web/content/dha.download.file/11/file_data"},
     "cda_rszr1993": {"official": "https://www.cda.gov.pk/Assets/pdf/1699885249_b05cb0e0_abed_43cf_8916_685822960e8d_.pdf"},
     "cda_bcr2020_amend2023": {"official": "https://cda.gov.pk/lawsAndRegulations"},
     "cda_schedule1_primarc": {"official": "https://cda.gov.pk/lawsAndRegulations"},
@@ -54,6 +60,7 @@ DOC_LINKS: Dict[str, Dict[str, str]] = {
 
 STATUS_LABEL = {
     "verified_quote": "Verified (quote checked in the official document)",
+    "official_page_read": "Read on the authority's own website (page and clause given)",
     "verified_quote_unofficial_copy": "Verified quote (unofficial copy of the document)",
     "verified_quote_ocr_needs_human_check": "Quote found, needs a human check",
     "secondary_copy_image_read_needs_check": "Needs check (read from a secondary copy)",
@@ -115,7 +122,7 @@ def secondary_setbacks(authority: str, sqyd: float, frontage_ft: float, marla: f
     safari = "safari" in (brief or "").lower()
     cands: Dict[str, List[Tuple[int, int, Dict[str, str]]]] = {}
     for r in _rows():
-        if r["authority"] != authority or r["status"] in _SKIP_STATUS or r["status"] == "verified_quote":
+        if r["authority"] != authority or r["status"] in _SKIP_STATUS or r["status"] in ("verified_quote", "official_page_read"):
             continue
         p = r["parameter"]
         if p not in ("front_setback_ft", "rear_setback_ft", "side1_setback_ft", "side2_setback_ft", "side_setback_ft",
@@ -158,10 +165,88 @@ _PARAM_LABEL = {"front_setback_ft": "Front setback", "rear_setback_ft": "Rear se
                 "side_setback_ft": "Side setback", "side1_setback_ft": "Side setback (side 1)",
                 "side2_setback_ft": "Side setback (side 2)", "max_ground_coverage_pct": "Ground coverage",
                 "max_storeys": "Storeys", "max_height_ft": "Building height", "max_far": "Total floor area",
+                "first_floor_max_pct_of_ground_floor": "First floor area",
                 "min_kitchen_area_sqft": "Kitchen area (minimum)", "min_habitable_room_area_sqft": "Room area (minimum)"}
 
 
 _NOT_COVERED = ("outdoor", "lawn", "open", "ots", "void", "pool", "terrace", "garden", "passage", "porch", "balcony")
+
+
+def sources_line(ctx: Any, auth: str, limit: int = 4) -> str:
+    """One line for a drawing sheet: whose rules were used and where they stand. It never says approved or verified."""
+    cites = (ctx.get("citations") if isinstance(ctx, dict) else getattr(ctx, "citations", None)) or []
+    name = authority_name(auth) or auth
+    where = []
+    for c in cites:
+        g = c.get if isinstance(c, dict) else (lambda k, _c=c: getattr(_c, k, ""))
+        if g("rule_id") and g("authority") == auth and g("clause"):
+            where.append(f"cl. {g('clause')} (p. {g('page')})")
+    where = list(dict.fromkeys(where))[:limit]
+    return f"RULES USED: {name}" + (", " + ", ".join(where) if where else ", general figures") + ". NOT AN APPROVAL: CONFIRM WITH THE AUTHORITY."
+
+
+def _first_floor(layout: Dict[str, Any], auth: str, coverage_pct: float) -> Optional[Tuple[str, str, bool, Dict[str, Any]]]:
+    """DHAs limit the first floor to a share of the ground floor. The ground floor counts with its porch; where the document says
+    "of the permissible ground floor area", the share is of what may be built, not of what is built."""
+    floors = layout.get("floors") or []
+    area = float(layout.get("plot_width_ft") or 0) * float(layout.get("plot_length_ft") or 0)
+    if len(floors) < 2 or int(layout.get("storeys") or 0) < 2 or not area:
+        return None
+    from generation.engineering_defaults import DEFAULT_MARLA_SQFT
+    marla = area / DEFAULT_MARLA_SQFT
+
+    def band(m: float):
+        return next((r for r in _rows() if r["authority"] == auth and r["parameter"] == "first_floor_max_pct_of_ground_floor"
+                     and (_num(r["plot_min_marla"]) or 0) <= m <= (_num(r["plot_max_marla"]) or 1e9)), None)
+    row = band(marla) or band(round(marla))          # "10 marla" 35x65 is 10.1
+    if not row:
+        return None
+
+    def built(f):
+        return sum(float(r.get("w_ft") or 0) * float(r.get("l_ft") or 0) for r in f.get("rooms", [])
+                   if (str(r.get("category", "")).lower() == "porch" or str(r.get("category", "")).lower() not in _NOT_COVERED)
+                   and "PASSAGE" not in str(r.get("name", "")).upper())
+    ground, upper = built(floors[0]), built(floors[1])
+    may = "permissible" in row["condition"] and coverage_pct > 0
+    base = max(ground, area * coverage_pct / 100.0) if may else ground
+    if not base:
+        return None
+    pct, limit = 100.0 * upper / base, float(row["value"])
+    of = "the permitted ground floor" if may else "the ground floor"
+    return (f"at most {limit:g}% of {of}", f"{pct:.0f}% ({upper:,.0f} sq ft)", pct <= limit + 0.5,
+            {"rule_id": row["rule_id"], "status": row["status"], "document": row["document"], "clause": row["clause"], "page": row["pdf_page"], "quote": row["quote"]})
+
+
+def preview(ctx: Any) -> List[Dict[str, Any]]:
+    """The rules for this plot before anything is drawn, each with its clause, page and the document on the web. Only rules that
+    were found in the table are listed: a figure without a source is not shown as a rule."""
+    say = (("front_setback_ft", "Open space in front", "At least {:g} ft"), ("rear_setback_ft", "Open space at the back", "At least {:g} ft"),
+           ("side_setback_ft", "Open space at the side", "At least {:g} ft"),
+           ("max_ground_coverage_pct", "Covered area on the ground", "At most {:g}% of the plot"),
+           ("max_far", "Covered area on all floors", "At most {:g} x the plot"), ("max_storeys_excl_basement", "Storeys", "At most {:g}, basement not counted"),
+           ("max_height_ft", "Height", "At most {:g} ft"))
+    out = []
+    for param, label, words in say:
+        r = (getattr(ctx, "rules", None) or {}).get(param)
+        c = getattr(r, "citation", None)
+        v = _num(str(getattr(r, "value", "")))
+        if c is None or v is None or not getattr(c, "rule_id", ""):
+            continue
+        cond = str(getattr(r, "condition", "") or "")
+        value = "None asked" if v == 0 and "setback" in param else words.format(v)
+        if param == "side_setback_ft" and v:
+            value += " on both sides" if "both" in cond else " on one side" if "one side" in cond else ""
+        row = _row_by_id(c.rule_id) or {}
+        out.append({"rule": label, "value": value, "source_clause": f"{c.document}, clause {c.clause}, page {c.page}", "rule_id": c.rule_id,
+                    "status": c.status, "status_label": STATUS_LABEL.get(c.status, c.status),
+                    "url": DOC_LINKS.get(row.get("doc_id", ""), {}).get("official", "")})
+    return out
+
+
+# what each authority measures the height to
+_HEIGHT_TO = {"PDA": "to the top of the parapet", "DHA_KARACHI": "to the top of the parapet", "FDA": "to the top of the parapet",
+              "DHA_PESHAWAR": "to the top of the stair hall", "DHA_MULTAN": "to the top of the stair hall",
+              "DHA_GUJRANWALA": "to the top of the stair hall", "DHA_QUETTA": "to the top of the stair hall", "QDA": "to the roof slab"}
 
 
 def report(layout: Dict[str, Any]) -> Dict[str, Any]:
@@ -230,7 +315,7 @@ def report(layout: Dict[str, Any]) -> Dict[str, Any]:
             add("max_ground_coverage_pct", f"at most {float(cov):g} %", shown, met_, unit="")
             if met_ is None:
                 items[-1]["note"] = "Ask the authority whether an open car porch counts towards coverage."
-    if b.get("max_far") and auth in ("PDA", "QDA"):
+    if b.get("max_far") and auth in ("PDA", "QDA", "SBCA", "FDA"):
         plot = float(layout.get("plot_width_ft") or 0) * float(layout.get("plot_length_ft") or 0)
         if plot:
             total = sum(float(r.get("w_ft") or 0) * float(r.get("l_ft") or 0) for f in (layout.get("floors") or []) for r in f.get("rooms", [])
@@ -238,23 +323,25 @@ def report(layout: Dict[str, Any]) -> Dict[str, Any]:
             far = round(total / plot, 2)
             add("max_far", f"at most {float(b['max_far']):g} x plot area", f"{far:g} x plot area ({total:,.0f} sq ft on all floors)",
                 far <= float(b["max_far"]) + 0.01, unit="")
-    if b.get("max_height_ft") and auth in ("PDA", "DHA_PESHAWAR", "QDA"):
+    if b.get("max_height_ft") and auth in _HEIGHT_TO:
         from generation.engineering_defaults import get_building_section_profile
         sp_ = get_building_section_profile(b, auth)
         h = sp_.plinth_height_ft + int(layout.get("storeys") or 1) * sp_.floor_to_floor_height_ft
-        if auth == "PDA":
-            h, where = h + sp_.parapet_height_ft, "to the top of the parapet"
-        elif auth == "DHA_PESHAWAR":
-            h, where = h + sp_.mumty_height_ft, "to the top of the stair hall"
-        else:
-            where = "to the roof slab"
+        where = _HEIGHT_TO[auth]
+        h += {"to the top of the parapet": sp_.parapet_height_ft, "to the top of the stair hall": sp_.mumty_height_ft}.get(where, 0.0)
         add("max_height_ft", f"at most {float(b['max_height_ft']):g} ft", f"{h:g} ft {where}", h <= float(b["max_height_ft"]) + 0.01, unit="")
     if b.get("max_storeys"):
         st = int(layout.get("storeys") or 0)
         add("max_storeys", f"at most {int(b['max_storeys'])}", st, st <= int(b["max_storeys"]), unit="",
             cite=cites.get("max_storeys") or cites.get("max_storeys_excl_basement"))
+    first = _first_floor(layout, auth, float(b.get("max_ground_coverage_pct") or 0) if (cites.get("max_ground_coverage_pct") or {}).get("rule_id") else 0.0)
+    if first:
+        add("first_floor_max_pct_of_ground_floor", *first[:3], unit="", cite=first[3])
     verified = sum(1 for i in items if i["verified"])
+    read = sum(1 for i in items if i["status"] == "official_page_read")
     note = ("All the numbers above are verified quotes from the official documents." if items and verified == len(items)
+            else "The numbers were read on the authority's own website; the clause and page are on each line. Confirm them with the "
+                 "authority before you submit drawings for approval." if items and verified + read == len(items)
             else "Some numbers are not verified quotes (see each line): check them with the society before you "
                  "submit drawings for approval.")
     return {

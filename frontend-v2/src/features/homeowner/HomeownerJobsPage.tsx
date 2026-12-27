@@ -1,3 +1,4 @@
+import { budgetText, isoDay } from '../community/proUi';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -29,18 +30,18 @@ export const HomeownerJobsPage: React.FC = () => {
   const [showPostForm, setShowPostForm] = useState(Boolean(initialProjectId));
   const [kind, setKind] = useState<'full_design' | 'design_review' | 'construction' | 'renovation' | 'consultation'>('full_design');
   const [title, setTitle] = useState('');
-  const [city, setCity] = useState('Islamabad');
-  const [plotSize, setPlotSize] = useState('10 Marla (35x65)');
-  const [budgetMin, setBudgetMin] = useState('150000');
-  const [budgetMax, setBudgetMax] = useState('250000');
-  const [deadline, setDeadline] = useState('2026-12-30');
+  const [city, setCity] = useState('');
+  const [plotSize, setPlotSize] = useState('');
+  const [budgetMin, setBudgetMin] = useState('');
+  const [budgetMax, setBudgetMax] = useState('');
+  const [deadline, setDeadline] = useState('');
   const [description, setDescription] = useState('');
   const [posting, setPosting] = useState(false);
 
   const [msFormContractId, setMsFormContractId] = useState<number | null>(null);
   const [msTitle, setMsTitle] = useState('');
   const [msAmount, setMsAmount] = useState('');
-  const [msDue, setMsDue] = useState('2026-12-28');
+  const [msDue, setMsDue] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -102,14 +103,19 @@ export const HomeownerJobsPage: React.FC = () => {
   const handlePostJob = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (Number(budgetMin) > 0 && Number(budgetMax) > 0 && Number(budgetMin) > Number(budgetMax)) {
+      setError('The lowest budget is more than the highest one. Please correct it.');
+      return;
+    }
+    setError(null);
     setPosting(true);
     try {
       await proWorkApi.createJob({
         project_id: initialProjectId || undefined,
         kind,
         title: title.trim(),
-        city,
-        plot_size: plotSize,
+        city: city.trim(),
+        plot_size: plotSize.trim(),
         budget_min: Number(budgetMin) || 0,
         budget_max: Number(budgetMax) || 0,
         deadline,
@@ -117,6 +123,9 @@ export const HomeownerJobsPage: React.FC = () => {
       });
       setTitle('');
       setDescription('');
+      setBudgetMin('');
+      setBudgetMax('');
+      setDeadline('');
       setShowPostForm(false);
       setNotice('Job posted! Verified architects and contractors can now send bids.');
       await loadAll();
@@ -244,6 +253,8 @@ export const HomeownerJobsPage: React.FC = () => {
                 <span className="text-[11px] text-[var(--muted)]">City</span>
                 <input
                   type="text"
+                  required
+                  placeholder="e.g. Lahore"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   className="w-full min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -253,6 +264,8 @@ export const HomeownerJobsPage: React.FC = () => {
                 <span className="text-[11px] text-[var(--muted)]">Plot Size</span>
                 <input
                   type="text"
+                  required
+                  placeholder="e.g. 10 marla (35x65)"
                   value={plotSize}
                   onChange={(e) => setPlotSize(e.target.value)}
                   className="w-full min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -262,6 +275,7 @@ export const HomeownerJobsPage: React.FC = () => {
                 <span className="text-[11px] text-[var(--muted)]">Target Deadline</span>
                 <input
                   type="date"
+                  min={isoDay()}
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
                   className="w-full min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -271,6 +285,7 @@ export const HomeownerJobsPage: React.FC = () => {
                 <span className="text-[11px] text-[var(--muted)]">Min Budget (PKR)</span>
                 <input
                   type="number"
+                  min={0}
                   value={budgetMin}
                   onChange={(e) => setBudgetMin(e.target.value)}
                   className="w-full min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -280,6 +295,7 @@ export const HomeownerJobsPage: React.FC = () => {
                 <span className="text-[11px] text-[var(--muted)]">Max Budget (PKR)</span>
                 <input
                   type="number"
+                  min={0}
                   value={budgetMax}
                   onChange={(e) => setBudgetMax(e.target.value)}
                   className="w-full min-h-[38px] px-3 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)]"
@@ -337,7 +353,7 @@ export const HomeownerJobsPage: React.FC = () => {
                       <Badge tone={j.status === 'open' ? 'accent' : 'neutral'}>{j.status}</Badge>
                     </div>
                     <p className="text-[var(--muted)] mt-1">
-                      {j.city} · {j.plot_size} · {formatPkr(j.budget_min ?? j.budget_min_pkr)} – {formatPkr(j.budget_max ?? j.budget_max_pkr)}
+                      {j.city} · {j.plot_size} · {budgetText(j)}
                     </p>
                   </button>
                 ))
@@ -445,6 +461,7 @@ export const HomeownerJobsPage: React.FC = () => {
                           value={msTitle}
                           onChange={(e) => setMsTitle(e.target.value)}
                           placeholder="Milestone title"
+                          aria-label="Milestone title"
                           className="min-h-[36px] px-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] text-[var(--ink)]"
                         />
                         <input
@@ -456,11 +473,13 @@ export const HomeownerJobsPage: React.FC = () => {
                         />
                         <input
                           type="date"
+                          min={isoDay()}
+                          aria-label="Due date"
                           value={msDue}
                           onChange={(e) => setMsDue(e.target.value)}
                           className="min-h-[36px] px-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-1)] text-[var(--ink)]"
                         />
-                        <Button variant="primary" size="sm" onClick={() => handleCreateMilestone(c.id)}>
+                        <Button variant="primary" size="sm" disabled={!msTitle.trim() || !(Number(msAmount) > 0)} onClick={() => handleCreateMilestone(c.id)}>
                           Save Milestone
                         </Button>
                       </div>

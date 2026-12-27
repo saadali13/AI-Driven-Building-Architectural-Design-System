@@ -205,7 +205,7 @@ export const ComplaintsPage: React.FC = () => {
               >
                 <div>
                   <p className="font-bold text-ink-900">#{c.id} · {c.subject}</p>
-                  <p className="text-[11px] text-slate-500">{c.category} · {formatKarachiTime(c.created_at)}</p>
+                  <p className="text-[11px] text-slate-500">{formatCategoryLabel(c.category)} · {formatKarachiTime(c.created_at)}</p>
                 </div>
                 <StatusBadge status={String(c.status || 'new')} />
               </button>

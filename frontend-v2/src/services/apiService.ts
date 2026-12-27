@@ -278,7 +278,7 @@ class ApiService {
   }
 
   /** Tries the brief with the real engine: does it fit the plot, and which tested changes make it fit? */
-  async checkBriefFit(prompt: string): Promise<{ ok?: boolean; changes?: TriedChange[]; notes?: string[] }> {
+  async checkBriefFit(prompt: string): Promise<{ ok?: boolean; changes?: TriedChange[]; notes?: string[]; checked?: boolean }> {
     return this.postScript('/api/brief/fit', { prompt });
   }
 

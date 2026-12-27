@@ -21,6 +21,7 @@ import copy
 import hashlib
 import json
 import math
+import time
 from typing import Any, Dict, List, Optional, Tuple
 from shapely.geometry import box, Polygon, MultiPolygon, LineString, Point
 from shapely.ops import unary_union
@@ -810,15 +811,9 @@ class DrawingModelGenerator:
             {"label": f"ROAD LEVEL -{_format_feet_inches(road_drop)}", "pos": [plot_w / 2.0, -1.5], "type": "datum"},
         ]
 
-        # Compliance footer reading verified statutory citations from bylaw_context.rules
-        stat_quotes = []
-        rules_map = getattr(bylaw_ctx, "rules", {}) if hasattr(bylaw_ctx, "rules") else (bylaw_ctx.get("rules", {}) if isinstance(bylaw_ctx, dict) else {})
-        if rules_map:
-            for rk, rv in list(rules_map.items())[:3]:
-                cit = getattr(rv, "citation", None)
-                if cit:
-                    stat_quotes.append(f"{cit.rule_id} {cit.authority} Cl. {cit.clause} ({cit.status})")
-        comp_footer = ("STATUTORY COMPLIANCE: " + " | ".join(stat_quotes)) if stat_quotes else f"STATUTORY COMPLIANCE: {auth} BUILDING BYLAWS VERIFIED"
+        # which rules were used, with their clauses: a computer check is not an approval
+        from generation.rules_applied import sources_line
+        comp_footer = sources_line(bylaw_ctx, str(auth))
 
         title_block = {
             "project_title": layout_data.get("project_title") or f"{marla:.0f} Marla Residential Residence",
@@ -826,7 +821,7 @@ class DrawingModelGenerator:
             "authority": auth,
             "drawing_title": f"{floor_name.upper()} ARCHITECTURAL PLAN",
             "scale": "1/8\" = 1'-0\"",
-            "date": "2026-11-20",
+            "date": time.strftime("%d %b %Y"),
             "sheet_no": f"A-{floor_idx + 1}01",
             "revision": f"v{layout_data.get('version', 1)}",
             "compliance_footer": comp_footer,

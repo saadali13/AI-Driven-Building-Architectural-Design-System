@@ -12,7 +12,7 @@ import {
 import { Button, Card, Badge, Tabs } from '../../design-system';
 import { formatDimensionsFtIn } from '../../domain/units';
 import { apiService } from '../../services/apiService';
-import { CITY_OPTIONS, TriedChange, getCity } from './briefText';
+import { CITY_GROUPS, TriedChange, getCity } from './briefText';
 
 export interface BriefRuleItem {
   rule?: string;
@@ -21,6 +21,7 @@ export interface BriefRuleItem {
   required?: string | number;
   unit?: string;
   source_clause?: string;
+  url?: string;
   document?: string;
   clause?: string;
 }
@@ -212,6 +213,11 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                 <p className="font-mono text-ink-900 mt-0.5">
                   {(() => {
                     const sb = reading?.setbacks;
+                    const e = reading?.feasibility?.envelope, w = reading?.plot?.width_ft, l = reading?.plot?.length_ft;
+                    if (e && w && l && !reading?.plot?.outline?.length) {
+                      const f = (v: number) => `${Math.round(v * 100) / 100} ft`;
+                      return `Front ${f(e.y0)}, back ${f(l - e.y1)}, left ${f(e.x0)}, right ${f(w - e.x1)}`;
+                    }
                     // a side the brief does not state is set by the by-law minimum, not 0 ft
                     const side = (ft?: number, src?: string) =>
                       ft != null && (src === 'prompt' || (src == null && ft > 0)) ? `${ft}'` : 'by-law minimum';
@@ -319,21 +325,23 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
               [item.document, item.clause].filter(Boolean).join(', ') ||
               'Documented building rules';
             if (!ruleName || !valStr) return null;
-            return { rule: ruleName, value: valStr, source_clause: srcStr };
+            return { rule: ruleName, value: valStr, source_clause: srcStr, url: item.url || '' };
           })
-          .filter((x): x is { rule: string; value: string; source_clause: string } => Boolean(x));
+          .filter((x): x is { rule: string; value: string; source_clause: string; url: string } => Boolean(x));
 
         if (normalizedRules.length === 0 && reading?.feasibility?.max_ground_coverage_pct != null) {
           normalizedRules.push({
             rule: 'Ground coverage limit',
             value: `At most ${reading.feasibility.max_ground_coverage_pct}%`,
             source_clause: 'Documented building rules',
+            url: '',
           });
           if (reading.feasibility.buildable_area_sqft != null) {
             normalizedRules.push({
               rule: 'Buildable footprint',
               value: `${Math.round(reading.feasibility.buildable_area_sqft)} sq ft`,
               source_clause: 'Derived from required setbacks',
+              url: '',
             });
           }
         }
@@ -380,9 +388,13 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                         <option value="" disabled>
                           Select…
                         </option>
-                        {CITY_OPTIONS.map((c) => (
-                          <option key={c.id} value={c.id}>{c.label}</option>
-                        ))}
+                        {CITY_GROUPS.map((g) => (
+                <optgroup key={g.area} label={g.area}>
+                  {g.items.map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </optgroup>
+              ))}
                         <option value="lda">My city is not listed: use LDA Lahore rules</option>
                       </select>
                     )}
@@ -418,7 +430,11 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                     <div className="font-semibold text-ink-900">{item.rule}</div>
                     <div className="flex flex-col sm:items-end gap-0.5">
                       <span className="font-mono font-semibold text-ink-900">{item.value}</span>
-                      <span className="text-[11px] text-ink-600">{item.source_clause}</span>
+                      {item.url ? (
+                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-[11px] text-ink-600 underline sm:max-w-md sm:text-right">{item.source_clause}</a>
+                      ) : (
+                        <span className="text-[11px] text-ink-600 sm:max-w-md sm:text-right">{item.source_clause}</span>
+                      )}
                     </div>
                   </div>
                 ))}

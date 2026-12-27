@@ -167,9 +167,9 @@ export const VerificationPage: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const allowedMime = new Set(['application/pdf', 'image/jpeg', 'image/png']);
-    if (!allowedMime.has(file.type) && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
-      setToast({ type: 'error', msg: 'Only PDF, JPG, or PNG files are allowed.' });
+    // the server takes licences as PDF only (store/community.py, v_document)
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+      setToast({ type: 'error', msg: 'Upload your licence as a PDF. A photo can be saved as a PDF on your phone first.' });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -313,13 +313,13 @@ export const VerificationPage: React.FC = () => {
         <div className="space-y-2.5 pt-3 border-t border-line">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-semibold text-ink-900">Documents (PDF / JPG / PNG, max 5 MB)</p>
+              <p className="font-semibold text-ink-900">Documents (PDF, max 5 MB)</p>
               <p className="text-[11px] text-[var(--text-2)]">Upload at least 1 registration certificate or licence.</p>
             </div>
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-line bg-white hover:bg-paper cursor-pointer font-medium">
               <Upload className="h-3.5 w-3.5" />
               Upload Document
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => void handleUpload(e)} className="hidden" />
+              <input type="file" accept=".pdf,application/pdf" onChange={(e) => void handleUpload(e)} className="hidden" />
             </label>
           </div>
           {docs.map((d) => {

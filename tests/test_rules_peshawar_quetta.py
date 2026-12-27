@@ -53,7 +53,7 @@ def test_the_note_is_gone_for_peshawar_and_stays_for_karachi():
     assert read_brief("35x65 house PDA Peshawar, 3 bedrooms")["authority_note"] is None
     assert read_brief("35x65 house DHA Peshawar, 3 bedrooms")["authority_note"] is None
     assert "QDA" in read_brief("35x65 house Quetta, 3 bedrooms")["authority_note"]
-    assert "official byelaw document" in read_brief("35x65 house Karachi, 3 bedrooms")["authority_note"]
+    assert "official copy" in read_brief("35x65 house Bahria Town Karachi, 3 bedrooms")["authority_note"]
 
 
 @pytest.mark.parametrize("place", ["PDA Peshawar", "PDA Peshawar outside approved scheme", "DHA Peshawar", "QDA Quetta"])

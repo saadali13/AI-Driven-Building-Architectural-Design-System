@@ -95,11 +95,11 @@ export const ROMAN_URDU_BRIEF = {
   source: 'Evaluation brief ev_13',
 } as const;
 
-/** Counts from data/rules/rules_table.csv (791 rows, 27 Dec 2026). */
+/** Counts from data/rules/rules_table.csv (1031 rows, 27 Dec 2026). */
 export const RULES_COVERAGE = {
-  rows: 791,
+  rows: 1031,
   verbatimRows: 401, // quote_check = verbatim_in_page_text
-  authorities: ['CDA', 'LDA', 'RDA', 'DHA Lahore', 'DHA Islamabad & Rawalpindi', 'Bahria Town (Rwp/Isb)', 'PDA Peshawar', 'DHA Peshawar', 'Quetta (Balochistan Rules)'],
+  authorities: ['CDA', 'LDA', 'RDA', 'DHA Lahore', 'DHA Islamabad & Rawalpindi', 'Bahria Town (Rwp/Isb)', 'SBCA Karachi', 'DHA Karachi', 'FDA Faisalabad', 'DHA Multan', 'DHA Gujranwala', 'PDA Peshawar', 'DHA Peshawar', 'Quetta (Balochistan Rules)', 'DHA Quetta'],
 } as const;
 
 export function formatPkr(n: number): string {

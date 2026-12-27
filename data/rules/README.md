@@ -7,7 +7,7 @@ that page (`data/source_docs/_text/`). This table is the only source of regulati
 Files: `rules_table.csv` (open in Excel), `rules_table.jsonl` (same rows, for code), `validate_rules.py`,
 `crosscheck_pakistan_building_rules.md`.
 
-## Coverage (791 rows; updated 27 Dec 2026)
+## Coverage (1,031 rows; updated 27 Dec 2026)
 | Authority | Source document | Edition / standing | Rows | Use |
 |---|---|---|---:|---|
 | LDA (Lahore) | LDA Building & Zoning Regulations 2019 (amended to 28-01-2020) | latest available | 83 | normal |
@@ -17,6 +17,12 @@ Files: `rules_table.csv` (open in Excel), `rules_table.jsonl` (same rows, for co
 | PDA (Peshawar) | PDA (Building Control) Regulations 2024, KP Gazette 23 Dec 2024 | latest available | 81 | normal |
 | DHA_PESHAWAR | DHA Peshawar (Construction & Development) Regulations of 2025 | notification day and month blank in the copy | 52 | normal, with edition note |
 | QDA (Quetta) | Balochistan Building Control and Town Planning Rules 2022 | province-wide; QDA may have its own rules | 54 | normal, with note |
+| SBCA (Karachi) | Karachi Building & Town Planning Regulations 2002, notification 2023/47 of 5 June 2023, regulation 25-2.1 | latest on sbca.gos.pk | 48 | normal, with note |
+| DHA_KARACHI | DHA Karachi Building Control & Town Planning Regulations 2020 | latest on dhakarachi.org | 34 | normal |
+| FDA (Faisalabad) | FDA Building and Zoning Regulations 2020 | the file on fda.gov.pk is marked DRAFT | 40 | normal, with note |
+| DHA_MULTAN | DHA Multan By-Laws 2025 | latest on dhamultan.org | 56 | normal |
+| DHA_GUJRANWALA | DHA Gujranwala Construction & Development Regulations 2022 | no covered-area percentage in it | 28 | normal, with note |
+| DHA_QUETTA | DHA Quetta Bylaws & Regulations 2024 | latest on dhaquetta.org | 34 | normal |
 | BAHRIA_RWP_ISB | Bahria Town Building Byelaws 2008-2009 (Rawalpindi/Islamabad) | unofficial copy | 57 | with warning |
 | CDA (Islamabad) | Schedule-1 residential zoning (121), Schedule-2 minimum space standards (17), Schedule-5 private schemes (119) | secondary copy, read from page images | 257 | with warning |
 | CDA | ICT Building Control Regulations 2020, amendments 2023 (S.R.O. 1074(I)/2023) | scanned (OCR) | 7 | with warning |
@@ -40,9 +46,12 @@ The engine raises `RulesUnavailable` for these instead of borrowing another auth
 | PDA | verified_quote | 81 |
 | DHA_PESHAWAR | verified_quote | 52 |
 | QDA | verified_quote | 54 |
+| SBCA, DHA_KARACHI, FDA, DHA_MULTAN, DHA_GUJRANWALA, DHA_QUETTA | official_page_read | 240 |
 
 Status meaning:
 - `verified_quote` - quote found verbatim on the page of a text PDF.
+- `official_page_read` - read by eye on the page of the PDF on the authority's own website; the page and clause are given and
+  the design engine builds to it. It is not called verified, because no script compared the quote with the page's text.
 - `verified_quote_unofficial_copy` - verbatim, but the document is an unofficial copy (Bahria). Used with a warning.
 - `read_from_page_image_needs_check` - read from a page image (Bahria); needs a check against the page. Used with a warning.
 - `secondary_copy_image_read_needs_check` - CDA Schedule-1/2/5 from a secondary copy, read from images. Used with a warning.

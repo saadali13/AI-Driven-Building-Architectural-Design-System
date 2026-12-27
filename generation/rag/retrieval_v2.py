@@ -63,7 +63,9 @@ def understand(query: str) -> Dict[str, Any]:
     t = " " + to_latin(query or "").lower().replace("-", " ") + " "
     out: Dict[str, Any] = {"authority": None, "marla": None, "parameters": []}
     for pat, a in ((r"bahria", "BAHRIA_RWP_ISB"), (r"dha\b[^.?]*(islamabad|isb|pindi|rawalpindi)", "DHA_ISB_RWP"),
-                   (r"dha\b[^.?]*peshawar|peshawar[^.?]*\bdha\b", "DHA_PESHAWAR"), (r"\bpda\b|peshawar", "PDA"), (r"\bqda\b|quetta", "QDA"),
+                   (r"dha\b[^.?]*peshawar|peshawar[^.?]*\bdha\b", "DHA_PESHAWAR"), (r"dha\b[^.?]*karachi|karachi[^.?]*\bdha\b", "DHA_KARACHI"),
+                   (r"dha\b[^.?]*multan", "DHA_MULTAN"), (r"dha\b[^.?]*gujranwala", "DHA_GUJRANWALA"), (r"dha\b[^.?]*quetta", "DHA_QUETTA"),
+                   (r"\bfda\b|faisalabad", "FDA"), (r"\b(?:sbca|kda)\b|karachi", "SBCA"), (r"\bpda\b|peshawar", "PDA"), (r"\bqda\b|quetta", "QDA"),
                    (r"\bdha\b|defence", "DHA_LAHORE"),
                    (r"\blda\b", "LDA"), (r"\bcda\b", "CDA"), (r"\brda\b", "RDA"), (r"lahore", "LDA"), (r"islamabad", "CDA"), (r"rawalpindi|\bpindi\b", "RDA")):
         if re.search(pat, t):
@@ -90,6 +92,23 @@ def understand(query: str) -> Dict[str, Any]:
     elif re.search(r"plinth", t):
         out["parameters"] = ["plinth_max_ft", "plinth_min_ft"]
     return out
+
+
+def _fits(r: Dict[str, Any], auth: str, marla: float) -> bool:
+    """Is a plot of this many marla in the row's size band?"""
+    from generation.rules_applied import _size_ok
+    lo, hi = r.get("plot_min_marla"), r.get("plot_max_marla")
+    if lo or hi:
+        a, b = float(lo or 0), float(hi or 1e9)
+        if not (a <= marla <= b if str(r.get("max_inclusive")) == "True" else a <= marla < b):
+            return False
+        # "above 10 up to 20": a 10 marla plot is in the band below
+        return not (auth in ("PDA", "DHA_PESHAWAR", "QDA") and 0 < a == marla)
+    from generation.engineering_defaults import DEFAULT_MARLA_SQFT
+    sqyd = marla * float(r.get("marla_sqft") or DEFAULT_MARLA_SQFT) / 9.0
+    if auth == "DHA_KARACHI" and 0 < float(r.get("plot_min_sqyd") or 0) == sqyd:
+        return False                    # "201 to 400 sq yd": 200 is in the band below
+    return _size_ok(r, sqyd, marla)
 
 
 class RAGv2:
@@ -180,7 +199,7 @@ class RAGv2:
                     continue
 
             # Verified status filter
-            if verified_only and doc.get("status") != "verified_quote":
+            if verified_only and doc.get("status") not in ("verified_quote", "official_page_read"):
                 continue
 
             # Authority filter
@@ -217,13 +236,13 @@ class RAGv2:
                 affinity += 0.40
             if city_norm and city_norm in str(doc.get("city", "")).lower():
                 affinity += 0.25
-            if doc.get("status") == "verified_quote":
+            if doc.get("status") in ("verified_quote", "official_page_read"):
                 affinity += 0.30
 
             final_score = (raw_score * 0.70 + rrf_score * 30.0) * affinity
 
             # Format standardized citation
-            if doc.get("status") == "verified_quote":
+            if doc.get("status") in ("verified_quote", "official_page_read"):
                 clause_txt = f"Clause {doc.get('clause')}" if doc.get('clause') else ""
                 page_txt = f"p.{doc.get('page')}" if doc.get('page') else ""
                 ref_parts = [p for p in [doc_auth, clause_txt, page_txt] if p]
@@ -261,39 +280,54 @@ class RAGv2:
         """A question that names a society, a plot size and a rule has one right row in the rules table: that row comes
         first, before any text that merely uses the same words."""
         auth = authority if authority and authority != "ALL" else want["authority"]
+        if auth and want["marla"] is not None and not want["parameters"]:
+            return self._exact_cards(auth, want["marla"], verified_only)
         if not (auth and want["parameters"]):
             return []
-        from generation.rules_applied import _rows, _size_ok
+        from generation.rules_applied import _rows
         hits = []
         for r in _rows():
             if r["authority"] != auth or r["parameter"] not in want["parameters"] or r["status"] == "reference_only_superseded":
                 continue
-            if verified_only and r["status"] != "verified_quote":
+            if verified_only and r["status"] not in ("verified_quote", "official_page_read"):
                 continue
-            if want["marla"] is not None:
-                lo, hi = r.get("plot_min_marla"), r.get("plot_max_marla")
-                if lo or hi:
-                    a, b = float(lo or 0), float(hi or 1e9)
-                    if not (a <= want["marla"] <= b if str(r.get("max_inclusive")) == "True" else a <= want["marla"] < b):
-                        continue
-                    if auth in ("PDA", "DHA_PESHAWAR", "QDA") and 0 < a == want["marla"]:
-                        continue        # "above 10 up to 20": a 10 marla plot is in the band below
-                elif not _size_ok(r, want["marla"] * float(r.get("marla_sqft") or 225.0) / 9.0, want["marla"]):
-                    continue
+            if want["marla"] is not None and not _fits(r, auth, want["marla"]):
+                continue
             order = 0 if r["scope"] in ("approved_scheme", "dha_residential", "dha_ir_residential", "cda_sectors", "bahria_residential",
-                                      "dhap_residential", "balochistan_residential") else 1
+                                      "dhap_residential", "balochistan_residential",
+                                      "kbtpr_residential", "pdoha_residential", "dham_residential", "dhag_residential", "dhaq_residential") else 1
             hits.append((order, r["rule_id"], r))
         hits.sort(key=lambda h: (h[0], h[1]))
         out = []
         for _, rid, r in hits[:6]:
             d = self.by_doc_id.get(rid) or {}
-            ok = r["status"] == "verified_quote"
+            ok = r["status"] in ("verified_quote", "official_page_read")
             out.append({"chunk_id": d.get("chunk_id", rid), "doc_id": rid, "purpose": "bylaw", "authority": auth, "clause": r["clause"],
                         "page": r["pdf_page"], "parameter": r["parameter"], "status": r["status"],
                         "citation": f"[{auth} Clause {r['clause']} p.{r['pdf_page']} ({rid})]" + ("" if ok else " (needs a check)"),
                         "text": d.get("text") or f"{auth} {r['plot_label']}: {r['parameter']} = {r['value']} {r['value_unit']}. {r['quote']}",
                         "score": 0.0, "raw_data": d.get("raw_data") or dict(r)})
         return out
+
+    def _exact_cards(self, auth: str, marla: float, verified_only: bool) -> List[Dict[str, Any]]:
+        """"What are the rules for 10 marla in DHA Multan": every rule of that plot size on one card."""
+        from generation.rules_applied import _rows
+        fit = {r["rule_id"] for r in _rows() if r["authority"] == auth and (r["plot_label"] or "") != "all residential" and _fits(r, auth, marla)}
+        out = []
+        for d in self.corpus:
+            ids = (d.get("raw_data") or {}).get("rule_ids")
+            if d.get("parameter") != "house_rules" or d["authority"] != auth or not ids or not set(ids) <= fit:
+                continue
+            ok = d["status"] in ("verified_quote", "official_page_read")
+            if verified_only and not ok:
+                continue
+            order = 1 if ":outside_approved_scheme:" in d["doc_id"] or ":built_up_area" in d["doc_id"] else 0
+            out.append((order, {"chunk_id": d["chunk_id"], "doc_id": d["doc_id"], "purpose": "bylaw", "authority": auth, "clause": d["clause"],
+                                "page": d["page"], "parameter": "house_rules", "status": d["status"],
+                                "citation": f"[{auth} Clause {d['clause']} p.{d['page']}]" + ("" if ok else " (needs a check)"),
+                                "text": d["text"], "score": 0.0, "raw_data": d["raw_data"]}))
+        out.sort(key=lambda t: t[0])
+        return [h for _, h in out[:4]]
 
     def similar_plans(
         self,

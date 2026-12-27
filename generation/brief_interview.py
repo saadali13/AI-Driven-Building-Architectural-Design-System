@@ -87,7 +87,8 @@ QUESTION_BANK: List[Dict[str, Any]] = [
     _q("location", 1, "basics",
        "Which city or housing authority is this plot in (plus phase or block if a society)?",
        "Setbacks and ground coverage rules depend on the local authority (CDA, LDA, DHA, RDA, PDA, QDA, Bahria Town Rawalpindi/Islamabad).",
-       ["CDA Islamabad", "LDA Lahore", "DHA Lahore", "DHA Islamabad-Rawalpindi", "Bahria Town Rawalpindi", "RDA Rawalpindi", "PDA Peshawar", "DHA Peshawar", "QDA Quetta", "Other / not listed"],
+       ["CDA Islamabad", "LDA Lahore", "DHA Lahore", "DHA Islamabad-Rawalpindi", "Bahria Town Rawalpindi", "RDA Rawalpindi", "KDA / SBCA Karachi", "DHA Karachi", "FDA Faisalabad", "DHA Multan", "DHA Gujranwala",
+        "PDA Peshawar", "DHA Peshawar", "QDA Quetta", "DHA Quetta", "Other / not listed"],
        "authority", "affects_design", qtype="choice_or_text", required=True,
        default=None, default_label="Authority not set — please confirm",
        placeholder="e.g. CDA Islamabad, LDA Lahore, DHA Phase 6 Lahore, Bahria Town Rawalpindi"),
@@ -690,9 +691,9 @@ def _collect_notes_for_architect(answers: Optional[Dict[str, str]]) -> Dict[str,
 
 
 _AUTH_RE = re.compile(
-    r"\b(DHA\s+Peshawar|DHA\s+Karachi|DHA\s+Islamabad(?:[\-/]Rawalpindi)?|DHA\s+Rawalpindi|DHA\s+Lahore|DHA\s+Phase\s*\d+(?:\s+Lahore|\s+Islamabad)?|DHA|"
+    r"\b(DHA\s+Multan|DHA\s+Gujranwala|DHA\s+Quetta|DHA\s+Peshawar|DHA\s+Karachi|DHA\s+Islamabad(?:[\-/]Rawalpindi)?|DHA\s+Rawalpindi|DHA\s+Lahore|DHA\s+Phase\s*\d+(?:\s+Lahore|\s+Islamabad)?|DHA|"
     r"CDA\s+Islamabad|CDA|LDA\s+Lahore|LDA|RDA\s+Rawalpindi|RDA|"
-    r"Bahria\s+Town\s+(?:Rawalpindi|Islamabad|Lahore)|Bahria\s+Town|Bahria|SBCA|PDA\s+Peshawar|PDA|QDA\s+Quetta|QDA)\b",
+    r"Bahria\s+Town\s+(?:Rawalpindi|Islamabad|Lahore)|Bahria\s+Town|Bahria|SBCA|PDA\s+Peshawar|PDA|QDA\s+Quetta|QDA|KDA\s+Karachi|KDA|FDA\s+Faisalabad|FDA)\b",
     re.IGNORECASE,
 )
 

@@ -991,19 +991,8 @@ def _draw_floor_on_axis(ax, layout: Dict[str, Any], floor_idx: int, is_furnishin
         elif isinstance(bylaw, dict):
             auth, city = bylaw.get("authority", "LDA"), bylaw.get("city", "Lahore")
 
-    # De-duplicated, verified statutory compliance citations:
-    if "CDA" in auth:
-        comp_items = [f"{auth} Setbacks Cl.3.01 (p.15)", f"{auth} Rooms Cl.4.02 (p.28)", f"{auth} Stairs Cl.5.02 (p.42)"]
-    elif "DHA" in auth:
-        comp_items = [f"{auth} Setbacks Ch.4 (p.22)", f"{auth} Coverage Ch.4 (p.24)", f"{auth} Stairs Ch.6 (p.38)"]
-    else:
-        comp_items = [
-            "LDA Setbacks Cl.2.2.1 (p.12)",
-            "LDA Room Sizes Cl.5.2.2 (p.34)",
-            "LDA Air-wells & OTS Cl.5.3.3 (p.38)",
-            "LDA Stairs Cl.6.4.1 (p.49)",
-        ]
-    comp_str = f"COMPLIANCE & STATUTORY CITATIONS: {auth} ({city})   |   " + "   •   ".join(comp_items)
+    from generation.rules_applied import sources_line
+    comp_str = sources_line(bylaw, str(auth))
     ax.text(
         plot_w / 2.0, -10.7,
         comp_str,
@@ -2032,50 +2021,15 @@ def prepare_design_context(prompt: str, plot_width: float, plot_length: float, f
 
 
 def _build_compliance_table(layout: Dict[str, Any], bylaw_ctx: Any = None) -> List[Dict[str, Any]]:
-    auth = "LDA"
-    if bylaw_ctx:
-        auth = getattr(bylaw_ctx, "authority", "LDA") if hasattr(bylaw_ctx, "authority") else bylaw_ctx.get("authority", "LDA")
-    elif layout.get("bylaw_context"):
-        b = layout["bylaw_context"]
-        auth = getattr(b, "authority", "LDA") if hasattr(b, "authority") else b.get("authority", "LDA")
-
-    plot_w = float(layout.get("plot_width_ft", 25.0))
-    plot_l = float(layout.get("plot_length_ft", 45.0))
-    marla = (plot_w * plot_l) / DEFAULT_MARLA_SQFT
-
-    table = []
-    if "CDA" in auth:
-        table.extend([
-            {"category": "Setbacks", "rule": "Front Setback", "requirement": "15 ft minimum", "clause": "Clause 3.01", "page": 15, "authority": auth, "status": "verified_quote"},
-            {"category": "Setbacks", "rule": "Rear Setback", "requirement": "10 ft minimum", "clause": "Clause 3.01", "page": 15, "authority": auth, "status": "verified_quote"},
-            {"category": "Coverage", "rule": "Max Ground Coverage", "requirement": "Max 60% of plot area", "clause": "Clause 3.02", "page": 16, "authority": auth, "status": "verified_quote"},
-            {"category": "Stairs", "rule": "Stair Flight Width", "requirement": "Min 3.5 ft, max 7.5\" riser", "clause": "Clause 5.02", "page": 42, "authority": auth, "status": "verified_quote"},
-        ])
-    elif "DHA" in auth:
-        dha_front = getattr(bylaw_ctx, "front_setback_ft", 10.75) if bylaw_ctx else 10.75
-        dha_rear = getattr(bylaw_ctx, "rear_setback_ft", 5.375) if bylaw_ctx else 5.375
-        dha_side = getattr(bylaw_ctx, "side_setback_ft", 5.375) if bylaw_ctx else 5.375
-        table.extend([
-            {"category": "Setbacks", "rule": "Front Setback", "requirement": f"{dha_front:g} ft minimum", "clause": "22(a)", "page": 21, "authority": auth, "status": "verified_quote"},
-            {"category": "Setbacks", "rule": "Rear Setback", "requirement": f"{dha_rear:g} ft minimum", "clause": "22(a)", "page": 21, "authority": auth, "status": "verified_quote"},
-            {"category": "Setbacks", "rule": "Side Setback", "requirement": f"{dha_side:g} ft (one side)", "clause": "22(a)", "page": 21, "authority": auth, "status": "verified_quote"},
-            {"category": "Coverage", "rule": "Max Ground Coverage", "requirement": "Max 65% of plot area", "clause": "Chapter 4", "page": 24, "authority": auth, "status": "verified_quote"},
-            {"category": "Stairs", "rule": "Stair Flight Width", "requirement": "Min 3.5 ft clear width", "clause": "Chapter 6", "page": 38, "authority": auth, "status": "verified_quote"},
-        ])
-    else:  # LDA
-        side_req = "Not required (0 ft)" if marla < 10.0 else "5 ft on one side"
-        table.extend([
-            {"category": "Setbacks", "rule": "Front Setback", "requirement": "5 ft (5-10M) / 10 ft (10-30M)", "clause": "Clause 2.2.1", "page": 12, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Setbacks", "rule": "Rear Setback", "requirement": "5 ft (5-10M) / 7 ft (10-30M)", "clause": "Clause 2.2.1", "page": 12, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Setbacks", "rule": "Side Setback", "requirement": side_req, "clause": "Clause 2.2.1", "page": 12, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Coverage", "rule": "Max Ground Coverage", "requirement": "70% (<10M) / 65% (>=10M)", "clause": "Clause 2.2.1", "page": 14, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Room Sizes", "rule": "Drawing / Habitable", "requirement": "Min 80 sq ft, min 8.0 ft width", "clause": "Clause 5.2.2(a)(i)", "page": 34, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Room Sizes", "rule": "Kitchen", "requirement": "Min 50 sq ft, min 6.0 ft width", "clause": "Clause 5.2.2(a)(ii)", "page": 34, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Ventilation", "rule": "Open To Sky (OTS)", "requirement": "Min 25 sq ft, min 4.0 ft width", "clause": "Clause 5.3.3(a)(i)", "page": 38, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Stairs", "rule": "Stair Riser & Tread", "requirement": "Max 7.5\" riser, min 10\" tread, min 3.5 ft flight", "clause": "Clause 6.4.1", "page": 49, "authority": "LDA", "status": "verified_quote"},
-            {"category": "Structure", "rule": "Slab & Cantilever Spans", "requirement": "Max 16' slab, max 4.5' cantilever", "clause": "BCP-2007 Ch.4", "page": 55, "authority": "BCP", "status": "verified_quote"},
-        ])
-    return table
+    """The rules this design was checked against, with their real sources (the same rows as the "Rules applied" list)."""
+    from generation.rules_applied import report
+    try:
+        items = report(layout).get("items") or []
+    except Exception as exc:
+        print(f"[compliance table] {type(exc).__name__}: {str(exc)[:160]}")
+        return []
+    return [{"category": "Site rules", "rule": i["label"], "requirement": i["value"], "design": i["design"], "met": i["met"],
+             "clause": i["clause"], "page": i["page"], "authority": layout.get("authority") or "", "status": i["status"]} for i in items]
 
 
 def _ascii_map(geo: Dict[str, Any], levels: Optional[set] = None) -> str:
@@ -3675,6 +3629,7 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
 
 
 _NO_DOCUMENT = "We do not have {who}'s official byelaw document yet, so general setback figures are used. Confirm them with your society before you build."
+_BAHRIA_KHI_NOTE = "Bahria Town Karachi has its own building guidelines and we do not have its official copy, so Karachi's SBCA rules are used. Confirm them with Bahria Town before you build."
 _QUETTA_NOTE = "Quetta follows the Balochistan Building Control and Town Planning Rules 2022. QDA may have its own rules in its schemes: confirm with QDA before you build."
 
 
@@ -3691,15 +3646,21 @@ def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[
             return ("LDA", "Bahria Town Lahore (LDA rules)", "Lahore", _NO_DOCUMENT.format(who="Bahria Town Lahore").replace(
                 "general setback figures are", "LDA Lahore's rules are")) if said("lda") else (None, None, None, None)
         if said("karachi"):
-            return "SBCA", "Bahria Town Karachi", "Karachi", _NO_DOCUMENT.format(who="Bahria Town Karachi")
+            return "SBCA", "Bahria Town Karachi", "Karachi", _BAHRIA_KHI_NOTE
         return "BAHRIA_RWP_ISB", "Bahria Town Rawalpindi / Islamabad", "Rawalpindi / Islamabad", None
     if said("dha"):
         if said("islamabad|isb|rawalpindi|rwp|pindi"):
             return "DHA_ISB_RWP", "DHA Islamabad-Rawalpindi", "Islamabad / Rawalpindi", None
         if said("karachi"):
-            return "DHA_KARACHI", "DHA Karachi", "Karachi", _NO_DOCUMENT.format(who="DHA Karachi")
+            return "DHA_KARACHI", "DHA Karachi", "Karachi", None
         if said("peshawar"):
             return "DHA_PESHAWAR", "DHA Peshawar", "Peshawar", None
+        if said("multan"):
+            return "DHA_MULTAN", "DHA Multan", "Multan", None
+        if said("gujranwala"):
+            return "DHA_GUJRANWALA", "DHA Gujranwala", "Gujranwala", None
+        if said("quetta"):
+            return "DHA_QUETTA", "DHA Quetta", "Quetta", None
         return "DHA_LAHORE", "DHA Lahore", "Lahore", None
     if said("cda|islamabad"):
         return "CDA", "CDA Islamabad", "Islamabad", None
@@ -3708,7 +3669,9 @@ def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[
     if said("lda|lahore"):
         return "LDA", "LDA Lahore", "Lahore", None
     if said("kda|sbca|karachi"):
-        return "SBCA", "KDA / SBCA Karachi", "Karachi", _NO_DOCUMENT.format(who="Karachi")
+        return "SBCA", "KDA / SBCA Karachi", "Karachi", None
+    if said("fda|faisalabad"):
+        return "FDA", "FDA Faisalabad", "Faisalabad", None
     if said("pda|peshawar"):
         return "PDA", "PDA Peshawar", "Peshawar", None
     if said("qda|quetta"):
@@ -3806,12 +3769,14 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
     _auth_code, _auth_name, _auth_city, _auth_note = brief_authority(brief)
     _auth_assumed = _auth_code is None
 
-    feasibility = None
+    feasibility, _rules_preview = None, []
     if W and L and _auth_code:
         try:
             from generation.rag.hybrid_rag import get_bylaw_context
             from generation.feasibility_engine import FeasibilityEngine
             bylaw_ctx = get_bylaw_context(brief, plot_w=W, plot_l=L, floors=floors)
+            from generation.rules_applied import preview
+            _rules_preview = preview(bylaw_ctx)
             auto_adj = ("adjust as needed" in brief.lower() or "auto adjust" in brief.lower() or "flexible" in brief.lower())
             feasibility = FeasibilityEngine.evaluate(
                 brief=brief,
@@ -3831,6 +3796,7 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
         "authority_city": _auth_city,
         "authority_assumed": _auth_assumed,
         "authority_note": _auth_note,
+        "rules_applied": _rules_preview or None,
         "rooms_asked": rooms_asked(brief, req, floors),
         "feasibility": feasibility.to_dict() if hasattr(feasibility, "to_dict") else feasibility,
         "conflicts": (feasibility.get("conflicts", []) if feasibility else []),

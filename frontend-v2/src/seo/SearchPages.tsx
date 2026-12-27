@@ -31,6 +31,10 @@ type Rule = {
   front?: number; rear?: number; side?: number; side_note?: string; coverage?: number; storeys?: number; height?: number;
   /** the band is "above lo up to hi", counted in this authority's own marla */
   upto?: boolean; marla_sqft?: number; rear_note?: string;
+  /** the upper edge starts the next band */
+  under?: boolean;
+  /** the document on the authority's own website */
+  url?: string;
 };
 const RULES = facts.rules as Rule[];
 
@@ -43,7 +47,7 @@ export function rulesFor(marla: number, w: number, l: number): Rule[] {
       if (r.authority !== authority) return false;
       const plot = /(\d+)'x(\d+)'/.exec(r.band);
       if (plot && (Number(plot[1]) !== w || Number(plot[2]) !== l)) return false;
-      if (r.sqyd[0] !== null) return sqyd >= r.sqyd[0]! && (r.sqyd[1] === null || sqyd <= r.sqyd[1]!);
+      if (r.sqyd[0] !== null) return (r.upto ? sqyd > r.sqyd[0]! || r.sqyd[0] === 0 : sqyd >= r.sqyd[0]!) && (r.sqyd[1] === null || (r.under ? sqyd < r.sqyd[1]! : sqyd <= r.sqyd[1]!));
       const [lo, hi] = r.marla;
       if (lo === null) return false;
       if (r.upto) {
@@ -165,7 +169,7 @@ const RuleTable: React.FC<{ rows: Rule[]; band?: boolean }> = ({ rows, band }) =
         <td className={TD}>{ft(r.side)}{r.side && r.side_note ? `, ${r.side_note}` : ''}</td>
         <td className={TD}>{r.coverage ? `${r.coverage}%` : 'not in our table'}</td>
         <td className={TD}>{r.height ? `${r.height} ft` : 'not in our table'}</td>
-        <td className={`${TD} min-w-56 text-slate-500`}>{r.document}, {r.sources.join('; ')}</td>
+        <td className={`${TD} min-w-56 text-slate-500`}>{r.url ? <a className="underline" href={r.url} rel="noopener noreferrer" target="_blank">{r.document}</a> : r.document}, {r.sources.join('; ')}</td>
       </tr>
     ))}
   </Table>
@@ -408,27 +412,33 @@ export const BylawsPage: React.FC = () => {
       {authorities.map((a) => {
         const rows = RULES.filter((r) => r.authority === a && r.front !== undefined);
         const all = RULES.find((r) => r.authority === a && r.band === 'all residential');
+        // LDA and FDA print the open spaces and the covered area in two tables with different plot sizes
+        const split = a.startsWith('LDA') || a.startsWith('FDA');
         const joined = rows.map((r) => {
-          if (a.startsWith('LDA')) return { ...r, coverage: undefined, height: undefined };
+          if (split) return { ...r, coverage: undefined, height: undefined };
           return { ...r, height: r.height ?? all?.height, sources: [...r.sources, ...(all?.sources ?? [])] };
         });
         return (
           <Section key={a} title={a} intro={all?.storeys ? `At most ${all.storeys} storeys above any basement.` : undefined}>
-            {a.startsWith('LDA') ? (
+            {split ? (
               <>
                 <Table label={`${a} setbacks`} head={['Plot', 'Front', 'Rear', 'Side', 'Source']}>
                   {joined.map((r) => (
-                    <tr key={r.band}><td className={TD}>{r.band}</td><td className={TD}>{ft(r.front)}</td><td className={TD}>{ft(r.rear)}</td><td className={TD}>{ft(r.side)}{r.side && r.side_note ? `, ${r.side_note}` : ''}</td><td className={`${TD} min-w-56 text-slate-500`}>{r.document}, clause 2.2.1, page 12</td></tr>
+                    <tr key={r.band}><td className={TD}>{r.band}</td><td className={TD}>{ft(r.front)}</td><td className={TD}>{ft(r.rear)}</td><td className={TD}>{ft(r.side)}{r.side && r.side_note ? `, ${r.side_note}` : ''}</td><td className={`${TD} min-w-56 text-slate-500`}>{r.document}, clause 2.2.1, page {a.startsWith('LDA') ? 12 : 20}</td></tr>
                   ))}
                 </Table>
                 <Table label={`${a} covered area and height`} head={['Plot', 'Covered area', 'Storeys', 'Height', 'Source']}>
                   {RULES.filter((r) => r.authority === a && r.coverage !== undefined).sort((x, y) => (x.marla[0] ?? 0) - (y.marla[0] ?? 0)).map((r) => (
-                    <tr key={r.band}><td className={TD}>{r.band}</td><td className={TD}>{r.coverage}%</td><td className={TD}>{r.storeys}</td><td className={TD}>{r.height} ft</td><td className={`${TD} min-w-56 text-slate-500`}>{r.document}, clause 2.2.3, page 13</td></tr>
+                    <tr key={r.band}><td className={TD}>{r.band}</td><td className={TD}>{r.coverage}%</td><td className={TD}>{r.storeys}</td><td className={TD}>{r.height} ft</td><td className={`${TD} min-w-56 text-slate-500`}>{r.document}, clause 2.2.3, page {a.startsWith('LDA') ? 13 : r.band.startsWith('2 Kanal') ? 21 : 20}</td></tr>
                   ))}
                 </Table>
                 <p className="text-sm text-slate-500">These rows are for approved housing schemes.</p>
               </>
             ) : <RuleTable rows={joined} band />}
+            {a === 'FDA Faisalabad' && <p className="text-sm text-slate-500">The file on FDA's website is marked draft, so confirm it with FDA.</p>}
+            {a === 'Karachi (SBCA)' && <p className="text-sm text-slate-500">From SBCA's table of June 2023, by plot size in square yards. The second floor on plots up to 399 sq yd needs additional charges. Old city areas, cantonments and private towns have their own tables.</p>}
+            {a === 'DHA Gujranwala' && <p className="text-sm text-slate-500">These regulations give no covered area percentage: the open spaces decide it.</p>}
+            {a === 'DHA Quetta' && <p className="text-sm text-slate-500">Covered area includes the car porch.</p>}
             {a === 'PDA Peshawar' && <p className="text-sm text-slate-500">These rows are for approved schemes and societies. A marla is 272.25 sq ft here. "None" means the table names no open space there; a setback on a main road can still apply.</p>}
             {a === 'DHA Peshawar' && <p className="text-sm text-slate-500">Covered area includes the car porch. Our copy has no day and month on its notification, so confirm it with DHA Peshawar.</p>}
             {a === 'Quetta' && <p className="text-sm text-slate-500">These are the rules of the Government of Balochistan. QDA may have its own rules in its schemes, so confirm with QDA.</p>}

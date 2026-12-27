@@ -9,7 +9,7 @@ in all diagnostic reports, CAD presentations, and quality gate outputs.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 # ============================================================================
 # CANONICAL STATUS LABEL

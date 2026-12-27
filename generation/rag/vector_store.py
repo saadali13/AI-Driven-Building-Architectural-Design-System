@@ -165,7 +165,7 @@ def build(backend: str = "auto", out_dir: Optional[str] = None) -> Dict[str, Any
         with open(os.path.join(out_dir, "lsa_state.json"), "w") as f:
             json.dump(st, f)
     info = {"backend": emb.name, "dims": int(vecs.shape[1]), "count": len(keep), "excluded": len(docs) - len(keep),
-            "corpus": os.path.relpath(DOCS_PATH, ROOT), "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "corpus": os.path.relpath(DOCS_PATH, ROOT), "corpus_bytes": os.path.getsize(DOCS_PATH), "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "seconds": round(time.time() - t0, 1),
             "excluded_markers": list(_EXCLUDE_MARKERS) + ["citation type 'synthetic'"]}
     with open(os.path.join(out_dir, "info.json"), "w") as f:
@@ -178,6 +178,9 @@ class VectorStore:
 
     def __init__(self, index_dir: str = INDEX_DIR):
         self.info = json.load(open(os.path.join(index_dir, "info.json")))
+        # the vectors point at line numbers of docs.jsonl: an index made from another version of it would cite the wrong rules
+        if self.info.get("corpus_bytes") != os.path.getsize(DOCS_PATH):
+            raise ValueError("the vector index was made from another docs.jsonl: run python scripts/build_rag.py")
         self.vecs = np.load(os.path.join(index_dir, "vectors.npy"))
         self.pos = json.load(open(os.path.join(index_dir, "doc_positions.json")))
         self.docs, _ = load_corpus()
@@ -232,7 +235,8 @@ def bm25_search(query: str, k: int = 20, collections: Optional[List[str]] = None
     return out
 
 
-_PLACE_WORDS = ("lahore", "lda", "islamabad", "cda", "ict", "rawalpindi", "rda", "dha", "bahria", "karachi", "sbca",
+_WARNED = False
+_PLACE_WORDS = ("kda", "fda", "faisalabad", "multan", "gujranwala", "lahore", "lda", "islamabad", "cda", "ict", "rawalpindi", "rda", "dha", "bahria", "karachi", "sbca",
                 "peshawar", "pda", "quetta", "qda", "sindh", "kpk", "balochistan", "isb", "rwp")
 
 
@@ -255,10 +259,19 @@ def hybrid_search(query: str, k: int = 8, collections: Optional[List[str]] = Non
     When the question names a city / scheme / authority (or `authority` is given), rules of that authority are
     ranked up and rules of another authority down (codes and guidelines without an authority are unaffected), so
     'Lahore basement setback' returns LDA rules, not DHA Lahore ones."""
-    vs = VectorStore.get()
-    allowed = set(vs.pos)
-    v_hits = vs.vector_search(query, k=30, collections=collections)
-    b_hits = bm25_search(query, k=30, collections=collections, allowed=allowed)
+    try:
+        vs = VectorStore.get()
+        docs, allowed = vs.docs, set(vs.pos)
+        v_hits = vs.vector_search(query, k=60, collections=collections)
+    except (OSError, ValueError, KeyError, ImportError) as exc:
+        # no usable vector index: the word search alone still answers
+        global _WARNED
+        if not _WARNED:
+            print(f"[rag] vector index not used: {exc}")
+            _WARNED = True
+        docs, keep = load_corpus()
+        allowed, v_hits = set(keep), []
+    b_hits = bm25_search(query, k=60, collections=collections, allowed=allowed)
     fused: Dict[int, Dict[str, Any]] = {}
     for name, hits in (("vector", v_hits), ("bm25", b_hits)):
         for rank, (i, s) in enumerate(hits):
@@ -269,17 +282,17 @@ def hybrid_search(query: str, k: int = 8, collections: Optional[List[str]] = Non
     if auth:
         bonus = 1.0 / (RRF_K + 1)
         for i, e in fused.items():
-            a = str((vs.docs[i].get("meta") or {}).get("authority") or "")
+            a = str((docs[i].get("meta") or {}).get("authority") or "")
             if not a or a == "PEC":
                 continue
             if a == auth:
                 e["rrf"] += bonus
                 e["via"].append(f"authority:{auth}")
             else:
-                e["rrf"] -= bonus / 2
+                e["rrf"] -= bonus
     out = []
     for i, e in sorted(fused.items(), key=lambda x: -x[1]["rrf"])[:k]:
-        d = vs.docs[i]
+        d = docs[i]
         out.append({"id": d["id"], "collection": d.get("collection"), "text": str(d.get("text", ""))[:600],
                     "citation": d.get("citation"), "meta": d.get("meta"), "score": round(e["rrf"], 5),
                     "via": e["via"]})

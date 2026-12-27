@@ -73,13 +73,13 @@ def build_planner_context(
     bylaw_ctx = get_bylaw_context(brief, plot_w=plot_w, plot_l=plot_l, floors=floors or 1)
 
     side_rule = bylaw_ctx.rules.get("side_setback_ft") or bylaw_ctx.rules.get("side1_setback_ft")
-    if side_rule and side_rule.citation and side_rule.citation.status == "verified_quote":
+    if side_rule and side_rule.citation and side_rule.citation.status in ("verified_quote", "official_page_read"):
         side_cite = f"({side_rule.condition or 'mandatory'} under {side_rule.citation.authority} {side_rule.citation.clause} p.{side_rule.citation.page})"
     else:
         side_cite = "(engineering default, unverified)"
 
     all_verified = bool(bylaw_ctx.rules) and all(
-        r.citation.status == "verified_quote" for r in bylaw_ctx.rules.values() if r.citation
+        r.citation.status in ("verified_quote", "official_page_read") for r in bylaw_ctx.rules.values() if r.citation
     )
     stat_line = (
         f"STATUTORY PROVENANCE: Source Quality is '{bylaw_ctx.source_quality.upper()}'. All numeric bounds are legally binding."

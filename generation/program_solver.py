@@ -326,7 +326,7 @@ def make_site(plot_w, plot_l, authority, brief, storeys, passage_side="right",
             x0, x1 = s_sb, plot_w - s_sb
     cov = float(getattr(ctx, "max_ground_coverage_pct", 70.0) or 70.0)
     auth_name = str(getattr(ctx, "authority", authority))
-    if auth_name in ("PDA", "QDA") and getattr(ctx, "max_far", None):
+    if auth_name in ("PDA", "QDA", "SBCA") and getattr(ctx, "max_far", None):
         # the floor area ratio can be tighter than the coverage: no floor is larger than the ground floor
         cov = min(cov, 100.0 * float(ctx.max_far) / max(1, int(storeys or 1)))
     bylaw = {"front": f_sb, "rear": r_sb, "side": s_sb, "one_side": one, "authority": auth_name}
@@ -618,6 +618,8 @@ def plan_bands(site: Site, prog: Programme, bias: int) -> Optional[Bands]:
     while covered() > max_area + 1e-6 and dF > max(mins[0], 14.5):
         dF = max(mins[0], 14.5, dF - 0.5)
         porch_a = 0.0 if porch_counts else ((prog.cars * CAR_BAY_MIN_W + 0.5) if prog.cars else 8.0) * dF
+    while covered() > max_area + 1e-6 and dM > mins[1]:       # Karachi's 125 sq yd plot: 70% coverage
+        dM = max(mins[1], dM - 0.5)
     if covered() > max_area + 1e-6:
         return None
     dF, dM, dR = _r(dF), _r(dM), _r(dR)
@@ -1022,7 +1024,7 @@ def _upper_lounge_asked(brief: str, lv: int) -> bool:
 
 
 def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dict[str, Any]], v: Variant,
-                  brief: str) -> Optional[Dict[str, Any]]:
+                  brief: str, lounge_dining: bool = False) -> Optional[Dict[str, Any]]:
     W = site.build_w
     meta = spec[0]["meta"]
     svc_w = (SVC_PREF_W + 1.0 if W >= 33 else SVC_PREF_W) if W >= 28 else SVC_MIN_W
@@ -1136,7 +1138,7 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
                 (DRAWING_MIN_W if prog.drawing else 0.0) + 10.0 + (4.0 if prog.powder else 0.0) + \
                 9.5 * len(meta.get("gf_extra_front") or []) + (8.5 if narrow else 0.0) + \
                 (_court_w(W) if v.concept in ("front_court", "twin_court") else 0.0)
-            dining_in_lounge = bool(prog.dining) and front_need > W + 1e-6
+            dining_in_lounge = bool(prog.dining) and (lounge_dining or front_need > W + 1e-6)
             hub = fb.add("TV LOUNGE / DINING" if dining_in_lounge else "TV LOUNGE", "lounge", hub_x, bands.yM,
                          hub_w, bands.dM)
         else:
@@ -1341,6 +1343,9 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
                 fb.rooms = snap
                 counters.clear()
                 counters.update(snapc)
+            if not ok and prog.dining and not dining_in_lounge:
+                # the widths add up but the rooms do not line up: the lounge is also the dining space
+                return build_variant(prog, site, bands, spec, v, brief, lounge_dining=True)
             if not ok:
                 return _fail("front band")
             hub = next(r for r in fb.rooms if r["id"] == hub_id)   # failed tries restored copies: use the live lounge

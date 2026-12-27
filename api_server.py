@@ -3501,14 +3501,14 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                                 _spec = json.load(_fh)
                     except (OSError, ValueError) as e_sp:
                         print(f"[DXF] front spec not read: {type(e_sp).__name__}")
-                    dxf_path = export_layout_dxf(_layout, os.path.join(_pdir, f"{_pid}_plans.dxf"), front_spec=_spec)
+                    from generation.design_export import exported
+                    dxf_path = os.path.join(_pdir, f"{_pid}_plans.dxf")
+                    content = exported(lambda t: export_layout_dxf(_layout, t, front_spec=_spec), dxf_path)
                 except Exception as _e:
                     self._send_json({"success": False, "error": f"DXF export failed: {_e}"}, status_code=500)
                     return
                 if _acc == "free_once":
                     _rec_use(int(_u_dxf["id"]), "dxf_free")     # the free plan's one AutoCAD export is now used
-                with open(dxf_path, "rb") as f:
-                    content = f.read()
                 self._send_file_download(content, os.path.basename(dxf_path), "application/dxf")
                 return
             dxf_path = ArchitecturalExporters.generate_dxf(payload)
@@ -3543,23 +3543,23 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             _clean = _dr.can_export(self._user(), _root)
                         except Exception as e_rv:
                             print(f"[design review] export check failed: {e_rv}")
-                    out = _dx.export_pdf(_pdir, _layout, os.path.join(
-                        _pdir, f"{_pid}_drawings.pdf" if _clean else f"{_pid}_drawings_free.pdf"), watermark=not _clean)
+                    out = os.path.join(_pdir, f"{_pid}_drawings.pdf" if _clean else f"{_pid}_drawings_free.pdf")
+                    content = _dx.exported(lambda t: _dx.export_pdf(_pdir, _layout, t, watermark=not _clean), out)
                     mime = "application/pdf"
                 elif fmt == "png":
-                    out, mime = _dx.export_png(_pdir, _layout, os.path.join(_pdir, f"{_pid}_plans.png")), "image/png"
+                    out, mime = os.path.join(_pdir, f"{_pid}_plans.png"), "image/png"
+                    content = _dx.exported(lambda t: _dx.export_png(_pdir, _layout, t), out)
                 elif fmt == "svg":
-                    out, mime = _dx.export_svg(_layout, os.path.join(_pdir, f"{_pid}_plans.svg")), "image/svg+xml"
+                    out, mime = os.path.join(_pdir, f"{_pid}_plans.svg"), "image/svg+xml"
+                    content = _dx.exported(lambda t: _dx.export_svg(_layout, t), out)
                 else:
-                    out = _dx.export_obj_zip(_dx.scene_for(_pdir, _layout),
-                                             os.path.join(_pdir, f"{_pid}_3d_{'blend' if fmt == 'blend' else 'obj'}.zip"),
-                                             _pid, with_blender_script=(fmt == "blend"))
+                    out = os.path.join(_pdir, f"{_pid}_3d_{'blend' if fmt == 'blend' else 'obj'}.zip")
+                    content = _dx.exported(lambda t: _dx.export_obj_zip(_dx.scene_for(_pdir, _layout), t, _pid,
+                                                                        with_blender_script=(fmt == "blend")), out)
                     mime = "application/zip"
             except Exception as _e:
                 self._send_json({"success": False, "error": f"{fmt.upper()} export failed: {_e}"}, status_code=500)
                 return
-            with open(out, "rb") as f:
-                content = f.read()
             self._send_file_download(content, os.path.basename(out), mime)
             return
 
@@ -3932,8 +3932,11 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass          # the person already went to another page: not an error of the site
 
     def _send_file_download(self, content: bytes, filename: str, mime_type: str):
         self.send_response(200)

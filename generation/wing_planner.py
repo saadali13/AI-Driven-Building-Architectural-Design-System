@@ -260,8 +260,11 @@ def build(prog, site, spec: Dict[int, Dict[str, Any]], mirror: bool, k: int) -> 
         dd = min(dd, 13.0)          # anything deeper is garden
         fb.add("DINING", "dining", xr, y, R, dd, door_from=lounge["id"])
         y = _r(y + dd)
-    elif 0 < dd <= 2.0:
-        kd = er
+    else:
+        if prog.dining:
+            lounge["name"] = "TV LOUNGE / DINING"      # no strip left for a dining room of its own
+        if 0 < dd <= 2.0:
+            kd = er
     kit = fb.add("KITCHEN", "kitchen", xr, y, R, kd, door_from=gal["id"])
     y = _r(y + kd)
     if rear_bed:

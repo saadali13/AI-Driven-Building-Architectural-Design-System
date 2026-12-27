@@ -41,6 +41,11 @@ _CAR_WORDS = {"one": 1, "single": 1, "two": 2, "double": 2, "three": 3, "triple"
 _BIKE = r"(?:motor\s*)?(?:bikes?|cycles?)\b"
 
 
+def _clause(auth: str, clause: str) -> str:
+    """These clause numbers are LDA's. Other authorities number theirs differently, so there the size is only a usual minimum."""
+    return f"LDA {clause}" if auth == "LDA" else "usual minimum (engineering default)"
+
+
 def requested_bikes(text: str) -> int:
     """Motorbikes the brief asks to park (0 when none is mentioned, or 'no bike')."""
     t = (text or "").lower()
@@ -452,7 +457,7 @@ class FeasibilityEngine:
                                else "the entrance door")
             if has_powder and min_powder_w > 0:
                 front_breakdown += f", Powder Bath (min {min_powder_w:.1f} ft [engineering default, unverified])"
-            front_breakdown += f", and a statutory Drawing Room (min {min_drawing_w:.1f} ft, {auth} Clause 5.2.2(a)(i))"
+            front_breakdown += f", and a Drawing Room (min {min_drawing_w:.1f} ft, {_clause(auth, 'Clause 5.2.2(a)(i)')})"
 
             msg = (
                 f"Front buildable width ({rem_front_w:.1f} ft after {porch_w:.1f} ft car porch [engineering default, unverified]) cannot accommodate "
@@ -568,7 +573,7 @@ class FeasibilityEngine:
             b_name = "MASTER BEDROOM 1" if bi == 0 else f"BEDROOM {b_num}"
             gf_budget.append({
                 "name": b_name, "category": "bedroom", "w_ft": 13.0, "l_ft": 12.0, "area_sqft": 156.0,
-                "statutory_min_area": 100.0, "statutory_min_width": 8.0, "citation": f"{auth} Clause 5.2.2(a)(i), p.28",
+                "statutory_min_area": 100.0, "statutory_min_width": 8.0, "citation": _clause(auth, "Clause 5.2.2(a)(i), p.28"),
             })
             gf_budget.append({
                 "name": f"ATTACHED BATH {b_num}", "category": "bath", "w_ft": 6.0, "l_ft": 6.5, "area_sqft": 39.0,
@@ -577,32 +582,32 @@ class FeasibilityEngine:
 
         gf_budget.append({
             "name": "REAR LAWN", "category": "outdoor", "w_ft": build_w, "l_ft": rear_sb, "area_sqft": round(build_w * rear_sb, 1),
-            "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": f"{auth} Clause 2.2.1, p.12",
+            "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": _clause(auth, "Clause 2.2.1, p.12"),
         })
 
         # First Floor Budget
         if storeys > 1:
             ff_budget.append({
                 "name": "FRONT BALCONY", "category": "outdoor", "w_ft": build_w, "l_ft": min(front_sb, 3.5), "area_sqft": round(build_w * min(front_sb, 3.5), 1),
-                "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": f"{auth} Clause 2.2.1 projection limit",
+                "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": _clause(auth, "Clause 2.2.1 projection limit"),
             })
             ff_budget.append({
                 "name": "UPPER LOUNGE", "category": "lounge", "w_ft": 13.0, "l_ft": 11.0, "area_sqft": 143.0,
-                "statutory_min_area": 100.0, "statutory_min_width": 8.5, "citation": f"{auth} Clause 5.2.2(a)(i), p.28",
+                "statutory_min_area": 100.0, "statutory_min_width": 8.5, "citation": _clause(auth, "Clause 5.2.2(a)(i), p.28"),
             })
             ff_budget.append({
                 "name": "STAIRWELL", "category": "stair", "w_ft": dogleg_w, "l_ft": dogleg_l, "area_sqft": stair_area,
-                "statutory_min_area": 65.0, "statutory_min_width": 6.0, "citation": f"{auth} Clause 6.4.1, p.49",
+                "statutory_min_area": 65.0, "statutory_min_width": 6.0, "citation": _clause(auth, "Clause 6.4.1, p.49"),
             })
             ff_budget.append({
                 "name": "OTS VOID", "category": "ots", "w_ft": 5.0, "l_ft": 7.0, "area_sqft": 35.0,
-                "statutory_min_area": 35.0, "statutory_min_width": 4.5, "citation": f"{auth} Clause 5.3.3(a)(i), p.31",
+                "statutory_min_area": 35.0, "statutory_min_width": 4.5, "citation": _clause(auth, "Clause 5.3.3(a)(i), p.31"),
             })
             for bi in range(ff_beds_count):
                 b_num = gf_beds_count + bi + 1
                 ff_budget.append({
                     "name": f"BEDROOM {b_num}", "category": "bedroom", "w_ft": 13.0, "l_ft": 11.0, "area_sqft": 143.0,
-                    "statutory_min_area": 100.0, "statutory_min_width": 8.0, "citation": f"{auth} Clause 5.2.2(a)(i), p.28",
+                    "statutory_min_area": 100.0, "statutory_min_width": 8.0, "citation": _clause(auth, "Clause 5.2.2(a)(i), p.28"),
                 })
                 ff_budget.append({
                     "name": f"ATTACHED BATH {b_num}", "category": "bath", "w_ft": 6.0, "l_ft": 6.5, "area_sqft": 39.0,
@@ -610,7 +615,7 @@ class FeasibilityEngine:
                 })
             ff_budget.append({
                 "name": "REAR OPEN TERRACE", "category": "outdoor", "w_ft": build_w, "l_ft": rear_sb, "area_sqft": round(build_w * rear_sb, 1),
-                "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": f"{auth} Clause 2.2.1, p.12",
+                "statutory_min_area": 0.0, "statutory_min_width": 0.0, "citation": _clause(auth, "Clause 2.2.1, p.12"),
             })
 
         net_gf_sqft = sum(r["area_sqft"] for r in gf_budget if r["category"] not in ("outdoor", "ots"))

@@ -1,14 +1,31 @@
 {
-  "built": "2026-11-17T19:05:57",
-  "docs": 4654,
+  "built": "2026-12-27T22:15:36",
+  "docs": 5973,
   "by_collection": {
-    "regulations": 1343,
+    "regulations": 2097,
+    "rules": 1088,
     "codes": 1793,
-    "rules": 523,
     "guidelines": 92,
     "facades": 18,
     "examples": 840,
     "plan_cards": 45
   },
-  "vocab": 13382
+  "authorities": {
+    "LDA": 304,
+    "DHA_LAHORE": 149,
+    "CDA": 855,
+    "RDA": 211,
+    "DHA_ISB_RWP": 367,
+    "BAHRIA_RWP_ISB": 128,
+    "PDA": 313,
+    "DHA_PESHAWAR": 267,
+    "QDA": 311,
+    "SBCA": 56,
+    "DHA_KARACHI": 38,
+    "FDA": 47,
+    "DHA_MULTAN": 63,
+    "DHA_GUJRANWALA": 35,
+    "DHA_QUETTA": 41
+  },
+  "vocab": 15600
 }

@@ -457,7 +457,7 @@ def _kitchen(p: Placer, dirty=False) -> List[str]:
     return miss
 
 
-def _sitting(p: Placer, drawing=False) -> List[str]:
+def _sitting(p: Placer, drawing=False, armchairs=True) -> List[str]:
     miss = []
     sides = p.sides_by_length()
     sofa = None
@@ -499,6 +499,8 @@ def _sitting(p: Placer, drawing=False) -> List[str]:
             p.try_wall("tv_media_unit", 4.5, 1.5, 0.0, [opp], allow_window=True)
     else:
         p.try_wall("sofa_2seater", 4.75, 3.0, 0.0, [opp]) or p.try_wall("armchair", 2.75, 2.75, 0.0, [opp])
+    if not armchairs:
+        return miss
     # armchairs on the side walls
     for s in [x for x in ("left", "right", "top", "bottom") if x not in (side, opp)]:
         p.try_wall("armchair", 2.75, 2.75, 0.0, [s])
@@ -525,6 +527,40 @@ def _dining(p: Placer, scan: bool = False) -> List[str]:
                     p.put_free(typ, cx, cy, ww, dd, rot=rot)
                     return []
     return ["dining table"]
+
+
+def _lounge_dining(p: Placer) -> List[str]:
+    """A lounge that is also the dining space. When the usual furnishing (sofa in the middle, armchairs) leaves no room for a
+    table, the family table goes to one end first - free all round, or one side to a wall with chairs on three sides - and
+    the sofa and TV take the other end."""
+    keep = (list(p.items), list(p.solids), list(p.clear_zones))
+
+    def reset():
+        p.items[:], p.solids[:], p.clear_zones[:] = list(keep[0]), list(keep[1]), list(keep[2])
+
+    miss = _sitting(p) + _dining(p, scan=True)
+    if not miss:
+        return miss
+    first = (list(p.items), list(p.solids), list(p.clear_zones))
+    reset()
+    no_tv = None
+    for typ, w, d in (("dining_table_6seat", 5.5, 3.25), ("dining_table_4seat", 4.0, 3.0)):
+        for side in reversed(p.sides_by_length()):             # the short walls first: the table at the end of the room
+            pos = sorted(set(p.positions(side, w + 3.2)))
+            for a in pos[::4] + pos[-1:]:
+                if not p.free(p.footprint(side, a, w + 3.2, d + 1.6)):
+                    continue
+                x0, y0, x1, y1 = p.footprint(side, a + 1.6, w, d).bounds
+                p.put_free(typ, x0, y0, x1 - x0, y1 - y0, rot=0 if side in ("top", "bottom") else 90)
+                p.clear_zones.append(p.footprint(side, a, w + 3.2, d + 1.6))
+                if not _sitting(p, armchairs=False):
+                    got = (list(p.items), list(p.solids), list(p.clear_zones))
+                    if any(i["type"] == "tv_media_unit" for i in p.items):
+                        return []
+                    no_tv = no_tv or got
+                reset()
+    p.items[:], p.solids[:], p.clear_zones[:] = no_tv or first
+    return [] if no_tv else miss
 
 
 def _study(p: Placer) -> List[str]:
@@ -762,9 +798,8 @@ def furnish_room(room, doors, windows, rooms, plot_w, plot_l, cars: int = 0) -> 
     elif cat == "kitchen":
         miss = _kitchen(p, dirty="DIRTY" in name or "MESS" in name)
     elif cat == "lounge":
-        miss = _sitting(p, drawing=False)
-        if "DINING" in name:          # "TV LOUNGE / DINING": Pakistani homes often eat in the lounge
-            miss += _dining(p, scan=True)
+        # "TV LOUNGE / DINING": Pakistani homes often eat in the lounge
+        miss = _lounge_dining(p) if "DINING" in name else _sitting(p, drawing=False)
     elif cat == "drawing":
         miss = _sitting(p, drawing=True)
     elif cat == "dining":

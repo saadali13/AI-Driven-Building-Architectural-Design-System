@@ -1,3 +1,4 @@
+import { budgetText } from '../community/proUi';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -684,7 +685,7 @@ const ProOverviewDashboard: React.FC<ProOverviewProps> = ({ roleKind }) => {
                         </Link>
                       </div>
                       <p className="text-[11px] text-[var(--muted)]">
-                        {j.city} · Rs {Number(j.budget_min ?? j.budget_min_pkr ?? 0).toLocaleString('en-PK')} – {Number(j.budget_max ?? j.budget_max_pkr ?? 0).toLocaleString('en-PK')}
+                        {j.city} · {budgetText(j)}
                       </p>
                     </div>
                   ))}

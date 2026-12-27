@@ -1899,14 +1899,14 @@ def _get_statutory_citation(param: str, bylaw_context: Optional[Any],
             cit = getattr(r, "citation", None) or (r.get("citation") if isinstance(r, dict) else None)
             if cit:
                 r_st = getattr(cit, "status", None) or (cit.get("status") if isinstance(cit, dict) else "")
-                if r_st == "verified_quote":
+                if r_st in ("verified_quote", "official_page_read"):
                     r_id = getattr(cit, "rule_id", None) or (cit.get("rule_id") if isinstance(cit, dict) else "")
                     r_auth = getattr(cit, "authority", None) or (cit.get("authority") if isinstance(cit, dict) else auth)
                     r_cl = getattr(cit, "clause", None) or (cit.get("clause") if isinstance(cit, dict) else "")
                     r_pg = getattr(cit, "page", None) or (cit.get("page") if isinstance(cit, dict) else "")
                     cl_str = f" Clause {r_cl}" if r_cl else ""
                     pg_str = f", p.{r_pg}" if r_pg else ""
-                    return f"[{r_id} {r_auth}{cl_str}{pg_str}, verified_quote]".replace("  ", " ")
+                    return f"[{r_id} {r_auth}{cl_str}{pg_str}, {r_st}]".replace("  ", " ")
         if auth == "CDA":
             return "[CDA Schedule-2, p.55]"
     return "[engineering default, unverified]"
@@ -1919,12 +1919,12 @@ def _get_kitchen_citation(bylaw_context: Optional[Any]) -> str:
         r = rules.get("min_kitchen_width_ft") or rules.get("min_kitchen_area_sqft")
         if r is not None:
             cit = getattr(r, "citation", None) or (r.get("citation") if isinstance(r, dict) else None)
-            if cit and (getattr(cit, "status", None) or cit.get("status")) == "verified_quote":
+            if cit and (getattr(cit, "status", None) or cit.get("status")) in ("verified_quote", "official_page_read"):
                 r_id = getattr(cit, "rule_id", "R0076")
                 r_auth = getattr(cit, "authority", auth)
                 r_cl = getattr(cit, "clause", "5.2.2(a)(ii)")
                 r_pg = getattr(cit, "page", 34)
-                return f"[{r_id} {r_auth} Clause {r_cl}, p.{r_pg}, verified_quote]"
+                return f"[{r_id} {r_auth} Clause {r_cl}, p.{r_pg}, {getattr(cit, 'status', 'verified_quote')}]"
     return "[engineering default, unverified]"
 
 

@@ -432,7 +432,8 @@ def test_wrong_file_type_refused(srv):
     st, _, body = b.call("POST", "/api/verification/document",
                          {"verification_id": vid, "name": "licence.pdf", "mime": "application/pdf", "data_base64": js})
     assert st == 422
-    ok = base64.b64encode(b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n").decode()
+    # "which page first" is in every PDF that LibreOffice writes: not a script
+    ok = base64.b64encode(b"%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction[1 0 R /XYZ null null 0] >> endobj\n%%EOF\n").decode()
     st, _, body = b.call("POST", "/api/verification/document",
                          {"verification_id": vid, "name": "licence.pdf", "mime": "application/pdf", "data_base64": ok})
     assert st == 200, body

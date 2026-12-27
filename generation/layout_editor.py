@@ -699,7 +699,8 @@ _AUTH_WORD = (r"\b(dha|bahria|lda|cda|rda|sbca|pda|qda|ict|lahore|islamabad|rawa
 _AUTH_VERB = (r"\b(appl(?:y|ied|ying)|use|change|switch|follow|convert|move|shift|as per|according to|set ?backs?|rules?|"
               r"bylaws?|byelaws?|regulations?|instead|for)\b")
 _AUTH_NAMES = {"DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad / Rawalpindi", "DHA_KARACHI": "DHA Karachi",
-               "DHA_PESHAWAR": "DHA Peshawar", "BAHRIA_RWP_ISB": "Bahria Town (Rawalpindi / Islamabad)",
+               "DHA_PESHAWAR": "DHA Peshawar", "DHA_MULTAN": "DHA Multan", "DHA_GUJRANWALA": "DHA Gujranwala",
+               "DHA_QUETTA": "DHA Quetta", "FDA": "FDA (Faisalabad)", "BAHRIA_RWP_ISB": "Bahria Town (Rawalpindi / Islamabad)",
                "LDA": "LDA (Lahore)", "CDA": "CDA (Islamabad)", "RDA": "RDA (Rawalpindi)", "SBCA": "SBCA (Karachi)",
                "PDA": "PDA (Peshawar)", "QDA": "QDA (Quetta)"}
 
@@ -740,12 +741,14 @@ def _sb_text(b: Dict[str, Any]) -> str:
     return f"front {b['front']:g} ft, rear {b['rear']:g} ft, {side}"
 
 
-_PLACE_WORDS = (r"(?:in|at|of|for|under|from|by)?\s*\b(?:dha\s*(?:phase\s*[-\w]*)?\s*(?:lahore|islamabad|rawalpindi|isb|rwp|pindi|peshawar|karachi)?|"
-                r"bahria\s*(?:town)?\s*(?:lahore|islamabad|rawalpindi|pindi)?|lda\s*(?:lahore)?|cda\s*(?:islamabad)?|rda\s*(?:rawalpindi)?|pda\s*(?:peshawar)?|qda\s*(?:quetta)?|"
-                r"defence\s*lahore|lahore|islamabad|rawalpindi|pindi|peshawar|quetta)\b(?:\s*(?:rules?|bylaws?|society))?")
+_PLACE_WORDS = (r"(?:in|at|of|for|under|from|by)?\s*\b(?:dha\s*(?:phase\s*[-\w]*)?\s*(?:lahore|islamabad|rawalpindi|isb|rwp|pindi|peshawar|karachi|multan|gujranwala|quetta)?|"
+                r"bahria\s*(?:town)?\s*(?:lahore|islamabad|rawalpindi|pindi|karachi)?|lda\s*(?:lahore)?|cda\s*(?:islamabad)?|rda\s*(?:rawalpindi)?|pda\s*(?:peshawar)?|qda\s*(?:quetta)?|"
+                r"defence\s*lahore|lahore|islamabad|rawalpindi|pindi|peshawar|quetta|karachi|faisalabad|sbca|kda|fda)\b(?:\s*(?:rules?|bylaws?|society))?")
 _AUTH_PLACE = {"LDA": "LDA Lahore", "CDA": "CDA Islamabad", "RDA": "RDA Rawalpindi", "DHA_LAHORE": "DHA Lahore",
                "DHA_ISB_RWP": "DHA Islamabad", "BAHRIA_RWP_ISB": "Bahria Town Rawalpindi",
-               "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "QDA Quetta"}
+               "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "QDA Quetta",
+               "SBCA": "KDA Karachi", "DHA_KARACHI": "DHA Karachi", "FDA": "FDA Faisalabad", "DHA_MULTAN": "DHA Multan",
+               "DHA_GUJRANWALA": "DHA Gujranwala", "DHA_QUETTA": "DHA Quetta"}
 
 
 def brief_for(brief: str, auth: str) -> str:

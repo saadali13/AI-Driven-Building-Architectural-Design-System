@@ -62,7 +62,7 @@ def build_rag_v2():
                 seen_ids.add(rule_id)
 
                 status = r.get("status", "engineering default, unverified")
-                is_verified = (status == "verified_quote")
+                is_verified = status in ("verified_quote", "official_page_read")
                 auth = str(r.get("authority", "LDA")).upper()
                 param = r.get("parameter", "")
                 val = r.get("value", "")
@@ -98,7 +98,7 @@ def build_rag_v2():
                     "clause": str(clause),
                     "page": str(page),
                     "parameter": str(param),
-                    "status": "verified_quote" if is_verified else "engineering default, unverified",
+                    "status": status if is_verified else "engineering default, unverified",
                     "text": full_text,
                     "raw_data": {
                         "parameter": param,
@@ -110,6 +110,15 @@ def build_rag_v2():
                         "page": page,
                     }
                 })
+
+    # 1b. One card per authority and plot size with all its house rules together (generation/rag/rule_cards.py)
+    from generation.rag.rule_cards import cards
+    for c in cards():
+        chunks.append({"chunk_id": c["id"], "doc_id": c["id"], "purpose": "bylaw", "authority": c["authority"], "city": c["city"].lower(),
+                       "clause": ", ".join(c["clauses"]), "page": ", ".join(c["pages"]), "parameter": "house_rules",
+                       "status": c["status"] if c["status"] in ("verified_quote", "official_page_read") else "engineering default, unverified",
+                       "text": c["text"], "raw_data": {"text": c["text"], "rule_ids": c["rule_ids"], "url": c["url"]}})
+        seen_ids.add(c["id"])
 
     # 2. Regulation Clauses (data/d2_regulations/regulation_clauses.jsonl)
     reg_file = os.path.join(PROJECT_ROOT, "data", "d2_regulations", "regulation_clauses.jsonl")

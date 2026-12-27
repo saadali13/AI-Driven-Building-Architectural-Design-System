@@ -19,12 +19,15 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 os.chdir(ROOT)
 os.environ.setdefault("ARCHAI_LLM_OFF", "1")
 
+from generation.rules_applied import DOC_LINKS  # noqa: E402
+
 SKIP = {"outdoor", "circulation", "void", "open"}
 SIZES = {"3m": 3, "5m": 5, "7m": 7, "8m": 8, "10m": 10, "10mc": 10, "10ms": 10, "12m": 12, "1k": 20, "1kc": 20, "2k": 40}      # marla of 225 sq ft
 PARAMS = {"front_setback_ft": "front", "rear_setback_ft": "rear", "side_setback_ft": "side",
           "max_ground_coverage_pct": "coverage", "max_storeys_excl_basement": "storeys", "max_height_ft": "height"}
 NAMES = {"LDA": "LDA Lahore", "DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad and Rawalpindi",
-         "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "Quetta"}
+         "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "Quetta", "SBCA": "Karachi (SBCA)",
+         "DHA_KARACHI": "DHA Karachi", "FDA": "FDA Faisalabad", "DHA_MULTAN": "DHA Multan", "DHA_GUJRANWALA": "DHA Gujranwala", "DHA_QUETTA": "DHA Quetta"}
 
 
 def _num(s):
@@ -42,7 +45,7 @@ def rules():
             a, p = r["authority"], PARAMS.get(r["parameter"])
             if r["parameter"] == "rear_open_space_pct_of_plot" and r["scope"] == "approved_scheme" and (a, r["plot_label"]) in out:
                 out[(a, r["plot_label"])]["rear_note"] = f"{r['value']}% of the plot"
-            if r["status"] != "verified_quote" or a not in NAMES or not p or not str(r["in_force"]).startswith("yes"):
+            if r["status"] not in ("verified_quote", "official_page_read") or a not in NAMES or not p or not str(r["in_force"]).startswith("yes"):
                 continue
             if (a == "LDA" and r["scope"] != "approved_scheme") or r["scope"] == "outside_approved_scheme":
                 continue
@@ -51,7 +54,11 @@ def rules():
             row = out.setdefault((a, band), {"authority": NAMES[a], "band": band, "document": r["document"], "sources": [],
                                              "marla": [lo, hi], "sqyd": [_num(r["plot_min_sqyd"]), _num(r["plot_max_sqyd"])]})
             row[p] = _num(r["value"])
-            if a in ("PDA", "DHA_PESHAWAR", "QDA"):      # "above 7 up to 10": the upper edge belongs to the band
+            if a == "SBCA":                              # "60-119": the next band starts at the upper edge
+                row["under"] = True
+            if r["status"] == "official_page_read":
+                row["url"] = DOC_LINKS[r["doc_id"]]["official"]
+            if a in ("PDA", "DHA_PESHAWAR", "QDA", "DHA_KARACHI", "DHA_QUETTA"):      # "above 7 up to 10": the upper edge belongs to the band
                 row["upto"], row["marla_sqft"] = True, _num(r["marla_sqft"]) or 225.0
             if p == "side" and "both" in r["condition"]:
                 row["side_note"] = "both sides"

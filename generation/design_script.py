@@ -686,13 +686,13 @@ def build_statutory_constraints_block(bylaw_context: Optional[Any], plot_w: floa
                 r_st = getattr(cit, "status", None)
                 c_auth = getattr(cit, "authority", None) or auth
                 # Rule must be verified_quote and match the active authority
-                if r_st == "verified_quote" and (c_auth == auth or auth in ("ALL", "PK")):
+                if r_st in ("verified_quote", "official_page_read") and (c_auth == auth or auth in ("ALL", "PK")):
                     r_id = getattr(cit, "rule_id", "")
                     r_cl = getattr(cit, "clause", "")
                     r_pg = getattr(cit, "page", "")
                     cl_part = f" Cl. {r_cl}" if r_cl else ""
                     pg_part = f", p.{r_pg}" if r_pg else ""
-                    return f"[{r_id} {c_auth}{cl_part}{pg_part}, verified_quote]"
+                    return f"[{r_id} {c_auth}{cl_part}{pg_part}, {r_st}]"
         return "[engineering default, unverified]"
 
     # 1. Setbacks and envelope

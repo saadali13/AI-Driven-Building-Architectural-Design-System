@@ -43,6 +43,21 @@ export function formatDate(v: unknown): string {
   return d ? d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 }
 
+/** A day as a date box wants it, in the person's own time zone: isoDay(30) is thirty days from now. */
+export function isoDay(plusDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + plusDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** What a job may cost, in words. A homeowner who gave no budget did not say "Rs 0". */
+export function budgetText(j: any): string {
+  const lo = Number(j?.budget_min ?? j?.budget_min_pkr ?? 0), hi = Number(j?.budget_max ?? j?.budget_max_pkr ?? 0);
+  const rs = (n: number) => `Rs ${n.toLocaleString('en-PK')}`;
+  if (lo && hi) return lo === hi ? rs(lo) : `${rs(lo)} to ${rs(hi)}`;
+  return hi ? `up to ${rs(hi)}` : lo ? `from ${rs(lo)}` : 'budget not given';
+}
+
 export function listingRating(l: any): number | null {
   const r = l?.rating_avg ?? l?.rating;
   return r === null || r === undefined ? null : Number(r);

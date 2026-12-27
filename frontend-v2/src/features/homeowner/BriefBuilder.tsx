@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { parsePlotInput } from '../../utils/postel';
 import {
-  CITY_OPTIONS,
+  CITY_GROUPS,
   CountKind,
   PLOTS,
   ROOMS,
@@ -170,8 +170,12 @@ export const BriefBuilder: React.FC<Props> = ({ value, onChange }) => {
               className={`h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] cursor-pointer ${FOCUS}`}
             >
               <option value="">{city?.hidden ? `${city.label}: which city?` : 'Not sure yet'}</option>
-              {CITY_OPTIONS.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
+              {CITY_GROUPS.map((g) => (
+                <optgroup key={g.area} label={g.area}>
+                  {g.items.map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>

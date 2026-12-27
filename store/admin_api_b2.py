@@ -1680,6 +1680,7 @@ def _test_call(key: Optional[str] = None) -> Dict[str, Any]:
 
 
 def ai_test(user, query, payload, ip):
+    from generation import ai_provider
     scope = A._need(user, "super_admin")
     res = (TEST_CALL or _test_call)()
     if TEST_CALL is None and len(ai_provider.all_keys()) > 1:

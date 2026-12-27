@@ -261,7 +261,8 @@ def v_document(user, q, p):
             data = reencode_image(data, DOC_MIME[mime])
         except Exception:
             raise UserError(422, "The image could not be read.", field_errors={"data_base64": "unreadable image"})
-    elif re.search(rb"/(JavaScript|JS|Launch|EmbeddedFile|OpenAction|AA)\b", data):
+    # "/OpenAction [1 0 R /XYZ ...]" only says which page to show first: LibreOffice writes it in every PDF
+    elif re.search(rb"/(JavaScript|JS|Launch|EmbeddedFile|AA)\b|/OpenAction\b(?!\s*\[)", data):
         raise UserError(422, "This PDF contains scripts or attachments. Please print it to a plain PDF and upload "
                              "that.", field_errors={"data_base64": "active content"})
     name = re.sub(r"[^\w.\- ()]", "_", str(p.get("name") or "document"))[:100]

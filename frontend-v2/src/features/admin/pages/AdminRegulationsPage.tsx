@@ -189,7 +189,12 @@ const AdminRegulationsContent: React.FC = () => {
           <option value="RDA">RDA</option>
           <option value="DHA">DHA</option>
           <option value="Bahria">Bahria</option>
-          <option value="SBCA">SBCA</option>
+          <option value="SBCA">SBCA Karachi</option>
+          <option value="DHA_KARACHI">DHA Karachi</option>
+          <option value="FDA">FDA Faisalabad</option>
+          <option value="DHA_MULTAN">DHA Multan</option>
+          <option value="DHA_GUJRANWALA">DHA Gujranwala</option>
+          <option value="DHA_QUETTA">DHA Quetta</option>
           <option value="PDA">PDA Peshawar</option>
           <option value="DHA_PESHAWAR">DHA Peshawar</option>
           <option value="QDA">QDA Quetta</option>

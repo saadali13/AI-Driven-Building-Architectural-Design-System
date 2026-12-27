@@ -35,7 +35,7 @@ def test_no_city_is_said_and_a_city_without_rules_carries_a_note():
     from generation.gemini_cad_engine import read_brief
     r = read_brief("10 marla house 35x65, victorian style, updated kitchen, 4 bedrooms")      # "ict", "pda" are only letters here
     assert r["authority"] is None and r["authority_assumed"] is True
-    assert "official byelaw document" in read_brief("35x65 house KDA Karachi, 3 bedrooms")["authority_note"]
+    assert "official copy" in read_brief("35x65 house Bahria Town Karachi, 3 bedrooms")["authority_note"]
     assert read_brief("35x65 house LDA Lahore, 3 bedrooms")["authority_note"] is None
 
 

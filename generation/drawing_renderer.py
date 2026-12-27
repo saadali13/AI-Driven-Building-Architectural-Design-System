@@ -264,7 +264,8 @@ def render_drawing_model_to_axis(
                 ax.plot([hx, hx], [gy, gy + half], color=INK_CUT_LINE, linewidth=lw_med, zorder=7.4)
                 ax.add_patch(Arc((hx, gy), half * 2, half * 2, angle=0, theta1=0 if sgn > 0 else 90,
                                  theta2=90 if sgn > 0 else 180, color=INK_FURNITURE, linewidth=lw_thin, zorder=7.3))
-        ax.text((gx0 + gx1) / 2.0, gy + 1.6, g.get("label", "GATE"), ha="center", va="bottom", fontsize=fs * 0.5,
+        # in the corner by the gate: in the middle it lay over the driveway's name on a 5 ft front
+        ax.text(lx1 - 0.3, gy + 0.55, g.get("label", "GATE"), ha="right", va="bottom", fontsize=fs * 0.5,
                 fontweight="bold", color=INK_CUT_LINE, zorder=8)
 
     # 5. Windows with 3-Line Glazing & Sills

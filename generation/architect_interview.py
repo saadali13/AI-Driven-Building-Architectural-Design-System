@@ -255,7 +255,7 @@ def _place(t: str) -> Optional[str]:
     for pat, name in ((r"dha\s*(?:phase\s*\w+\s*)?,?\s*lahore|lahore\s*,?\s*dha", "DHA Lahore"),
                       (r"dha\s*,?\s*(?:islamabad|rawalpindi|pindi)", "DHA Islamabad"), (r"dha\s*,?\s*karachi", "DHA Karachi"),
                       (r"dha\s*,?\s*peshawar|peshawar\s*,?\s*dha", "DHA Peshawar"),
-                      (r"dha\s*,?\s*multan", "DHA Multan"), (r"bahria\s*(?:town)?\s*,?\s*(?:phase\s*\d+\s*,?\s*)?(islamabad|rawalpindi|lahore|karachi)?", "Bahria Town"),
+                      (r"dha\s*,?\s*multan", "DHA Multan"), (r"dha\s*,?\s*gujranwala", "DHA Gujranwala"), (r"dha\s*,?\s*quetta", "DHA Quetta"), (r"bahria\s*(?:town)?\s*,?\s*(?:phase\s*\d+\s*,?\s*)?(islamabad|rawalpindi|lahore|karachi)?", "Bahria Town"),
                       (r"\bdha\b|defence", "DHA"), (r"\bcda\b|islamabad", "Islamabad (CDA)"), (r"\brda\b|rawalpindi|\bpindi\b", "Rawalpindi (RDA)"),
                       (r"\blda\b|lahore", "Lahore (LDA)"), (r"karachi|\bsbca\b", "Karachi (SBCA)"), (r"faisalabad|\bfda\b", "Faisalabad (FDA)"),
                       (r"multan|\bmda\b", "Multan (MDA)"), (r"peshawar|\bpda\b", "Peshawar (PDA)"), (r"gujranwala", "Gujranwala"), (r"sialkot", "Sialkot"),

@@ -86,10 +86,11 @@ def test_rule_retriever_karachi_secondary():
     assert top.get("source_quality") == "secondary"
     assert "Karachi" in top.get("city", "")
 
+    # since 27 Dec 2026 Karachi has SBCA's own table, so the fallback is no longer used for it
     ctx = get_bylaw_context(brief="House in Karachi 240 sq yds", plot_w=36.0, plot_l=60.0, floors=2)
     assert ctx.city == "Karachi"
-    assert ctx.source_quality == "secondary"
-    assert any("secondary" in w.lower() for w in ctx.warnings)
+    assert ctx.source_quality != "secondary"
+    assert (ctx.front_setback_ft, ctx.rear_setback_ft, ctx.max_ground_coverage_pct) == (5, 7, 65)
 
 
 def test_superseded_and_unverified_policy():

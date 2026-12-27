@@ -8,7 +8,7 @@ const ft = (v: number) => {
 };
 
 /** The plot to scale with the road, the by-law setbacks and the area left to build on. Setbacks are the server's. */
-export const PlotPreview: React.FC<{ prompt: string; reading: BriefReading | null }> = ({ prompt, reading }) => {
+export const PlotPreview: React.FC<{ prompt: string; reading: BriefReading | null; waiting?: string }> = ({ prompt, reading, waiting }) => {
   const typed = getPlot(prompt);
   const fresh = reading?.plot?.width_ft && reading?.plot?.length_ft &&
     (!typed || (Math.abs(typed.w - reading.plot.width_ft) < 0.5 && Math.abs(typed.l - reading.plot.length_ft) < 0.5))
@@ -93,7 +93,7 @@ export const PlotPreview: React.FC<{ prompt: string; reading: BriefReading | nul
           ? `${fresh?.authority_name || 'By-law'} setbacks${fresh?.authority_assumed ? ' (assumed until you pick a city)' : ''}${area ? `. About ${Math.round(area).toLocaleString('en-PK')} sq ft to build on.` : '.'}`
           : fresh
             ? 'Choose your city or society above to see the setbacks on this plot.'
-            : 'Reading the by-law setbacks...'}
+            : waiting || 'Reading the by-law setbacks...'}
       </figcaption>
     </figure>
   );

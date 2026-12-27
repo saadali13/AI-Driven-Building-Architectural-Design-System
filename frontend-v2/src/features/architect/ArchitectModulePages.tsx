@@ -1,3 +1,4 @@
+import { budgetText } from '../community/proUi';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -533,8 +534,8 @@ export const ArchitectFindWorkPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [cityFilter, setCityFilter] = useState('');
   const [biddingJobId, setBiddingJobId] = useState<number | null>(null);
-  const [bidAmount, setBidAmount] = useState('150000');
-  const [bidDays, setBidDays] = useState('14');
+  const [bidAmount, setBidAmount] = useState('');
+  const [bidDays, setBidDays] = useState('');
   const [bidMessage, setBidMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -547,7 +548,7 @@ export const ArchitectFindWorkPage: React.FC = () => {
     proWorkApi
       .listJobs(cityFilter ? { city: cityFilter } : undefined)
       .then((res) => {
-        setJobs(Array.isArray(res.items) ? res.items : []);
+        setJobs((Array.isArray(res.items) ? res.items : []).filter((j: any) => j.kind !== 'construction')); // a contractor's work
         setError(null);
       })
       .catch((err) => setError(err?.message || 'Failed to load open jobs'))
@@ -575,11 +576,13 @@ export const ArchitectFindWorkPage: React.FC = () => {
     try {
       await proWorkApi.sendBid({
         job_id: jobId,
-        amount: Number(bidAmount) || 0,
-        days: Number(bidDays) || 7,
-        message: bidMessage || 'Complete architectural design & CDA/LDA compliance package.',
+        amount: Number(bidAmount),
+        days: Number(bidDays),
+        message: bidMessage.trim(),
       });
       setBiddingJobId(null);
+      setBidAmount('');
+      setBidDays('');
       setBidMessage('');
       setFeedback('Bid submitted! Track it under My Bids.');
     } catch (err: any) {
@@ -661,7 +664,7 @@ export const ArchitectFindWorkPage: React.FC = () => {
                   </div>
                   <p className="text-[var(--muted)] mt-1">
                     {j.plot_size ? `${j.plot_size} · ` : ''}
-                    {formatPkr(j.budget_min ?? j.budget_min_pkr)} – {formatPkr(j.budget_max ?? j.budget_max_pkr)}
+                    {budgetText(j)}
                     {j.deadline ? ` · Due ${j.deadline}` : ''}
                     {j.client_name ? ` · Posted by ${j.client_name}` : ''}
                   </p>
@@ -715,8 +718,8 @@ export const ArchitectFindWorkPage: React.FC = () => {
                     <Button
                       variant="primary"
                       size="sm"
-                      disabled={submitting || (!verLoading && !isVerified)}
-                      title={!verLoading && !isVerified ? 'Get verified first' : undefined}
+                      disabled={submitting || !(Number(bidAmount) > 0 && Number(bidDays) > 0) || (!verLoading && !isVerified)}
+                      title={!verLoading && !isVerified ? 'Get verified first' : !(Number(bidAmount) > 0 && Number(bidDays) > 0) ? 'Enter your fee and the number of days' : undefined}
                       leftIcon={<Send className="h-3.5 w-3.5" />}
                       onClick={() => handleSendBid(j.id)}
                     >
@@ -1032,9 +1035,9 @@ export const ArchitectPortfolioPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [title, setTitle] = useState('');
-  const [city, setCity] = useState('Islamabad');
-  const [year, setYear] = useState('2026');
-  const [plotSize, setPlotSize] = useState('10 Marla (35x65)');
+  const [city, setCity] = useState('');
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [plotSize, setPlotSize] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1061,9 +1064,9 @@ export const ArchitectPortfolioPage: React.FC = () => {
   const resetForm = () => {
     setEditingId(null);
     setTitle('');
-    setCity('Islamabad');
-    setYear('2026');
-    setPlotSize('10 Marla (35x65)');
+    setCity('');
+    setYear(String(new Date().getFullYear()));
+    setPlotSize('');
     setImageUrl('');
     setDescription('');
   };

@@ -1,49 +1,24 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Info, Search, Sparkles } from 'lucide-react';
-import { Button, Card, Input, Select, Stepper } from '../../design-system';
-import { REFERENCE_PLOT_PRESETS, formatDimensionsFtIn } from '../../domain/units';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Loader2, Minus, Pencil, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import { Button, Card, Input } from '../../design-system';
+import { apiService } from '../../services/apiService';
 import { PlotImageDetails } from './PlotImageCard';
-import { CITIES, CITY_OPTIONS } from './briefText';
+import { PlotPreview } from './PlotPreview';
+import { SetbackInputs } from './SetbackInputs';
+import type { BriefReading } from './BriefReviewGate';
+import { CITIES, CITY_GROUPS, PLOTS, ROOMS, STYLES, Setbacks, TriedChange, getCity, setbackPhrase, usualHouse } from './briefText';
+
+type Budget = 'economy' | 'standard' | 'luxury';
 
 interface GuidedFormMethodProps {
   initialPreset?: string | null;
   busy?: boolean;
   appliedPlot?: { details: PlotImageDetails; seq: number } | null;
-  onCompilePrompt: (prompt: string, budgetTier: 'economy' | 'standard' | 'luxury') => void;
+  onCompilePrompt: (prompt: string, budgetTier: Budget) => void;
 }
 
-
-/** The authorities of the shared list that belong to a city, the city's own first. */
-const CITY_AUTHORITIES: Record<string, string[]> = {
-  islamabad: ['cda', 'dha-isb', 'bahria'],
-  rawalpindi: ['rda', 'dha-isb', 'bahria'],
-  lahore: ['lda', 'dha-lhr'],
-  karachi: ['kda', 'dha-khi', 'bahria-khi'],
-  peshawar: ['pda'],
-  quetta: ['qda'],
-};
-const authoritiesOf = (city: string) =>
-  (CITY_AUTHORITIES[city.trim().toLowerCase()] || []).map((id) => CITIES.find((c) => c.id === id)!);
-
-const CITIES_LIST = [
-  'Islamabad',
-  'Lahore',
-  'Rawalpindi',
-  'Karachi',
-  'Peshawar',
-  'Multan',
-  'Faisalabad',
-  'Quetta',
-  'Gujranwala',
-  'Sialkot',
-  'Bahawalpur',
-  'Abbottabad',
-  'Sargodha',
-  'Hyderabad',
-];
-
 /** Room size norms from data/d8_room_norms/room_norms.jsonl */
-interface RoomNormSpec {
+export interface RoomNormSpec {
   key: 'master_bedroom' | 'bedroom' | 'kitchen' | 'bathroom' | 'drawing' | 'lounge' | 'car_porch';
   label: string;
   promptKeyword: string;
@@ -55,7 +30,7 @@ interface RoomNormSpec {
   note: string;
 }
 
-const D8_ROOM_NORMS: RoomNormSpec[] = [
+export const D8_ROOM_NORMS: RoomNormSpec[] = [
   {
     key: 'master_bedroom',
     label: 'Master Bedroom',
@@ -141,520 +116,563 @@ const sideError = (typed: string, min: number, max: number): string | undefined 
   return n < min || n > max ? `Must be from ${min} to ${max} ft.` : undefined;
 };
 
-const STEPS = ['Plot', 'Building', 'Rooms', 'Room Sizes', 'Style', 'Additional', 'Review'];
+const STEPS = ['Plot', 'City and rules', 'House', 'Rooms', 'Style', 'Check'];
+const FORM_DRAFT_KEY = 'archicraft_v2_form_draft';
 
-export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
-  initialPreset,
-  busy = false,
-  appliedPlot,
-  onCompilePrompt,
-}) => {
-  const matchedPreset = REFERENCE_PLOT_PRESETS.find((p) => p.id === initialPreset);
-  const pd = appliedPlot?.details;
-  const pdWidth = pd && Number.isFinite(Number(pd.width_ft)) && Number(pd.width_ft) > 0 ? Number(pd.width_ft) : null;
-  const pdLength = pd && Number.isFinite(Number(pd.length_ft)) && Number(pd.length_ft) > 0 ? Number(pd.length_ft) : null;
-  const pdCity = pd?.city?.trim()
-    ? CITIES_LIST.find((c) => c.toLowerCase() === pd.city.trim().toLowerCase()) || pd.city.trim()
-    : undefined;
-  const pdFacingCap = pd?.facing?.trim()
-    ? pd.facing.trim().charAt(0).toUpperCase() + pd.facing.trim().slice(1).toLowerCase()
-    : '';
-  const pdFacing = ['North', 'South', 'East', 'West'].includes(pdFacingCap) ? pdFacingCap : undefined;
+interface FormState {
+  preset: string;
+  width: string;
+  length: string;
+  corner: boolean;
+  facing: string;
+  cityId: string;
+  /** set when the person's own city has no rules here and another authority's rules are followed */
+  otherCity: string;
+  setbacks: Setbacks;
+  storeys: number;
+  basement: boolean;
+  stair: '' | 'dog-leg stair' | 'round stair' | 'winder stair';
+  bedrooms: number;
+  /** 0: the design decides */
+  groundBeds: number;
+  cars: number;
+  bikes: number;
+  rooms: string[];
+  ownSizes: boolean;
+  sizes: Record<string, { w: number; l: number }>;
+  style: string;
+  budget: Budget;
+  notes: string;
+  /** the person set the rooms: a new plot size no longer changes them */
+  touched: boolean;
+}
 
-  const [step, setStep] = useState(0);
-  const [preset, setPreset] = useState<string>(
-    pdWidth || pdLength ? 'custom' : matchedPreset ? matchedPreset.id : '5_marla'
-  );
-  // kept as typed, so a half-written or wrong number is shown as it is and explained, never silently turned into another
-  const [widthText, setWidthText] = useState<string>(String(pdWidth ?? (matchedPreset ? matchedPreset.widthFt : 25)));
-  const [lengthText, setLengthText] = useState<string>(String(pdLength ?? (matchedPreset ? matchedPreset.lengthFt : 45)));
-  const widthFt = Number(widthText), lengthFt = Number(lengthText);
-  const widthError = sideError(widthText, 15, 150);
-  const lengthError = sideError(lengthText, 20, 200);
-  const [city, setCity] = useState(pdCity || 'Islamabad');
-  const [cityQuery, setCityQuery] = useState(pdCity || 'Islamabad');
-  const [cityOpen, setCityOpen] = useState(false);
-  const [authorityId, setAuthorityId] = useState<string>(authoritiesOf(pdCity || 'Islamabad')[0]?.id || 'GENERAL');
-  const [facing, setFacing] = useState(pdFacing || 'North');
-  const [cornerPlot, setCornerPlot] = useState(pd ? Boolean(pd.corner) : false);
+const clampInt = (v: unknown, lo: number, hi: number, or: number) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : or;
+};
 
-  const [storeys, setStoreys] = useState<'1' | '2' | '3'>('2');
-  const [rooftopMumty, setRooftopMumty] = useState(true);
-  const [basement, setBasement] = useState(false);
-
-  const [bedroomsText, setBedroomsText] = useState('3');
-  const [bathroomsText, setBathroomsText] = useState('3');
-  const [carsText, setCarsText] = useState('1');
-  const bedrooms = Number(bedroomsText), bathrooms = Number(bathroomsText), carPorch = Number(carsText);
-  const whole = (typed: string, min: number, max: number) => /^\d+$/.test(typed.trim()) && Number(typed) >= min && Number(typed) <= max;
-  const roomsError = !whole(bedroomsText, 1, 8) ? 'Bedrooms must be a whole number from 1 to 8.'
-    : !whole(bathroomsText, 1, 10) ? 'Bathrooms must be a whole number from 1 to 10.'
-    : !whole(carsText, 0, 4) ? 'Cars must be a whole number from 0 to 4.' : null;
-  const [drawingRoom, setDrawingRoom] = useState(true);
-  const [diningRoom, setDiningRoom] = useState(false);
-  const [tvLounge, setTvLounge] = useState(true);
-  const [kitchen, setKitchen] = useState(true);
-  const [dirtyKitchen, setDirtyKitchen] = useState(false);
-  const [prayerRoom, setPrayerRoom] = useState(false);
-  const [servantRoom, setServantRoom] = useState(false);
-
-  const [useCustomRoomSizes, setUseCustomRoomSizes] = useState(false);
-  const [roomSizes, setRoomSizes] = useState<Record<string, { w: number; l: number }>>(() =>
-    Object.fromEntries(D8_ROOM_NORMS.map((r) => [r.key, { w: r.typW, l: r.typL }]))
-  );
-
-  const [style, setStyle] = useState('Modern Contemporary');
-  const [separateGuest, setSeparateGuest] = useState(true);
-  const [crossVentilation, setCrossVentilation] = useState(true);
-  const [budgetTier, setBudgetTier] = useState<'economy' | 'standard' | 'luxury'>('standard');
-  const [specialNotes, setSpecialNotes] = useState('');
-
-  const filteredCities = useMemo(() => {
-    const q = cityQuery.trim().toLowerCase();
-    if (!q) return CITIES_LIST;
-    return CITIES_LIST.filter((c) => c.toLowerCase().includes(q));
-  }, [cityQuery]);
-
-  const matchingAuthorities = useMemo(() => authoritiesOf(city), [city]);
-
-  const authoritySelectOptions = useMemo(() => {
-    const opts = (matchingAuthorities.length > 0 ? matchingAuthorities : CITY_OPTIONS).map((a) => ({ value: a.id, label: a.label }));
-    return matchingAuthorities.length > 0 ? opts : [{ value: 'GENERAL', label: 'Choose on the next page' }, ...opts];
-  }, [matchingAuthorities, city]);
-
-  const selectCity = (picked: string) => {
-    setCity(picked);
-    setCityQuery(picked);
-    setCityOpen(false);
-    setAuthorityId(authoritiesOf(picked)[0]?.id || 'GENERAL');
+function freshForm(preset?: string | null, plot?: PlotImageDetails): FormState {
+  const known = PLOTS.find((p) => p.id === preset);
+  const w = Number(plot?.width_ft) > 0 ? Number(plot?.width_ft) : null;
+  const l = Number(plot?.length_ft) > 0 ? Number(plot?.length_ft) : null;
+  const width = w ?? known?.w ?? 25, length = l ?? known?.l ?? 45;
+  const facing = (plot?.facing || '').trim().toLowerCase();
+  const read = plot ? getCity(`${plot.society || ''} ${plot.city || ''}`) : null;
+  const u = usualHouse(width * length);
+  return {
+    preset: PLOTS.find((p) => p.w === width && p.l === length)?.id || 'custom',
+    width: String(width),
+    length: String(length),
+    corner: Boolean(plot?.corner),
+    facing: ['north', 'south', 'east', 'west'].includes(facing) ? facing[0].toUpperCase() + facing.slice(1) : '',
+    cityId: read && !read.hidden ? read.id : '',
+    otherCity: '',
+    setbacks: { front: '', rear: '', left: '', right: '' },
+    storeys: u.storeys,
+    basement: false,
+    stair: '',
+    bedrooms: u.bedrooms,
+    groundBeds: 0,
+    cars: u.cars,
+    bikes: 0,
+    rooms: u.rooms,
+    ownSizes: false,
+    sizes: Object.fromEntries(D8_ROOM_NORMS.map((r) => [r.key, { w: r.typW, l: r.typL }])),
+    style: 'boxframe',
+    budget: 'standard',
+    notes: '',
+    touched: false,
   };
+}
 
-  const handlePresetChange = (id: string) => {
-    setPreset(id);
-    const found = REFERENCE_PLOT_PRESETS.find((p) => p.id === id);
-    if (found) {
-      setWidthText(String(found.widthFt));
-      setLengthText(String(found.lengthFt));
+/** A saved form may be old or damaged: only what still makes sense is taken from it. */
+function savedForm(): { form: FormState; step: number } | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(FORM_DRAFT_KEY) || 'null');
+    if (!d?.form || typeof d.form !== 'object') return null;
+    const base = freshForm(), f = d.form;
+    const str = (v: unknown, or: string) => (typeof v === 'string' ? v.slice(0, 600) : or);
+    return {
+      step: clampInt(d.step, 0, STEPS.length - 1, 0),
+      form: {
+        ...base,
+        preset: str(f.preset, base.preset),
+        width: str(f.width, base.width),
+        length: str(f.length, base.length),
+        corner: Boolean(f.corner),
+        facing: str(f.facing, ''),
+        cityId: CITIES.some((c) => c.id === f.cityId && !c.hidden) ? f.cityId : '',
+        otherCity: str(f.otherCity, ''),
+        setbacks: Object.fromEntries(Object.keys(base.setbacks).map((k) => [k, str(f.setbacks?.[k], '')])) as Setbacks,
+        storeys: clampInt(f.storeys, 1, 3, base.storeys),
+        basement: Boolean(f.basement),
+        stair: STAIRS.some((s) => s.id === f.stair) ? f.stair : '',
+        bedrooms: clampInt(f.bedrooms, 1, 8, base.bedrooms),
+        groundBeds: clampInt(f.groundBeds, 0, 4, 0),
+        cars: clampInt(f.cars, 0, 4, base.cars),
+        bikes: clampInt(f.bikes, 0, 4, 0),
+        rooms: Array.isArray(f.rooms) ? f.rooms.filter((r: unknown) => ROOMS.some((q) => q.id === r)) : base.rooms,
+        ownSizes: Boolean(f.ownSizes),
+        sizes: Object.fromEntries(D8_ROOM_NORMS.map((r) => [r.key, { w: Number(f.sizes?.[r.key]?.w) || r.typW, l: Number(f.sizes?.[r.key]?.l) || r.typL }])),
+        style: STYLES.some((s) => s.id === f.style) ? f.style : base.style,
+        budget: ['economy', 'standard', 'luxury'].includes(f.budget) ? f.budget : 'standard',
+        notes: str(f.notes, ''),
+        touched: Boolean(f.touched),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+const STAIRS: { id: FormState['stair']; label: string; about: string }[] = [
+  { id: '', label: 'Let the design choose', about: 'The one that fits the plan best' },
+  { id: 'dog-leg stair', label: 'Straight flights', about: 'Two flights with a landing' },
+  { id: 'round stair', label: 'Round', about: 'Needs a wider room' },
+  { id: 'winder stair', label: 'Turning steps', about: 'Saves space on a small plot' },
+];
+
+/** The form in the words the engine reads: the same brief a person would write. */
+export function formBrief(f: FormState): string {
+  const w = Number(f.width), l = Number(f.length);
+  const known = PLOTS.find((p) => p.w === w && p.l === l);
+  const place = CITIES.find((c) => c.id === f.cityId);
+  const say = (id: string) => f.rooms.includes(id);
+  const beds = `${f.bedrooms} bedroom${f.bedrooms === 1 ? '' : 's'}`;
+  const ground = f.storeys > 1 && f.groundBeds > 0 && f.groundBeds <= f.bedrooms ? ` (${f.groundBeds} on the ground floor)` : '';
+  const sizes = f.ownSizes ? normRooms(f).map((r) => `${r.promptKeyword} ${f.sizes[r.key].w}x${f.sizes[r.key].l} ft`) : [];
+  return [
+    known ? `${known.label.toLowerCase()} house ${w}x${l}` : `house on a ${w}x${l} plot`,
+    place ? `${place.phrase}${f.otherCity.trim() ? ` rules (site in ${f.otherCity.trim()})` : ''}` : '',
+    f.corner ? 'corner plot' : '',
+    f.facing ? `${f.facing} facing` : '',
+    `${f.storeys} storey`,
+    beds + ground,
+    say('attached') ? 'attached baths' : '',
+    // the engine gives larger plots a drawing room by itself: not wanting one has to be said
+    say('drawing') ? 'drawing room' : w * l >= 2000 ? 'no separate drawing room' : '',
+    ...ROOMS.filter((r) => !['attached', 'drawing'].includes(r.id) && say(r.id)).map((r) => r.phrase),
+    f.cars ? `${f.cars}-car porch` : 'no car porch',
+    f.bikes ? `${f.bikes} motorbike${f.bikes === 1 ? '' : 's'} parking` : '',
+    f.basement ? 'basement' : '',
+    f.storeys > 1 ? f.stair : '',
+    STYLES.find((s) => s.id === f.style)?.phrase || '',
+    setbackPhrase(f.setbacks),
+    ...sizes,
+    f.notes.trim().replace(/[.\s]+$/, ''),
+  ].filter(Boolean).join(', ');
+}
+
+const normRooms = (f: FormState) =>
+  D8_ROOM_NORMS.filter((r) => (r.key === 'drawing' || r.key === 'lounge' || r.key === 'kitchen' ? f.rooms.includes(r.key) : r.key === 'car_porch' ? f.cars > 0 : r.key === 'bedroom' ? f.bedrooms > 1 : true));
+
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const tile = (on: boolean) =>
+  `rounded-[12px] border text-left transition-colors cursor-pointer ${FOCUS} ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--muted)]'}`;
+const pill = (on: boolean) =>
+  `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors cursor-pointer ${FOCUS} ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]' : 'border-[var(--border)] text-[var(--text-2)] hover:border-[var(--muted)]'}`;
+
+const Group: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
+  <fieldset className="min-w-0">
+    <legend className="text-sm font-semibold text-[var(--ink)]">{title}</legend>
+    {hint && <p className="mt-0.5 text-xs text-[var(--muted)]">{hint}</p>}
+    <div className="mt-2.5">{children}</div>
+  </fieldset>
+);
+
+const Counter: React.FC<{ label: string; value: number; min: number; max: number; zero?: string; onChange: (n: number) => void }> = ({ label, value, min, max, zero, onChange }) => {
+  const btn = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-1)] text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${FOCUS}`;
+  return (
+    <div className="rounded-[12px] bg-[var(--surface-2)] p-3">
+      <p className="mb-2 text-xs font-medium text-[var(--muted)]">{label}</p>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className={btn} aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Minus className="h-4 w-4" /></button>
+        <output aria-live="polite" aria-label={label} className={`text-center font-semibold tabular-nums text-[var(--ink)] ${value === 0 && zero ? 'text-sm' : 'text-xl'}`}>{value === 0 && zero ? zero : value}</output>
+        <button type="button" className={btn} aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus className="h-4 w-4" /></button>
+      </div>
+    </div>
+  );
+};
+
+/** What the form shows after the engine has really tried this house on this plot. */
+type Fit = { prompt: string; ok: boolean; changes: TriedChange[]; notes: string[]; checked: boolean };
+
+export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({ initialPreset, busy = false, appliedPlot, onCompilePrompt }) => {
+  const start = useMemo(() => (appliedPlot || initialPreset ? null : savedForm()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [form, setForm] = useState<FormState>(() => start?.form || freshForm(initialPreset, appliedPlot?.details));
+  const [step, setStep] = useState(start?.step || 0);
+  const [furthest, setFurthest] = useState(start?.step || 0);
+  const [reading, setReading] = useState<BriefReading | null>(null);
+  const [fit, setFit] = useState<Fit | null>(null);
+  const [otherOpen, setOtherOpen] = useState(Boolean(start?.form.otherCity));
+  const topRef = useRef<HTMLHeadingElement>(null);
+  const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
+
+  const w = Number(form.width), l = Number(form.length);
+  // the boxes keep what is typed; a wrong number is explained, never turned into another one
+  const widthError = sideError(form.width, 15, 150), lengthError = sideError(form.length, 20, 200);
+  const plotOk = !widthError && !lengthError;
+  const prompt = plotOk ? formBrief(form) : '';
+  const place = CITIES.find((c) => c.id === form.cityId);
+  const blocked = (s: number) => (s === 0 ? !plotOk : s === 1 ? !form.cityId : false);
+  const firstOpen = [0, 1].find(blocked);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify({ form, step }));
+    } catch {
+      /* private window: the form still works, it is only not remembered */
     }
+  }, [form, step]);
+
+  // the setbacks in the drawing are the server's, for this plot and society
+  useEffect(() => {
+    if (!prompt || !form.cityId) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      apiService.readBrief(prompt).then((r) => alive && setReading(r)).catch(() => undefined);
+    }, 500);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [prompt, form.cityId]);
+
+  // on the last step the engine draws the house once, unseen, so a plan that cannot fit is known here
+  useEffect(() => {
+    if (step !== 5 || !prompt || !form.cityId) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      apiService
+        .checkBriefFit(prompt)
+        .then((r) => alive && setFit({ prompt, ok: r?.ok !== false, changes: r?.changes || [], notes: r?.notes || [], checked: r?.checked !== false }))
+        .catch(() => alive && setFit({ prompt, ok: true, changes: [], notes: [], checked: false }));
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [step, prompt, form.cityId]);
+  const tried = fit?.prompt === prompt ? fit : null;
+
+  const go = (s: number) => {
+    setStep(s);
+    setFurthest((m) => Math.max(m, s));
+    window.setTimeout(() => {
+      const el = topRef.current;
+      el?.focus({ preventScroll: true });
+      // the step starts at its heading, not in the middle of the last one
+      if (el && el.getBoundingClientRect().top < 90) el.scrollIntoView?.({ block: 'start' });
+    }, 0);
+  };
+  const setPlotSize = (width: string, length: string) => {
+    const preset = PLOTS.find((p) => String(p.w) === width.trim() && String(p.l) === length.trim())?.id || 'custom';
+    const ok = !sideError(width, 15, 150) && !sideError(length, 20, 200);
+    const u = usualHouse(Number(width) * Number(length));
+    set({ preset, width, length, ...(ok && !form.touched ? { storeys: u.storeys, bedrooms: u.bedrooms, cars: u.cars, rooms: u.rooms, groundBeds: 0 } : {}) });
+  };
+  const touch = (patch: Partial<FormState>) => set({ ...patch, touched: true });
+  const toggle = (id: string) => touch({ rooms: form.rooms.includes(id) ? form.rooms.filter((r) => r !== id) : [...form.rooms, id] });
+  const applyFit = (c: TriedChange) => {
+    let rooms = form.rooms;
+    if (c.drawing === false) rooms = rooms.filter((r) => r !== 'drawing');
+    rooms = rooms.filter((r) => !(c.without || []).includes(r));
+    const bedrooms = c.bedrooms || form.bedrooms;
+    touch({
+      storeys: c.storeys || form.storeys,
+      bedrooms,
+      cars: c.cars ?? form.cars,
+      rooms,
+      groundBeds: bedrooms !== form.bedrooms || /distribute/i.test(c.label) ? 0 : form.groundBeds,
+      ...(c.site ? { setbacks: { front: '', rear: '', left: '', right: '' } } : {}),
+    });
+  };
+  const restart = () => {
+    setForm(freshForm());
+    setOtherOpen(false);
+    setFit(null);
+    setReading(null);
+    setFurthest(0);
+    go(0);
   };
 
-  const activeNormRooms = useMemo(
-    () =>
-      D8_ROOM_NORMS.filter((r) => {
-        if (r.key === 'drawing') return drawingRoom;
-        if (r.key === 'lounge') return tvLounge;
-        if (r.key === 'kitchen') return kitchen;
-        if (r.key === 'car_porch') return carPorch > 0;
-        if (r.key === 'bedroom') return bedrooms > 1;
-        return true;
-      }),
-    [drawingRoom, tvLounge, kitchen, carPorch, bedrooms]
-  );
-
-  const buildPromptString = (): string => {
-    const presetLabel = REFERENCE_PLOT_PRESETS.find((p) => p.id === preset)?.label || 'custom';
-    const storeyLabel = storeys === '1' ? 'single storey' : storeys === '2' ? '2 storey' : '3 storey';
-    const authObj = CITIES.find((a) => a.id === authorityId);
-    const locationText = `in ${authObj ? authObj.phrase : city}`;
-
-    const sizeClauses: string[] = [];
-    if (useCustomRoomSizes) {
-      for (const spec of activeNormRooms) {
-        const dims = roomSizes[spec.key];
-        if (dims && dims.w > 0 && dims.l > 0) {
-          sizeClauses.push(`${spec.promptKeyword} ${dims.w}x${dims.l} ft`);
-        }
-      }
-    }
-
-    const parts: string[] = [
-      `${presetLabel} house ${widthFt}x${lengthFt}`,
-      storeyLabel,
-      `${style} style`,
-      locationText,
-      `${facing} facing`,
-      cornerPlot ? 'corner plot' : '',
-      basement ? 'with basement' : '',
-      `${bedrooms} bedrooms`,
-      `${bathrooms} attached bathrooms`,
-      drawingRoom ? 'drawing room' : '',
-      diningRoom ? 'dining room' : '',
-      tvLounge ? 'TV lounge' : '',
-      kitchen ? 'kitchen' : '',
-      dirtyKitchen ? 'dirty kitchen' : '',
-      carPorch > 0 ? `${carPorch}-car porch` : '',
-      prayerRoom ? 'prayer room' : '',
-      servantRoom ? 'servant room' : '',
-      rooftopMumty ? 'rooftop terrace with mumty' : '',
-      separateGuest ? 'separate guest entrance' : '',
-      crossVentilation ? 'natural cross ventilation' : '',
-      ...sizeClauses,
-      specialNotes.trim(),
-    ].filter(Boolean);
-    return parts.join(', ');
-  };
-
-  const compiledPreview = buildPromptString();
-  const stepBlocked = (step === 0 && Boolean(widthError || lengthError)) || (step === 2 && Boolean(roomsError));
+  const roomNames = ROOMS.filter((r) => form.rooms.includes(r.id)).map((r) => r.label);
+  const style = STYLES.find((s) => s.id === form.style);
+  const summary: { step: number; name: string; say: string }[] = [
+    { step: 0, name: 'Plot', say: plotOk ? `${w} x ${l} ft${form.corner ? ', corner' : ''}${form.facing ? `, ${form.facing} facing` : ''}` : 'Not set' },
+    { step: 1, name: 'Rules', say: place ? `${place.label}${form.otherCity.trim() ? ` (site in ${form.otherCity.trim()})` : ''}` : 'Not set' },
+    { step: 2, name: 'House', say: [`${form.storeys} storey${form.storeys > 1 ? 's' : ''}`, form.basement ? 'basement' : '', form.storeys > 1 && form.stair ? form.stair : ''].filter(Boolean).join(', ') },
+    { step: 3, name: 'Rooms', say: [`${form.bedrooms} bedroom${form.bedrooms > 1 ? 's' : ''}${form.storeys > 1 && form.groundBeds ? ` (${form.groundBeds} downstairs)` : ''}`, form.cars ? `${form.cars}-car porch` : 'no car porch', form.bikes ? `${form.bikes} motorbike${form.bikes > 1 ? 's' : ''}` : '', ...roomNames].filter(Boolean).join(', ') },
+    { step: 4, name: 'Style', say: `${style?.label || 'Not set'}, ${form.budget} budget` },
+  ];
 
   return (
-    <Card padding="lg" className="space-y-6">
-      <Stepper steps={STEPS} currentStep={step} />
+    <div className="grid items-start gap-5 lg:grid-cols-12">
+      <Card padding="lg" className="!rounded-[14px] border-[var(--border)] bg-[var(--surface-1)] lg:col-span-7 xl:col-span-8 min-w-0">
+        <ol aria-label="Form steps" className="mb-6 flex gap-1.5">
+          {STEPS.map((name, i) => {
+            const open = i <= furthest && (firstOpen === undefined || i <= firstOpen);
+            return (
+              <li key={name} className="min-w-0 flex-1">
+                <button type="button" disabled={!open || i === step} aria-current={i === step ? 'step' : undefined} aria-label={`Step ${i + 1}: ${name}`} onClick={() => go(i)}
+                  className={`group block w-full rounded-[6px] text-left ${FOCUS} ${open && i !== step ? 'cursor-pointer' : 'cursor-default'}`}>
+                  <span className={`block h-1.5 rounded-full ${i <= step ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'}`} />
+                  <span className={`mt-1.5 hidden truncate text-xs md:block ${i === step ? 'font-semibold text-[var(--ink)]' : 'text-[var(--muted)]'} ${open && i !== step ? 'group-hover:text-[var(--ink)]' : ''}`}>{name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
-      {step === 0 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 1: Plot Information</h3>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <Select
-              label="Plot Preset"
-              value={preset}
-              onChange={(e) => handlePresetChange(e.target.value)}
-              options={[
-                ...REFERENCE_PLOT_PRESETS.map((p) => ({
-                  value: p.id,
-                  label: `${p.label} (${formatDimensionsFtIn(p.widthFt, p.lengthFt)})`,
-                })),
-                { value: 'custom', label: 'Custom Dimensions' },
-              ]}
-            />
-            <Input
-              label="Plot Width (ft)"
-              type="number"
-              min={15}
-              max={150}
-              value={widthText}
-              error={widthError}
-              onChange={(e) => { setPreset('custom'); setWidthText(e.target.value); }}
-            />
-            <Input
-              label="Plot Length (ft)"
-              type="number"
-              min={20}
-              max={200}
-              value={lengthText}
-              error={lengthError}
-              onChange={(e) => { setPreset('custom'); setLengthText(e.target.value); }}
-            />
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs text-[var(--muted)]">Step {step + 1} of {STEPS.length}</p>
+            <h2 ref={topRef} tabIndex={-1} className="scroll-mt-32 font-display text-xl text-[var(--ink)] outline-none">
+              {['How big is your plot?', 'Where is it?', 'What kind of house?', 'Which rooms do you need?', 'How should it look?', 'Check it'][step]}
+            </h2>
           </div>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div className="relative">
-              <label htmlFor="guided-city-input" className="block text-xs font-semibold text-ink-700 mb-1">
-                City
-              </label>
-              <div className="relative">
-                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  id="guided-city-input"
-                  type="text"
-                  role="combobox"
-                  aria-expanded={cityOpen}
-                  aria-autocomplete="list"
-                  value={cityQuery}
-                  onFocus={() => setCityOpen(true)}
-                  onBlur={() => window.setTimeout(() => setCityOpen(false), 150)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCityQuery(val);
-                    setCityOpen(true);
-                    if (val.trim()) setCity(val.trim());
-                  }}
-                  placeholder="Search Pakistani city..."
-                  className="w-full rounded-[6px] border border-line bg-surface pl-8 pr-8 py-2 text-xs text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {(furthest > 0 || form.touched) && (
+            <button type="button" onClick={restart} className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[6px] px-2 text-xs text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer ${FOCUS}`}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start again
+            </button>
+          )}
+        </div>
+
+        {step === 0 && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8" role="group" aria-label="Plot size">
+              {PLOTS.map((p) => (
+                <button key={p.id} type="button" aria-pressed={form.preset === p.id} aria-label={`${p.label}, ${p.w} by ${p.l} feet`} onClick={() => setPlotSize(String(p.w), String(p.l))}
+                  className={`flex flex-col items-center justify-end gap-2 px-1 pb-2 pt-2.5 ${tile(form.preset === p.id)}`}>
+                  <span className="flex h-[62px] items-end" aria-hidden="true">
+                    <span className={`block rounded-[2px] border ${form.preset === p.id ? 'border-[var(--accent)] bg-[var(--accent)]/25' : 'border-[var(--muted)] bg-[var(--surface-1)]'}`} style={{ width: p.w * 0.5, height: p.l * 0.5 }} />
+                  </span>
+                  <span className="text-center leading-tight">
+                    <span className="block whitespace-nowrap text-xs font-semibold text-[var(--ink)]">{p.label}</span>
+                    <span className="block text-[11px] tabular-nums text-[var(--muted)]">{p.w} x {p.l}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input label="Plot width, along the road (ft)" type="number" inputMode="decimal" min={15} max={150} value={form.width} error={widthError} onChange={(e) => setPlotSize(e.target.value, form.length)} />
+              <Input label="Plot length, front to back (ft)" type="number" inputMode="decimal" min={20} max={200} value={form.length} error={lengthError} onChange={(e) => setPlotSize(form.width, e.target.value)} />
+            </div>
+            <Group title="Which side faces the road?" hint="Not sure? Leave it. It turns the north arrow and the sun.">
+              <div className="flex flex-wrap gap-2">
+                {['North', 'East', 'South', 'West'].map((d) => (
+                  <button key={d} type="button" aria-pressed={form.facing === d} onClick={() => set({ facing: form.facing === d ? '' : d })} className={pill(form.facing === d)}>{d}</button>
+                ))}
               </div>
-              {cityOpen && (
-                <ul
-                  role="listbox"
-                  aria-label="Cities"
-                  className="absolute z-20 mt-1 w-full max-h-48 overflow-y-auto rounded-[8px] border border-line bg-white shadow-lg py-1 text-xs"
-                >
-                  {filteredCities.length > 0 ? (
-                    filteredCities.map((c) => (
-                      <li key={c}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            selectCity(c);
-                          }}
-                          className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-paper cursor-pointer text-ink-900"
-                        >
-                          <span>{c}</span>
-                          {city.toLowerCase() === c.toLowerCase() && <Check className="h-3.5 w-3.5 text-accent" />}
-                        </button>
-                      </li>
-                    ))
-                  ) : (
-                    <li className="px-3 py-1.5 text-slate-500">Using custom city: &ldquo;{cityQuery}&rdquo;</li>
-                  )}
-                </ul>
+            </Group>
+            <button type="button" aria-pressed={form.corner} onClick={() => set({ corner: !form.corner })} className={pill(form.corner)}>
+              {form.corner && <Check className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />} Corner plot, road on two sides
+            </button>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-6">
+            <p className="-mt-3 text-sm text-[var(--muted)]">Every society has its own rules for open space, covered area and height. Pick yours.</p>
+            <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+              {CITY_GROUPS.map((g) => (
+                <Group key={g.area} title={g.area}>
+                  <div className="flex flex-wrap gap-2">
+                    {g.items.map((c) => (
+                      <button key={c.id} type="button" aria-pressed={form.cityId === c.id} onClick={() => set({ cityId: c.id })} className={pill(form.cityId === c.id)}>
+                        {form.cityId === c.id && <Check className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />}
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </Group>
+              ))}
+            </div>
+            {otherOpen ? (
+              <div className="space-y-2 rounded-[12px] bg-[var(--surface-2)] p-3.5">
+                <Input label="Your city or society" value={form.otherCity} maxLength={60} placeholder="e.g. Sialkot" onChange={(e) => set({ otherCity: e.target.value })} />
+                <p className="text-xs text-[var(--muted)]">
+                  We do not have its rules yet. {place ? `${place.label} rules will be used instead` : 'Pick above whose rules to follow'}. Ask your own authority before you build.
+                </p>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setOtherOpen(true)} className={`text-sm font-medium text-[var(--accent)] hover:underline cursor-pointer ${FOCUS}`}>My city or society is not here</button>
+            )}
+            <Group title="Your own setbacks (optional)" hint="Only if you want more open space than the rules ask.">
+              <SetbackInputs value={form.setbacks} onChange={(v) => set({ setbacks: v })} />
+            </Group>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-6">
+            <div className="grid gap-2.5 sm:grid-cols-3" role="group" aria-label="Storeys">
+              {[1, 2, 3].map((n) => (
+                <button key={n} type="button" aria-pressed={form.storeys === n} onClick={() => touch({ storeys: n })} className={`flex items-end gap-3 p-4 ${tile(form.storeys === n)}`}>
+                  <span className="flex w-10 shrink-0 flex-col gap-0.5" aria-hidden="true">
+                    {Array.from({ length: n }, (_, i) => <span key={i} className={`h-4 rounded-[2px] border ${form.storeys === n ? 'border-[var(--accent)] bg-[var(--accent)]/25' : 'border-[var(--muted)]'}`} />)}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-[var(--ink)]">{['Single storey', 'Two storeys', 'Three storeys'][n - 1]}</span>
+                    <span className="block text-xs text-[var(--muted)]">{['Everything on the ground', 'Ground and first floor', 'Ground, first and second'][n - 1]}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            {form.storeys > 1 && (
+              <Group title="Stairs">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {STAIRS.map((s) => (
+                    <button key={s.label} type="button" aria-pressed={form.stair === s.id} onClick={() => set({ stair: s.id })} className={`p-3.5 ${tile(form.stair === s.id)}`}>
+                      <span className="block text-sm font-semibold text-[var(--ink)]">{s.label}</span>
+                      <span className="block text-xs text-[var(--muted)]">{s.about}</span>
+                    </button>
+                  ))}
+                </div>
+              </Group>
+            )}
+            <button type="button" aria-pressed={form.basement} onClick={() => set({ basement: !form.basement })} className={pill(form.basement)}>
+              {form.basement && <Check className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />} Add a basement
+            </button>
+            {form.basement && <p className="text-xs text-[var(--muted)]">Ask your society first: many allow a basement only on larger plots or with a structural engineer's certificate.</p>}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+              <Counter label="Bedrooms" value={form.bedrooms} min={1} max={8} onChange={(n) => touch({ bedrooms: n, groundBeds: Math.min(form.groundBeds, n) })} />
+              {form.storeys > 1 && <Counter label="On the ground floor" value={form.groundBeds} min={0} max={Math.min(4, form.bedrooms)} zero="Any" onChange={(n) => touch({ groundBeds: n })} />}
+              <Counter label="Cars" value={form.cars} min={0} max={4} onChange={(n) => touch({ cars: n })} />
+              <Counter label="Motorbikes" value={form.bikes} min={0} max={4} onChange={(n) => touch({ bikes: n })} />
+            </div>
+            <Group title="Rooms and spaces" hint={form.touched ? undefined : 'Marked for you: what a plot of this size usually has.'}>
+              <div className="flex flex-wrap gap-2">
+                {ROOMS.map((r) => (
+                  <button key={r.id} type="button" aria-pressed={form.rooms.includes(r.id)} onClick={() => toggle(r.id)} className={pill(form.rooms.includes(r.id))}>
+                    {form.rooms.includes(r.id) && <Check className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />}
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </Group>
+            <div>
+              <button type="button" aria-pressed={form.ownSizes} onClick={() => set({ ownSizes: !form.ownSizes })} className={pill(form.ownSizes)}>
+                {form.ownSizes && <Check className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />} I want to set room sizes
+              </button>
+              {form.ownSizes && (
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                  {normRooms(form).map((spec) => {
+                    const cur = form.sizes[spec.key];
+                    const small = cur.w < spec.minW || cur.l < spec.minL || cur.w * cur.l < spec.minArea;
+                    const put = (k: 'w' | 'l', v: string) => set({ sizes: { ...form.sizes, [spec.key]: { ...cur, [k]: Number(v) || 0 } } });
+                    return (
+                      <div key={spec.key} className="rounded-[12px] bg-[var(--surface-2)] p-3">
+                        <div className="mb-2 flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-semibold text-[var(--ink)]">{spec.label}</span>
+                          <span className="text-xs tabular-nums text-[var(--muted)]">{Math.round(cur.w * cur.l)} sq ft</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input label="Width (ft)" type="number" step="0.5" min={3} max={40} value={cur.w || ''} onChange={(e) => put('w', e.target.value)} />
+                          <Input label="Length (ft)" type="number" step="0.5" min={3} max={40} value={cur.l || ''} onChange={(e) => put('l', e.target.value)} />
+                        </div>
+                        <p className={`mt-1.5 text-xs ${small ? 'text-[var(--warning)]' : 'text-[var(--muted)]'}`}>{small ? `Too small. ${spec.note}` : spec.note}</p>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
-
-            <Select
-              label="Authority / Society"
-              value={authorityId}
-              onChange={(e) => setAuthorityId(e.target.value)}
-              options={authoritySelectOptions}
-            />
-            <Select
-              label="Plot Facing"
-              value={facing}
-              onChange={(e) => setFacing(e.target.value)}
-              options={[
-                { value: 'North', label: 'North' },
-                { value: 'South', label: 'South' },
-                { value: 'East', label: 'East' },
-                { value: 'West', label: 'West' },
-              ]}
-            />
           </div>
-          {matchingAuthorities.length === 0 && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-[6px] px-3 py-2">
-              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
-              <span>We do not have building rules for {city} yet. Pick the authority whose rules you want to follow.</span>
-            </p>
-          )}
-          <label className="inline-flex items-center gap-2 text-xs text-ink-700 cursor-pointer">
-            <input type="checkbox" checked={cornerPlot} onChange={(e) => setCornerPlot(e.target.checked)} className="rounded border-line text-accent" />
-            <span>Corner plot (dual road frontage)</span>
-          </label>
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 2: Building Configuration</h3>
-          <Select
-            label="Floors / Storeys"
-            value={storeys}
-            onChange={(e) => setStoreys(e.target.value as '1' | '2' | '3')}
-            options={[
-              { value: '1', label: 'Ground Floor Only (Single Storey)' },
-              { value: '2', label: 'Ground + First Floor (Double Storey)' },
-              { value: '3', label: 'Ground + First + Second (Triple Storey)' },
-            ]}
-          />
-          <div className="flex flex-wrap gap-4 text-xs text-ink-700">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={rooftopMumty} onChange={(e) => setRooftopMumty(e.target.checked)} />
-              <span>Rooftop terrace &amp; mumty</span>
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={basement} onChange={(e) => setBasement(e.target.checked)} />
-              <span>Include basement (subject to society by-laws)</span>
-            </label>
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 3: Room Requirements</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Input label="Bedrooms" type="number" min={1} max={8} value={bedroomsText} onChange={(e) => setBedroomsText(e.target.value)} />
-            <Input label="Bathrooms" type="number" min={1} max={10} value={bathroomsText} onChange={(e) => setBathroomsText(e.target.value)} />
-            <Input label="Car Porch (Cars)" type="number" min={0} max={4} value={carsText} onChange={(e) => setCarsText(e.target.value)} />
-          </div>
-          {roomsError && <p role="alert" className="text-xs text-danger">{roomsError}</p>}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs text-ink-700 pt-1">
-            {[
-              ['Drawing Room', drawingRoom, setDrawingRoom],
-              ['Dining Room', diningRoom, setDiningRoom],
-              ['TV Lounge', tvLounge, setTvLounge],
-              ['Main Kitchen', kitchen, setKitchen],
-              ['Dirty Kitchen', dirtyKitchen, setDirtyKitchen],
-              ['Prayer Room', prayerRoom, setPrayerRoom],
-              ['Servant Room', servantRoom, setServantRoom],
-            ].map(([label, val, setter]) => (
-              <label key={label as string} className="inline-flex items-center gap-2 p-2 rounded-[6px] border border-line bg-paper cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={val as boolean}
-                  onChange={(e) => (setter as React.Dispatch<React.SetStateAction<boolean>>)(e.target.checked)}
-                />
-                <span>{label as string}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-ink-900">Step 4: Set Room Sizes (Optional)</h3>
-              <p className="text-xs text-slate-500">
-                Typical sizes from 5 marla plans. Larger plots usually have bigger rooms; adjust as you like.
-              </p>
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink-900 bg-paper border border-line rounded-[6px] px-3 py-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useCustomRoomSizes}
-                onChange={(e) => setUseCustomRoomSizes(e.target.checked)}
-              />
-              <span>Specify custom room sizes</span>
-            </label>
-          </div>
-
-          {useCustomRoomSizes ? (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {activeNormRooms.map((spec) => {
-                const cur = roomSizes[spec.key] || { w: spec.typW, l: spec.typL };
-                const area = cur.w * cur.l;
-                const belowMin = cur.w < spec.minW || cur.l < spec.minL || area < spec.minArea;
-                return (
-                  <div key={spec.key} className="p-3 rounded-[8px] border border-line bg-paper space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-ink-900">{spec.label}</span>
-                      <span className="text-[11px] font-mono text-slate-500">{Math.round(area)} sq ft</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        label="Width (ft)"
-                        type="number"
-                        step="0.5"
-                        min={3}
-                        max={40}
-                        value={cur.w}
-                        onChange={(e) =>
-                          setRoomSizes((prev) => ({
-                            ...prev,
-                            [spec.key]: { ...cur, w: Number(e.target.value) || 0 },
-                          }))
-                        }
-                      />
-                      <Input
-                        label="Length (ft)"
-                        type="number"
-                        step="0.5"
-                        min={3}
-                        max={40}
-                        value={cur.l}
-                        onChange={(e) =>
-                          setRoomSizes((prev) => ({
-                            ...prev,
-                            [spec.key]: { ...cur, l: Number(e.target.value) || 0 },
-                          }))
-                        }
-                      />
-                    </div>
-                    <p className={`text-[11px] ${belowMin ? 'text-amber-700 font-medium' : 'text-slate-500'}`}>
-                      {spec.note}
-                      {belowMin ? ' — below recommended minimum' : ''}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="p-4 rounded-[8px] border border-dashed border-line bg-paper/60 text-xs text-slate-600 flex items-center justify-between gap-3">
-              <span>Using automatic room sizing from plot proportions and Pakistani residential norms.</span>
-              <Button variant="secondary" size="sm" onClick={() => setStep(4)}>
-                Skip this step
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 5: Architectural Style</h3>
-          <div className="grid sm:grid-cols-3 gap-3">
-            {['Modern Contemporary', 'Minimalist', 'Spanish Villa', 'Traditional Pakistani', 'Classical Neo-Colonial'].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setStyle(s)}
-                className={`p-3.5 rounded-[10px] border text-left text-xs font-semibold cursor-pointer ${
-                  style === s ? 'border-accent bg-accent-soft/50 text-ink-900' : 'border-line bg-surface text-ink-700 hover:bg-paper'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {step === 5 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 6: Privacy, Ventilation &amp; Budget</h3>
-          <div className="flex flex-wrap gap-4 text-xs text-ink-700">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={separateGuest} onChange={(e) => setSeparateGuest(e.target.checked)} />
-              <span>Separate guest entrance to drawing room</span>
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={crossVentilation} onChange={(e) => setCrossVentilation(e.target.checked)} />
-              <span>Prioritise natural light &amp; cross-ventilation</span>
-            </label>
-          </div>
-          <Select
-            label="Construction Budget Tier"
-            value={budgetTier}
-            onChange={(e) => setBudgetTier(e.target.value as 'economy' | 'standard' | 'luxury')}
-            options={[
-              { value: 'economy', label: 'Economy (Standard Grey + C-Grade Finish)' },
-              { value: 'standard', label: 'Standard (B-Grade / Balanced)' },
-              { value: 'luxury', label: 'Luxury (A+ Imported Finish)' },
-            ]}
-          />
-          <Input
-            label="Special Requirements (Optional)"
-            placeholder="e.g. Ground-floor elderly bedroom, study room, joint family..."
-            value={specialNotes}
-            onChange={(e) => setSpecialNotes(e.target.value)}
-          />
-        </div>
-      )}
-
-      {step === 6 && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 7: Check Your Brief</h3>
-          <p className="text-xs text-slate-500">
-            This is your brief in words. On the next page you check how we read it, before anything is drawn.
-          </p>
-          <div className="p-4 rounded-[10px] bg-paper border border-line text-xs font-mono text-ink-900 leading-relaxed">
-            {compiledPreview}
-          </div>
-        </div>
-      )}
-
-      <div className="pt-4 border-t border-line flex items-center justify-between">
-        <Button
-          variant="secondary"
-          disabled={step === 0}
-          onClick={() => setStep((s) => Math.max(0, s - 1))}
-          leftIcon={<ArrowLeft className="h-4 w-4" />}
-        >
-          Back
-        </Button>
-
-        {step < STEPS.length - 1 ? (
-          <Button
-            variant="primary"
-            disabled={stepBlocked}
-            onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-            rightIcon={<ArrowRight className="h-4 w-4" />}
-          >
-            Next
-          </Button>
-        ) : (
-          <Button
-            variant="accent"
-            loading={busy}
-            onClick={() => onCompilePrompt(compiledPreview, budgetTier)}
-            leftIcon={<Sparkles className="h-4 w-4" />}
-          >
-            Prepare Design Brief
-          </Button>
         )}
-      </div>
-    </Card>
+
+        {step === 4 && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="House style">
+              {STYLES.map((s) => (
+                <button key={s.id} type="button" aria-pressed={form.style === s.id} onClick={() => set({ style: s.id })} className={`overflow-hidden ${tile(form.style === s.id)}`}>
+                  <span className="relative block aspect-[4/3]">
+                    <img src={s.image} alt="" width={400} height={300} loading="lazy" className="h-full w-full object-cover" />
+                    {form.style === s.id && <span className="absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
+                  </span>
+                  <span className="block px-2.5 py-2 text-sm font-medium text-[var(--ink)]">{s.label}</span>
+                </button>
+              ))}
+            </div>
+            <Group title="Budget" hint="Changes the cost estimate and the finishes, not the plan.">
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {([['economy', 'Economy', 'Simple finishes'], ['standard', 'Standard', 'Good middle quality'], ['luxury', 'Luxury', 'Imported finishes']] as [Budget, string, string][]).map(([id, name, about]) => (
+                  <button key={id} type="button" aria-pressed={form.budget === id} onClick={() => set({ budget: id })} className={`p-3.5 ${tile(form.budget === id)}`}>
+                    <span className="block text-sm font-semibold text-[var(--ink)]">{name}</span>
+                    <span className="block text-xs text-[var(--muted)]">{about}</span>
+                  </button>
+                ))}
+              </div>
+            </Group>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-5">
+            <dl className="divide-y divide-[var(--border)] rounded-[12px] border border-[var(--border)]">
+              {summary.map((r) => (
+                <div key={r.name} className="flex items-start gap-3 px-3.5 py-3">
+                  <dt className="w-14 shrink-0 pt-0.5 text-xs text-[var(--muted)]">{r.name}</dt>
+                  <dd className="min-w-0 flex-1 break-words text-sm text-[var(--ink)]">{r.say}</dd>
+                  <button type="button" onClick={() => go(r.step)} aria-label={`Change ${r.name.toLowerCase()}`} className={`inline-flex shrink-0 items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer ${FOCUS}`}>
+                    <Pencil className="h-3 w-3" aria-hidden="true" /> Change
+                  </button>
+                </div>
+              ))}
+            </dl>
+            <div>
+              <label htmlFor="form-notes" className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">Anything else? <span className="font-normal text-[var(--muted)]">(optional)</span></label>
+              <textarea id="form-notes" rows={2} maxLength={500} value={form.notes} onChange={(e) => set({ notes: e.target.value.replace(/\n/g, ' ') })} placeholder="e.g. open kitchen, slanted walls, swimming pool, lift"
+                className={`w-full resize-y rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted-2)] ${FOCUS}`} />
+            </div>
+            <div aria-live="polite" data-testid="form-fit">
+              {!tried ? (
+                <p className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Trying this house on your plot. It can take up to a minute.</p>
+              ) : tried.ok ? (
+                <div className="space-y-1 text-sm text-[var(--ink)]">
+                  {tried.checked && <p className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" /> We tried it: this house fits your plot and passes the checks.</p>}
+                  {tried.notes.map((n) => <p key={n} className="pl-6 text-xs text-[var(--muted)]">{n}</p>)}
+                </div>
+              ) : (
+                <div role="alert" className="space-y-3 rounded-[12px] border border-[var(--edge-warning)] bg-[var(--tint-warning)] p-3.5">
+                  <p className="flex items-start gap-2 text-sm text-[var(--ink)]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+                    {tried.changes.length ? 'All of this does not fit on the plot. Each of these changes was tried and works:' : 'All of this does not fit on the plot. Ask for fewer rooms or one more storey.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {tried.changes.map((c) => <button key={c.label} type="button" onClick={() => applyFit(c)} className={`${pill(false)} bg-[var(--surface-1)]`}>{c.label}</button>)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-7 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+          <Button variant="secondary" disabled={step === 0} onClick={() => go(step - 1)} leftIcon={<ArrowLeft className="h-4 w-4" />}>Back</Button>
+          {step < STEPS.length - 1 ? (
+            <Button variant="primary" disabled={blocked(step)} onClick={() => go(step + 1)} rightIcon={<ArrowRight className="h-4 w-4" />}>Next</Button>
+          ) : (
+            <Button variant="primary" loading={busy} disabled={firstOpen !== undefined || Boolean(tried && !tried.ok)} onClick={() => onCompilePrompt(prompt, form.budget)} leftIcon={<Sparkles className="h-4 w-4" />}>Prepare design brief</Button>
+          )}
+        </div>
+      </Card>
+
+      <Card padding="lg" className="!rounded-[14px] space-y-3.5 border-[var(--border)] bg-[var(--surface-1)] lg:sticky lg:top-4 lg:col-span-5 xl:col-span-4 min-w-0">
+        <h2 className="text-sm font-bold text-[var(--ink)]">Your plot</h2>
+        <PlotPreview prompt={prompt} reading={form.cityId ? reading : null} waiting={!form.cityId ? 'Pick your city or society and the open spaces are drawn here.' : undefined} />
+        {prompt && (
+          <div>
+            <p className="mb-1 text-xs font-medium text-[var(--muted)]">Your brief in words</p>
+            <p className="break-words text-sm leading-relaxed text-[var(--ink)]" data-testid="form-brief">{prompt}</p>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 };

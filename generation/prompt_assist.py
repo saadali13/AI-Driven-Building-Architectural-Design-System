@@ -78,6 +78,9 @@ _READABLE_AUTHORITY = {
     "PDA": "PDA",
     "DHA_PESHAWAR": "DHA Peshawar",
     "QDA": "QDA",
+    "DHA_MULTAN": "DHA Multan",
+    "DHA_GUJRANWALA": "DHA Gujranwala",
+    "DHA_QUETTA": "DHA Quetta",
 }
 
 _CITY_RE = re.compile(

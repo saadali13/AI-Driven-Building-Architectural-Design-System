@@ -2448,6 +2448,970 @@
    "height": 30.0,
    "upto": true,
    "marla_sqft": 225.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "Up to 59 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    0.0,
+    60.0
+   ],
+   "front": 0.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 0.0,
+   "side": 0.0,
+   "coverage": 85.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "60-119 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    60.0,
+    120.0
+   ],
+   "front": 0.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 0.0,
+   "side": 0.0,
+   "coverage": 70.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "120-199 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    120.0,
+    200.0
+   ],
+   "front": 3.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 3.0,
+   "side": 0.0,
+   "coverage": 70.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "200-299 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    200.0,
+    300.0
+   ],
+   "front": 5.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 65.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "300-399 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    300.0,
+    400.0
+   ],
+   "front": 5.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 65.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "400-499 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    400.0,
+    500.0
+   ],
+   "front": 7.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "500-999 sq yd",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    500.0,
+    1000.0
+   ],
+   "front": 10.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 7.5,
+   "side": 7.0,
+   "side_note": "both sides",
+   "coverage": 50.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Karachi (SBCA)",
+   "band": "1000 sq yd & larger",
+   "document": "Karachi Building & Town Planning Regulations 2002, as amended by SBCA notification 2023/47 of 5 June 2023 (Sindh Govt. Gazette, 8 June 2023)",
+   "sources": [
+    "clause 25-2.1, page 3",
+    "clause 25-2.1, page 2"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    1000.0,
+    null
+   ],
+   "front": 15.0,
+   "under": true,
+   "url": "https://sbca.gos.pk/pdf/R-AM-05-June-2023.pdf",
+   "rear": 10.0,
+   "side": 7.0,
+   "side_note": "both sides",
+   "coverage": 50.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Karachi",
+   "band": "Up to 200 sq yd",
+   "document": "DHA Karachi Building Control & Town Planning Regulations 2020",
+   "sources": [
+    "clause 4.1, Table 1, page 27"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    0.0,
+    200.0
+   ],
+   "front": 0.0,
+   "url": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 0.0,
+   "side": 0.0,
+   "coverage": 90.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Karachi",
+   "band": "201 to 400 sq yd",
+   "document": "DHA Karachi Building Control & Town Planning Regulations 2020",
+   "sources": [
+    "clause 4.1, Table 1, page 27"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    200.0,
+    400.0
+   ],
+   "front": 5.0,
+   "url": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 75.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Karachi",
+   "band": "401 to 700 sq yd",
+   "document": "DHA Karachi Building Control & Town Planning Regulations 2020",
+   "sources": [
+    "clause 4.1, Table 1, page 27"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    400.0,
+    700.0
+   ],
+   "front": 10.0,
+   "url": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Karachi",
+   "band": "701 sq yd & above",
+   "document": "DHA Karachi Building Control & Town Planning Regulations 2020",
+   "sources": [
+    "clause 4.1, Table 1, page 27"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    700.0,
+    null
+   ],
+   "front": 20.0,
+   "url": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 10.0,
+   "side": 10.0,
+   "side_note": "both sides",
+   "coverage": 50.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Karachi",
+   "band": "all residential",
+   "document": "DHA Karachi Building Control & Town Planning Regulations 2020",
+   "sources": [
+    "clause 4.1, Table 3, page 28"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "height": 37.0,
+   "url": "https://www.dhakarachi.org/wp-content/uploads/2022/08/DHA-Kci-BCTP-2020.pdf",
+   "upto": true,
+   "marla_sqft": 225.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "Less than 5-Marla",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.1, page 20",
+    "clause 2.2.3, page 20"
+   ],
+   "marla": [
+    0.0,
+    5.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "rear": 5.0,
+   "side": 0.0,
+   "coverage": 80.0,
+   "storeys": 3.0,
+   "height": 38.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "5 Marla & above but less than 10 Marla",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.1, page 20",
+    "clause 2.2.3, page 20"
+   ],
+   "marla": [
+    5.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "rear": 5.0,
+   "side": 0.0,
+   "coverage": 75.0,
+   "storeys": 3.0,
+   "height": 38.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "10 Marla to 30 Marla",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.1, page 20"
+   ],
+   "marla": [
+    10.0,
+    30.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "Above 30 Marla but less than 2 Kanal",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.1, page 20",
+    "clause 2.2.3, page 20"
+   ],
+   "marla": [
+    30.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 60.0,
+   "storeys": 4.0,
+   "height": 45.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "2 Kanal & above",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.1, page 20",
+    "clause 2.2.3, page 21"
+   ],
+   "marla": [
+    40.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "rear": 10.0,
+   "side": 10.0,
+   "side_note": "both sides",
+   "coverage": 55.0,
+   "storeys": 4.0,
+   "height": 45.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "10 Marla & above but less than 1 Kanal",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.3, page 20"
+   ],
+   "marla": [
+    10.0,
+    20.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "coverage": 70.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "storeys": 4.0,
+   "height": 45.0
+  },
+  {
+   "authority": "FDA Faisalabad",
+   "band": "1 Kanal to 30 Marla",
+   "document": "FDA Building and Zoning Regulations 2020 (file dated 23-06-2021)",
+   "sources": [
+    "clause 2.2.3, page 20"
+   ],
+   "marla": [
+    20.0,
+    30.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "coverage": 65.0,
+   "url": "https://fda.gov.pk/uploads/documents/ruleslaws/tender_fda-building-and-zoning-regulations-2020_3541_16032023035430.pdf",
+   "storeys": 4.0,
+   "height": 45.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "5 Marla",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    0.0,
+    7.88
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 2.5,
+   "side": 0.0,
+   "coverage": 90.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "8 Marla",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    7.88,
+    9.85
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side",
+   "coverage": 90.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "10 Marla",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    9.85,
+    11.82
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 3.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 75.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "12 Marla",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    11.82,
+    19.7
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 3.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 75.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "1 Kanal",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    19.7,
+    39.4
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "2 Kanal",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    39.4,
+    78.8
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 8.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "4 Kanal",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 10, Table 2, page 57"
+   ],
+   "marla": [
+    78.8,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 30.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf",
+   "rear": 10.0,
+   "side": 15.0,
+   "side_note": "both sides",
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "DHA Multan",
+   "band": "all residential",
+   "document": "DHA Multan By-Laws 2025 (cover: 4th edition, revised July 2023)",
+   "sources": [
+    "clause 14, Table 4, page 60"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "height": 40.0,
+   "url": "https://ucms.dhamultan.org/uploads/DHA_BY_LAWS_2025_81be75349c.pdf"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "5 Marla Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    0.0,
+    5.91
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "6 Marla Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    5.91,
+    7.88
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 6.75,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "8 Marla Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    7.88,
+    9.85
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 8.0,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 4.0,
+   "side": 4.0,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "10 Marla Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    9.85,
+    19.7
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.75,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 5.375,
+   "side": 5.375,
+   "side_note": "one side"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "1 Kanal Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    19.7,
+    39.4
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.75,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 5.375,
+   "side": 5.375,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "2 Kanal Plot",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 17 (a), page 27"
+   ],
+   "marla": [
+    39.4,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.75,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "rear": 8.375,
+   "side": 5.375,
+   "side_note": "both sides"
+  },
+  {
+   "authority": "DHA Gujranwala",
+   "band": "all residential",
+   "document": "DHA Gujranwala Construction & Development Regulations 2022",
+   "sources": [
+    "clause 15 (a)(3), page 25",
+    "clause 11 (a), (d), page 23"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 2.0,
+   "url": "https://www.dhagwa.com/Content/BldgControl/Regulations%202022/2)%20DHA%20Gujranwala%20Regulations%202022%20(Bye-Laws).pdf",
+   "height": 35.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "Up to 1800 sq ft (8 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    0.0,
+    8.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 0.0,
+   "coverage": 85.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "1809 to 2241 sq ft (8.04-9.96 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    8.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 7.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side",
+   "coverage": 75.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "2250 to 3591 sq ft (10-15.96 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    10.0,
+    16.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "both sides",
+   "coverage": 70.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "3600 to 5400 sq ft (16-24 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    16.0,
+    24.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 68.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "5409 to 7200 sq ft (24.04-32 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    24.0,
+    32.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 18.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 68.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "7209 sq ft and above (32.04 Marla)",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.227, page 53"
+   ],
+   "marla": [
+    32.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 60.0
+  },
+  {
+   "authority": "DHA Quetta",
+   "band": "all residential",
+   "document": "DHA Quetta Bylaws & Regulations 2024",
+   "sources": [
+    "clause 7.1.240, page 54",
+    "clause 7.1.242, page 54"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 2.0,
+   "url": "https://dhaquetta.org/web/content/dha.download.file/11/file_data",
+   "upto": true,
+   "marla_sqft": 225.0,
+   "height": 37.0
   }
  ],
  "builders": [

@@ -43,15 +43,17 @@ def _knowledge_overlay(kind, rows):
         return rows
 
 
+from generation.rag.rule_retriever import BINDING_STATUS  # noqa: E402
+
 _ALL_RULES: Optional[list] = None
 
 
 def _verified_rules() -> Dict[str, Dict[str, Any]]:
-    """Verified-quote rules only. Approved console changes apply (a change without a quote is not verified)."""
+    """Rules the engine builds to only (a checked quote, or a table read on the authority's own page). Approved console changes apply (a change without a quote is not verified)."""
     global _ALL_RULES
     if _ALL_RULES is None:
         _ALL_RULES = [json.loads(l) for l in open(RULES_PATH, encoding="utf-8") if l.strip()]
-    return {r["rule_id"]: r for r in _knowledge_overlay("rule", _ALL_RULES) if r.get("status") == "verified_quote"}
+    return {r["rule_id"]: r for r in _knowledge_overlay("rule", _ALL_RULES) if r.get("status") in BINDING_STATUS}
 
 
 def _cards() -> Dict[str, Dict[str, Any]]:
@@ -69,16 +71,36 @@ def _cards() -> Dict[str, Dict[str, Any]]:
 # ---------------------------------------------------------------------------------------------
 # 1. retrieval context
 # ---------------------------------------------------------------------------------------------
+def _backend(store) -> str:
+    try:
+        return store.get().info.get("backend")
+    except (OSError, ValueError, KeyError, ImportError):
+        return "words only (no vector index)"
+
+
 def design_context(brief: str, plot_w: float, plot_l: float, authority: str, storeys: Optional[int],
                    beds: Optional[int]) -> Dict[str, Any]:
     from generation.rag.vector_store import hybrid_search, VectorStore
     from generation.engineering_defaults import DEFAULT_MARLA_SQFT
     marla = round(plot_w * plot_l / DEFAULT_MARLA_SQFT, 1)
-    auth_words = {"DHA_LAHORE": "DHA Lahore", "LDA": "LDA Lahore", "CDA": "CDA Islamabad"}.get(authority, authority)
+    from generation.rag.rule_cards import NAMES
+    auth_words = NAMES.get(authority, authority)
     q_rules = f"{auth_words} {marla:g} marla plot setback coverage storeys height rules"
     q_plan = f"{marla:g} marla house plan {beds or ''} bedrooms {storeys or ''} storey {brief[:300]}"
     q_norm = f"room size ventilation daylight kitchen bedroom stair {brief[:200]}"
-    rules = hybrid_search(q_rules, k=8, collections=["rules", "regulations"])
+    from generation.rag.retrieval_v2 import _fits
+    rules = []
+    for h in hybrid_search(q_rules, k=20, collections=["rules", "regulations"], authority=authority):
+        ids = (h.get("citation") or {}).get("rule_ids")
+        if not ids:
+            rules.append(h)
+            continue
+        # a card holds all the rules of one plot size: this plot's card is opened into its rules, the others say nothing here
+        rows = [_verified_rules().get(i) for i in ids]
+        if all(r and _fits(r, authority, marla) for r in rows):
+            rules += [{"id": f"rules:{r['rule_id']}", "via": h["via"],
+                       "text": f"{r['authority']} {r['plot_label']}: {r['parameter']} = {r['value']} {r.get('value_unit') or ''} ({r.get('condition') or 'no condition'})"} for r in rows]
+    rules = list({h["id"]: h for h in rules}.values())[:12]
     # more candidates, then only reference-approved cards, closest plot size first (retrieval order breaks ties)
     plans = hybrid_search(q_plan, k=20, collections=["plan_cards"])
     _cd = _cards()
@@ -108,7 +130,7 @@ def design_context(brief: str, plot_w: float, plot_l: float, authority: str, sto
                           "text": c.get("text", "")[:500], "via": h["via"], "source": c.get("source")})
     norm_rows = [{"id": h["id"], "text": h["text"][:260], "via": h["via"]} for h in norms]
     return {"query": {"rules": q_rules, "plans": q_plan, "norms": q_norm},
-            "embedding_backend": VectorStore.get().info.get("backend"),
+            "embedding_backend": _backend(VectorStore),
             "rules": rule_rows, "reference_layouts": plan_rows, "norms": norm_rows}
 
 
