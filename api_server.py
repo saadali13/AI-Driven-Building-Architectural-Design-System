@@ -146,27 +146,28 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # ---------------------------------------------------------------------------
 # Core Architectural Templates Catalog
 # ---------------------------------------------------------------------------
+# Every brief here is tested to give a valid design (tests/test_bug_report_dec27.py). Areas, bedrooms and cost on the
+# cards are measured on the finished drawings (scripts/build_templates.py), never typed in here.
 ARCHITECTURAL_TEMPLATES = [
     {
         "id": "tpl_3m_modern",
-        "name": "3 Marla Modern Urban Compact",
+        "name": "3 Marla Compact House",
         "category": "3_marla",
-        "plot_dimensions_ft": "20 x 34",
+        "plot_dimensions_ft": "20 x 35",
         "plot_width_ft": 20.0,
-        "plot_length_ft": 34.0,
-        "plot_area_sqft": 680.0,
+        "plot_length_ft": 35.0,
+        "plot_area_sqft": 700.0,
         "style": "modern",
-        "floors": 2,
+        "floors": 3,
         "bedrooms": 3,
         "bathrooms": 3,
-        "covered_area_sqft": 1250.0,
-        "description": "Ultra-efficient contemporary double-storey residence optimized for narrow urban infill plots. Features open-plan living, attached bathrooms, integrated car porch, and lightwell OTS.",
-        "highlights": ["3 Bedroom Suites", "Open Concept Living-Dining", "Compact Car Porch", "Central OTS Lightwell", "Rooftop Terrace"],
-        "prompt": "3 Marla Modern compact house 20x34 with 3 bedrooms, open kitchen, drawing room, car porch, and rooftop terrace"
+        "description": "A house for a narrow 3 marla plot with one bedroom on each of its three floors. The kitchen faces the street and the lounge sits behind it.",
+        "highlights": ["3 bedrooms", "Kitchen on the street side", "Three storeys"],
+        "prompt": "3 marla house 20x35 in LDA Lahore, 3 storey, 3 bedrooms, TV lounge, kitchen, no car porch, no separate drawing room, modern style",
     },
     {
         "id": "tpl_5m_spanish",
-        "name": "5 Marla Spanish Hacienda Villa",
+        "name": "5 Marla Spanish House",
         "category": "5_marla",
         "plot_dimensions_ft": "25 x 45",
         "plot_width_ft": 25.0,
@@ -174,33 +175,31 @@ ARCHITECTURAL_TEMPLATES = [
         "plot_area_sqft": 1125.0,
         "style": "spanish",
         "floors": 2,
-        "bedrooms": 4,
-        "bathrooms": 4,
-        "covered_area_sqft": 2100.0,
-        "description": "Authentic Andalusian Spanish revival villa showcasing terracotta roof copings, semicircular arched fenestrations, central internal courtyard, and textured warm stucco finishes.",
-        "highlights": ["Terracotta Arched Facade", "4 Master Ensuites", "Private Courtyard & Patio", "Double Height Stair Hall", "Front Balcony with Pergola"],
-        "prompt": "5 Marla Spanish Villa 25x45 with 4 bedrooms, drawing room, central courtyard, car porch, and terracotta arched elevation"
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "description": "A 5 marla family house with a Spanish front: arches, warm plaster and clay roof tiles over the usual Pakistani plan.",
+        "highlights": ["3 bedrooms", "Car porch", "Spanish front"],
+        "prompt": "5 marla house 25x45 in LDA Lahore, 2 storey, 3 bedrooms, TV lounge, kitchen, car porch, no separate drawing room, Spanish villa style",
     },
     {
         "id": "tpl_5m_modern",
-        "name": "5 Marla Contemporary Urban Minimalist",
+        "name": "5 Marla Modern House",
         "category": "5_marla",
         "plot_dimensions_ft": "25 x 45",
         "plot_width_ft": 25.0,
         "plot_length_ft": 45.0,
         "plot_area_sqft": 1125.0,
         "style": "modern",
-        "floors": 2,
+        "floors": 3,
         "bedrooms": 4,
         "bathrooms": 4,
-        "covered_area_sqft": 2150.0,
-        "description": "Crisp modernist design featuring cantilevered first-floor masses, floor-to-ceiling thermally broken glazing, concealed roof parapets, and exterior architectural louvers.",
-        "highlights": ["Cantilevered Balcony Box", "Floor-to-Ceiling Glazing", "Open Gourmet Show Kitchen", "Linear Staircase with Glass Railing", "Covered Porch with Accent Planter"],
-        "prompt": "5 Marla Modern contemporary house 25x45 with 4 bedrooms, open kitchen, drawing room, TV lounge, and car porch"
+        "description": "Four bedrooms on 5 marla over three floors, with a car porch and a plain modern front.",
+        "highlights": ["4 bedrooms", "Car porch", "Modern front"],
+        "prompt": "5 marla house 25x45 in LDA Lahore, 3 storey, 4 bedrooms, TV lounge, kitchen, car porch, no separate drawing room, modern minimal white style",
     },
     {
         "id": "tpl_7m_duplex",
-        "name": "7 Marla Contemporary Duplex",
+        "name": "7 Marla Family House",
         "category": "7_marla",
         "plot_dimensions_ft": "30 x 55",
         "plot_width_ft": 30.0,
@@ -209,15 +208,14 @@ ARCHITECTURAL_TEMPLATES = [
         "style": "contemporary",
         "floors": 2,
         "bedrooms": 4,
-        "bathrooms": 5,
-        "covered_area_sqft": 3050.0,
-        "description": "Spacious family duplex with double-height central family lounge, formal drawing suite with powder room, expansive master bedroom with walk-in closet, and front landscaped garden.",
-        "highlights": ["Double Height Family Atrium", "4 Ensuites + Guest Powder Room", "Spacious 2-Car Porch", "Separate Dirty & Clean Kitchens", "Executive Study / Library"],
-        "prompt": "7 Marla Contemporary duplex 30x55 with 4 bedrooms, double-height lounge, drawing room, 2-car porch, and front lawn"
+        "bathrooms": 4,
+        "description": "A 7 marla house for a family of five or six, with a drawing room for guests at the front and bedrooms on both floors.",
+        "highlights": ["4 bedrooms", "Drawing room", "Car porch"],
+        "prompt": "7 marla house 30x55 in LDA Lahore, 2 storey, 4 bedrooms, drawing room, TV lounge, kitchen, car porch, modern stone and wood style",
     },
     {
         "id": "tpl_10m_luxury",
-        "name": "10 Marla Luxury Executive Residence",
+        "name": "10 Marla Modern House",
         "category": "10_marla",
         "plot_dimensions_ft": "35 x 65",
         "plot_width_ft": 35.0,
@@ -226,15 +224,14 @@ ARCHITECTURAL_TEMPLATES = [
         "style": "modern",
         "floors": 2,
         "bedrooms": 5,
-        "bathrooms": 6,
-        "covered_area_sqft": 4150.0,
-        "description": "Prestigious executive residence engineered with wide double-bay car porch, lavish entrance lobby, separate servant quarters with dedicated bath, and front/rear landscaped setbacks.",
-        "highlights": ["5 Luxury Bedroom Suites", "Double Car Porch (SUVs)", "Servant Quarter with En-suite", "Separate Dirty/Wet Kitchen", "Expansive Front Lawn (10' setback)"],
-        "prompt": "10 Marla Modern luxury house 35x65 with 5 bedrooms, drawing and dining, 2-car porch, servant quarter, and front lawn"
+        "bathrooms": 5,
+        "description": "Five bedrooms on 10 marla, with a drawing room, a two-car porch and room for a front lawn.",
+        "highlights": ["5 bedrooms", "Two-car porch", "Drawing room"],
+        "prompt": "10 marla house 35x65 in LDA Lahore, 2 storey, 5 bedrooms, drawing room, TV lounge, kitchen, 2-car porch, modern box frame style",
     },
     {
         "id": "tpl_10m_spanish",
-        "name": "10 Marla Spanish Colonial Estate",
+        "name": "10 Marla Spanish House",
         "category": "10_marla",
         "plot_dimensions_ft": "35 x 65",
         "plot_width_ft": 35.0,
@@ -242,47 +239,76 @@ ARCHITECTURAL_TEMPLATES = [
         "plot_area_sqft": 2275.0,
         "style": "spanish",
         "floors": 2,
-        "bedrooms": 5,
-        "bathrooms": 6,
-        "covered_area_sqft": 4100.0,
-        "description": "Grand Spanish colonial mansion featuring classical arched colonnades, terracotta barrel-tile roof copings, wrought-iron Juliet balconies, and central fountain courtyard.",
-        "highlights": ["Spanish Colonnade Porch", "Dual Terracotta Balconies", "5 Master Suites + Maid Room", "Courtyard Water Feature", "Rooftop Wooden Pergola"],
-        "prompt": "10 Marla Spanish style luxury villa 35x65 with 5 bedrooms, drawing room, 2-car porch, servant quarter, and Spanish tile elevation"
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "description": "A 10 marla house with a Spanish front, a drawing room for guests and a servant quarter on the roof.",
+        "highlights": ["4 bedrooms", "Servant quarter", "Spanish front"],
+        "prompt": "10 marla house 35x65 in LDA Lahore, 2 storey, 4 bedrooms, drawing room, TV lounge, kitchen, car porch, servant quarter, Spanish villa style",
     },
     {
         "id": "tpl_1k_palace",
-        "name": "1 Kanal Neo-Classical Palace",
+        "name": "1 Kanal Classic House",
         "category": "1_kanal",
         "plot_dimensions_ft": "50 x 90",
         "plot_width_ft": 50.0,
         "plot_length_ft": 90.0,
         "plot_area_sqft": 4500.0,
         "style": "classical",
-        "floors": 3,
+        "floors": 2,
         "bedrooms": 6,
-        "bathrooms": 7,
-        "covered_area_sqft": 7600.0,
-        "description": "Opulent neo-classical mansion with Corinthian entrance columns, 3-car garage, home cinema / entertainment suite, swimming pool deck, and triple-level vertical zoning.",
-        "highlights": ["Monumental Classical Portico", "6 King Suites + Maid Quarter", "Triple-Car Garage", "Home Theater & Gym Room", "Rooftop Swimming Pool / Deck"],
-        "prompt": "1 Kanal Classical luxury mansion 50x90 with 6 bedrooms, triple car porch, swimming pool, home theater, and classical front elevation"
+        "bathrooms": 6,
+        "description": "A 1 kanal house in the Pakistani classic style with columns at the front, separate dining and a two-car porch.",
+        "highlights": ["6 bedrooms", "Drawing and dining", "Classic front"],
+        "prompt": "1 kanal house 50x90 in LDA Lahore, 2 storey, 6 bedrooms, drawing room, dining room, TV lounge, kitchen, 2-car porch, Pakistani classic style",
     },
     {
         "id": "tpl_corner_special",
-        "name": "Corner Plot Dual Frontage Villa",
+        "name": "Corner Plot House",
         "category": "corner_plot",
-        "plot_dimensions_ft": "32 x 50",
-        "plot_width_ft": 32.0,
-        "plot_length_ft": 50.0,
-        "plot_area_sqft": 1600.0,
+        "plot_dimensions_ft": "35 x 65",
+        "plot_width_ft": 35.0,
+        "plot_length_ft": 65.0,
+        "plot_area_sqft": 2275.0,
         "style": "modern",
         "floors": 2,
         "bedrooms": 4,
         "bathrooms": 4,
-        "covered_area_sqft": 2800.0,
-        "description": "Corner lot configuration engineered with a statutory 45° corner splay (chamfered boundary). Features dual-street lightwells, wraparound panoramic balconies, and dual access gates.",
-        "highlights": ["Statutory Chamfered Corner Gate", "Dual-Street Natural Lighting", "Panoramic Wraparound Balcony", "4 Master Ensuites", "Optimal Cross-Ventilation"],
-        "prompt": "Corner plot house 32x50 with 4 bedrooms, dual street frontage, corner car porch, drawing room, and panoramic modern elevation"
-    }
+        "description": "A 10 marla corner house with an open strip along the second road, so rooms on that side get windows and air.",
+        "highlights": ["4 bedrooms", "Open on two roads", "Car porch"],
+        "prompt": "10 marla corner plot 35x65 in LDA Lahore, 2 storey, 4 bedrooms, drawing room, TV lounge, kitchen, car porch, modern style",
+    },
+    {
+        "id": "tpl_5m_single",
+        "name": "5 Marla Single Storey House",
+        "category": "5_marla",
+        "plot_dimensions_ft": "25 x 45",
+        "plot_width_ft": 25.0,
+        "plot_length_ft": 45.0,
+        "plot_area_sqft": 1125.0,
+        "style": "modern",
+        "floors": 1,
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "description": "A small ground-floor house: two bedrooms with their own baths, lounge, kitchen and a car porch.",
+        "highlights": ["2 bedrooms", "All on one floor", "Car porch"],
+        "prompt": "5 marla house 25x45 in LDA Lahore, single storey, 2 bedrooms, TV lounge, kitchen, car porch, no separate drawing room, modern style",
+    },
+    {
+        "id": "tpl_10m_single",
+        "name": "10 Marla Single Storey House",
+        "category": "10_marla",
+        "plot_dimensions_ft": "35 x 65",
+        "plot_width_ft": 35.0,
+        "plot_length_ft": 65.0,
+        "plot_area_sqft": 2275.0,
+        "style": "modern",
+        "floors": 1,
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "description": "Everything on the ground floor, with no stairs to climb: three bedrooms, drawing room, lounge and a wide porch.",
+        "highlights": ["3 bedrooms", "All on one floor", "Drawing room"],
+        "prompt": "10 marla house 35x65 in LDA Lahore, single storey, 3 bedrooms, drawing room, TV lounge, kitchen, car porch, modern stone and wood style",
+    },
 ]
 
 # ---------------------------------------------------------------------------
@@ -1757,7 +1783,9 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 return
             ro = not store_projects.can_access(self._user(), root, REQUIRE_AUTH, write=True)
             s_info = store_projects.share_info(root, (self._user() or {}).get("id")) if ro else None
-            self._send_json({"success": True, "project": store_projects.summary(root), "versions": versions,
+            card = store_projects.summary(root) or {}
+            design = dict(design, saved_title=card.get("title"))      # the name on the project card, also after a rename
+            self._send_json({"success": True, "project": card or None, "versions": versions,
                              "version": want, "design": design, "front_choice": store_projects.load_front_choice(root),
                              "read_only": ro, "share_info": s_info})
             return
@@ -2390,7 +2418,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                     "/api/refine", "/api/design/update", "/api/design/style", "/api/style/swap",
                     "/api/projects/save", "/api/projects/delete",
                     # AI calls on the server's keys, the design engine and file exports: signed-in users only
-                    "/api/brief/read", "/api/brief/interview", "/api/interview/turn", "/api/layout_options", "/api/gemini/market-rates",
+                    "/api/brief/read", "/api/brief/fit", "/api/brief/interview", "/api/interview/turn", "/api/layout_options", "/api/gemini/market-rates",
                     "/api/script/run", "/api/script/converse", "/api/cost-estimation", "/api/cost/estimate",
                     "/api/export/dxf", "/api/export/svg", "/api/export/obj", "/api/export/pdf",
                     "/api/export/png", "/api/export/blend") and not self._require_user():
@@ -2924,6 +2952,17 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 self._send_json({"success": False, "error": f"Could not read the prompt: {str(e_read)}"}, status_code=500)
             return
 
+        elif path == "/api/brief/fit":
+            # the review page asks before anything is counted: can these rooms be built on this plot?
+            prompt = str(payload.get("prompt", "")).strip()[:3000]
+            try:
+                from generation.architect_interview import check_fit as _fit_check
+                self._send_json(dict({"success": True}, **(_fit_check(prompt) if prompt else {"ok": True})))
+            except Exception as e_fit:
+                print(f"[brief fit] {type(e_fit).__name__}: {str(e_fit)[:160]}")
+                self._send_json({"success": True, "ok": True, "checked": False})      # unknown is not a refusal
+            return
+
         elif path == "/api/brief/interview":
             # Text-based AI Civil Architect interview bot
             try:
@@ -3093,13 +3132,16 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         remember_pending_choice(res, (job_user or {}).get("id"))
                         res = apply_cache_busting(res, 1)
 
+                    if not (isinstance(res, dict) and res.get("images")):
+                        store_accounts.give_back_design(job_user)      # a question or a refusal is not a design
                     keep_design_version(res, job_user, source="generate")
                     if job_user and isinstance(res, dict) and res.get("success", True) and res.get("floors"):
                         from store import emails as _emails
                         _emails.for_notice(int(job_user["id"]), "design_ready", "Your design is ready", str(payload.get("prompt") or "")[:300],
                                            f"/workspace/{res.get('root_project_id') or res.get('project_id') or ''}")
                     return res
-                except ValueError:
+                except Exception:
+                    store_accounts.give_back_design(job_user)
                     raise   # a brief problem: the message goes to the user as the job error
 
             store_jobs.submit(job_id, _job_worker)

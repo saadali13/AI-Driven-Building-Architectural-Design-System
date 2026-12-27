@@ -92,7 +92,7 @@ export const SettingsPage: React.FC<{ defaultTab?: string }> = ({ defaultTab = '
     <div className="space-y-6 max-w-[1200px] animate-fade-rise">
       <PageHeader
         title="Settings"
-        description="Profile, account, security, notification preferences, appearance, and billing."
+        description={`Profile, account, security, notification preferences${BILLING_ENABLED ? ', appearance and billing' : ' and appearance'}.`}
       />
 
       <Tabs.Root defaultValue={openTab} className="space-y-4">

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Loader2,
   RefreshCw,
   Scale,
   Sparkles,
@@ -10,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge, Tabs } from '../../design-system';
 import { formatDimensionsFtIn } from '../../domain/units';
+import { apiService } from '../../services/apiService';
+import { CITY_OPTIONS, TriedChange, getCity } from './briefText';
 
 export interface BriefRuleItem {
   rule?: string;
@@ -42,6 +45,9 @@ export interface BriefReading {
   authority_name?: string | null;
   authority_city?: string | null;
   authority_assumed?: boolean;
+  authority_note?: string | null;
+  /** the rooms the person asked for, in plain words (the checklist is written for the engine) */
+  rooms_asked?: string[];
   feasibility?: {
     max_ground_coverage_pct?: number;
     max_ground_coverage_sqft?: number;
@@ -71,7 +77,9 @@ interface BriefReviewGateProps {
   onApproveAndGenerate: () => void;
   analyzing?: boolean;
   generating?: boolean;
-  onAuthorityChange?: (authority: string) => void;
+  onAuthorityChange?: (cityId: string) => void;
+  /** apply one of the engine's tested changes to the brief */
+  onTryChange?: (change: TriedChange) => void;
 }
 
 export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
@@ -86,13 +94,49 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
   analyzing = false,
   generating = false,
   onAuthorityChange,
+  onTryChange,
 }) => {
   const [tab, setTab] = useState<'structured' | 'prompt'>('structured');
   const [reviewedChecked, setReviewedChecked] = useState(false);
 
   const missing = reading?.missing || [];
-  const conflicts = reading?.conflicts || [];
-  const checklist = reading?.checklist || [];
+  const rooms = reading?.rooms_asked || [];
+  const ruleSet = Array.isArray(reading?.rules_applied) ? undefined : reading?.rules_applied;
+  // null = the server read the brief and found no authority in it; the client has to choose one
+  const authority = reading?.authority || ruleSet?.authority || (reading && reading.authority === undefined ? getCity(promptText)?.label : null) || null;
+  const noAuthority = Boolean(reading) && (!authority || reading?.authority_assumed === true);
+
+  // The same engine that draws the house tries the brief once before anything is counted, so a brief that cannot be
+  // built says so here, with changes that were tried and do work.
+  const [fit, setFit] = useState<{ prompt: string; ok: boolean; options: TriedChange[]; notes: string[] } | null>(null);
+  const ready = Boolean(!noAuthority && reading?.plot?.width_ft && reading?.plot?.length_ft);
+  const settled = (reading?.prompt || '').trim() || promptText.trim();
+  useEffect(() => {
+    if (!ready || !settled) return;
+    let alive = true;
+    apiService
+      .checkBriefFit(settled)
+      .then((r) => alive && setFit({ prompt: settled, ok: r?.ok !== false, options: r?.changes || [], notes: r?.notes || [] }))
+      .catch(() => alive && setFit({ prompt: settled, ok: true, options: [], notes: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [settled, ready]);
+  const tried = fit?.prompt === settled ? fit : null;
+  const textChanged = promptText.trim() !== settled;
+  // the quick arithmetic check is only a warning: once the engine has really drawn it and it fits, it has no say
+  const conflicts = tried?.ok ? (reading?.conflicts || []).filter((c) => !/Impossible|Deficit/.test(typeof c === 'string' ? c : c?.reason || '')) : reading?.conflicts || [];
+  const blocked = !reading
+    ? 'We could not read your brief yet. Open "Edit the text" and press Re-Analyse.'
+    : textChanged
+      ? 'You changed the text. Press Re-Analyse first, so you approve what we read.'
+      : !reading.plot?.width_ft || !reading.plot?.length_ft
+        ? 'Add your plot size first, for example 35x65.'
+        : noAuthority
+          ? 'Choose your city or society under "Rules applied" first. It sets how much of the plot you may build on.'
+          : tried && !tried.ok
+            ? 'Change the brief first: it does not fit this plot as written.'
+            : null;
   const assumptions = reading?.assumptions || [];
 
   return (
@@ -104,7 +148,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
             <Badge tone="warning">Check before we design</Badge>
             <h2 className="text-lg font-bold text-ink-900 pt-1">Check your brief</h2>
             <p className="text-xs text-slate-500">
-              This is how we read it. Correct anything that is wrong, then pick a layout. Nothing is drawn until you approve.
+              This is how we read it. Correct anything that is wrong, then approve it. Nothing is drawn before that.
             </p>
           </div>
           <Button variant="secondary" size="sm" onClick={onBack} leftIcon={<ArrowLeft className="h-4 w-4" />}>
@@ -185,16 +229,16 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
             {reading?.understood_as && (
               <div className="p-3.5 rounded-[6px] bg-accent-soft/50 border border-accent/20 text-xs text-ink-900">
-                <strong>AI Interpretation:</strong> {reading.understood_as}
+                <strong>In short:</strong> {reading.understood_as}
               </div>
             )}
 
             <div className="grid sm:grid-cols-2 gap-4 text-xs">
               <div className="p-3.5 rounded-[6px] border border-line space-y-2">
-                <p className="font-semibold text-ink-900">Room &amp; Feature Checklist ({checklist.length})</p>
-                {checklist.length > 0 ? (
+                <p className="font-semibold text-ink-900">Rooms you asked for</p>
+                {rooms.length > 0 ? (
                   <ul className="space-y-1 text-ink-700">
-                    {checklist.map((c, i) => (
+                    {rooms.map((c, i) => (
                       <li key={i} className="flex items-start gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0 mt-0.5" />
                         <span>{c}</span>
@@ -202,7 +246,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-slate-500">No items listed.</p>
+                  <p className="text-slate-500">You named no rooms, so we choose the usual ones for this plot.</p>
                 )}
               </div>
 
@@ -305,13 +349,11 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
           reading?.authority ||
           null;
 
-        const authorityAssumed =
-          reading?.authority_assumed === true ||
-          (!authorityLabel && !/\b(LDA|CDA|DHA|RDA|FDA|MDA|SBCA|Bahria)\b/i.test(promptText));
+        const authorityAssumed = noAuthority;
 
         const showRulesNumbers = !authorityAssumed && normalizedRules.length > 0;
 
-        if (!showRulesNumbers && !nonStandardNote && !authorityAssumed) return null;
+        if (!showRulesNumbers && !nonStandardNote && !authorityAssumed && !reading?.authority_note) return null;
 
         return (
           <Card padding="lg" className="space-y-3" data-testid="brief-rules-applied-card">
@@ -338,18 +380,23 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
                         <option value="" disabled>
                           Select…
                         </option>
-                        <option value="LDA">LDA (Lahore)</option>
-                        <option value="CDA">CDA (Islamabad)</option>
-                        <option value="DHA Lahore">DHA Lahore</option>
-                        <option value="DHA Islamabad">DHA Islamabad-Rawalpindi</option>
-                        <option value="RDA">RDA (Rawalpindi)</option>
-                        <option value="Bahria Town Rawalpindi">Bahria Town Rawalpindi/Islamabad</option>
+                        {CITY_OPTIONS.map((c) => (
+                          <option key={c.id} value={c.id}>{c.label}</option>
+                        ))}
+                        <option value="lda">My city is not listed: use LDA Lahore rules</option>
                       </select>
                     )}
                   </span>
                 )}
               </div>
             </div>
+
+            {reading?.authority_note && !authorityAssumed && (
+              <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-ink-900" data-testid="authority-note">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <span>{reading.authority_note}</span>
+              </p>
+            )}
 
             {nonStandardNote && (
               <div
@@ -381,6 +428,39 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
         );
       })()}
 
+      {ready && !textChanged && (
+        <Card padding="lg" className="space-y-3" data-testid="brief-fit" aria-live="polite">
+          {!tried ? (
+            <p className="flex items-center gap-2 text-xs text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin text-accent" /> Trying your rooms on this plot. This can take half a minute.
+            </p>
+          ) : tried.ok ? (
+            <div className="space-y-1.5 text-xs text-ink-900">
+              <p className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-success" /> These rooms fit your plot.
+              </p>
+              {tried.notes.map((n) => <p key={n} className="pl-6 text-ink-700">{n}</p>)}
+            </div>
+          ) : (
+            <div className="space-y-2.5 text-xs text-ink-900">
+              <p className="flex items-start gap-2 font-semibold">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+                <span>
+                  This does not fit the plot as written.
+                  {tried.options.length ? ' Each of these changes was tried and works:' : ' Ask for fewer bedrooms, cars or rooms, or a bigger plot.'}
+                </span>
+              </p>
+              <div className="flex flex-wrap gap-2 pl-6">
+                {tried.options.slice(0, 4).map((o) => (
+                  <Button key={o.label} variant="secondary" size="sm" disabled={analyzing} className="!h-auto min-h-9 whitespace-normal py-1.5 text-left" onClick={() => onTryChange?.(o)}>{o.label}</Button>
+                ))}
+                <Button variant="ghost" size="sm" onClick={() => setTab('prompt')}>Edit the text</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* Explicit Approval Gate */}
       <Card padding="lg" className="bg-surface border-2 border-ink-900 space-y-4">
         <label className="flex items-start gap-3 cursor-pointer">
@@ -398,12 +478,12 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-line">
           <span className="text-xs text-slate-500">
-            Generating takes about a minute. You can refine it or ask for another variant afterwards.
+            {blocked ?? 'Generating takes about a minute. You can refine it or ask for another variant afterwards.'}
           </span>
           <Button
             variant="accent"
             size="lg"
-            disabled={!reviewedChecked || !promptText.trim()}
+            disabled={!reviewedChecked || !promptText.trim() || analyzing || blocked !== null}
             loading={generating}
             onClick={onApproveAndGenerate}
             leftIcon={<Sparkles className="h-4 w-4" />}

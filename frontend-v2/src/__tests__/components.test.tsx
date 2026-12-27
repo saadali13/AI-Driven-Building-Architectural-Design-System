@@ -90,6 +90,7 @@ describe('BriefReviewGate', () => {
         reading={{
           plot: { width_ft: 25, length_ft: 45 },
           storeys: 2,
+          authority: 'LDA',
           checklist: ['3 bedrooms'],
           missing: [],
         }}

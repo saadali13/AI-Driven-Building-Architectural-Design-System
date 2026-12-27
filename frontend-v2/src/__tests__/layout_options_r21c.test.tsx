@@ -96,9 +96,11 @@ describe('R21c LayoutOptionsPicker & NewDesignPage variant selection', () => {
       prompt: '10 marla 35x65, 2 storey, 4 bedrooms, kitchen, lounge, car porch',
       plot: { width_ft: 35, length_ft: 65, label: '10 Marla' },
       storeys: 2,
+      authority: 'LDA',
       understood_as: '10 Marla 2-storey house',
       checklist: ['4 bedrooms'],
     });
+    vi.spyOn(apiService, 'checkBriefFit').mockResolvedValue({ ok: true });
     const getOptionsSpy = vi.spyOn(apiService, 'getLayoutOptions').mockResolvedValue({ success: true, options: SAMPLE_OPTIONS });
     const startJobSpy = vi.spyOn(apiService, 'startGenerateJob').mockResolvedValue({ success: true, job_id: 'job-r21c-1' });
 

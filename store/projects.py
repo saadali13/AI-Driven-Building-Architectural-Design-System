@@ -263,6 +263,23 @@ def list_versions(root_id: str) -> List[Dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
+def _storeys_of(d: Dict[str, Any]) -> Optional[int]:
+    """Storeys a person counts: the design's own "floors" also counts the roof level."""
+    lay = d.get("layout_json") if isinstance(d.get("layout_json"), dict) else {}
+    n = lay.get("storeys") or (d.get("reading") or {}).get("storeys") if isinstance(d.get("reading") or {}, dict) else lay.get("storeys")
+    if n:
+        return int(n)
+    det = d.get("floors_detail") if isinstance(d.get("floors_detail"), list) else []
+    lived = [f for f in det if isinstance(f, dict) and not f.get("roof") and "ROOF" not in str(f.get("label") or f.get("name") or "").upper()]
+    return len(lived) or d.get("floors")
+
+
+def _style_of(d: Dict[str, Any]) -> Optional[str]:
+    """The style of the front that was drawn, which can be more exact than the word in the brief."""
+    front = d.get("front") if isinstance(d.get("front"), dict) else {}
+    return front.get("style") or d.get("style")
+
+
 def _summary_from(p, d: Dict[str, Any]) -> Dict[str, Any]:
     root_id = p["root_id"]
     plot = d.get("plot") if isinstance(d.get("plot"), dict) else {}
@@ -276,8 +293,9 @@ def _summary_from(p, d: Dict[str, Any]) -> Dict[str, Any]:
         "version": p["latest_version"],
         "versions_count": p["latest_version"],
         "plot": plot,
-        "floors": d.get("floors"),
-        "style": d.get("style"),
+        "floors": _storeys_of(d),
+        "storeys": _storeys_of(d),
+        "style": _style_of(d),
         "images": d.get("images"),
         "front_elevation": d.get("front_elevation"),
         "scene3d_url": d.get("scene3d_url"),

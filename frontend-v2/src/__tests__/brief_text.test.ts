@@ -6,7 +6,7 @@ const T = '10 marla house 35x65, 2 storey, 4 bedrooms, drawing room, TV lounge, 
 
 describe('brief text pickers', () => {
   it('read their state from the text', () => {
-    expect(getPlot(T)?.id).toBe('10m');
+    expect(getPlot(T)?.id).toBe('10_marla');
     expect(getCount(T, 'storeys')).toBe(2);
     expect(getCount(T, 'bedrooms')).toBe(4);
     expect(getCount(T, 'cars')).toBe(1);
@@ -45,8 +45,8 @@ describe('brief text pickers', () => {
   });
 
   it('take custom sizes and leave beds set floor by floor alone', () => {
-    const c = setPlot(T, { w: 40, l: 68 });
-    expect(c).toContain('40x68');
+    const c = setPlot(T, { w: 41, l: 66 });
+    expect(c).toContain('41x66');
     expect(c).not.toContain('35x65');
     expect(getPlot(c)?.id).toBe('custom');
     expect(bedsByFloor('5 marla, 1 ground bedroom, 2 first floor bedrooms')).toBe(true);

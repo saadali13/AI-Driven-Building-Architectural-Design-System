@@ -80,7 +80,7 @@ function facts(tpl: BackendTemplateItem) {
   return {
     floors: b?.storeys ?? tpl.floors,
     bedrooms: b?.bedrooms ?? tpl.bedrooms,
-    covered: b?.covered_sqft ?? tpl.covered_area_sqft,
+    covered: b?.covered_sqft,      // only a figure measured on finished drawings
     style: b?.style || tpl.style,
   };
 }
@@ -199,7 +199,11 @@ export const TemplatesPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = fal
     <div className={isPublic ? 'max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6' : 'space-y-6'}>
       <PageHeader
         title="Ready-made designs"
-        description="Each template is a finished, checked design: plans, elevation, 3D and cost. Open one, then change it in your workspace."
+        description={
+          templates.length > 0 && templates.every((t) => !t.built)
+            ? 'Standard plots with a tested brief. Start from one and your house is drawn in a minute or two.'
+            : 'Finished, checked designs with plans, elevation, 3D and cost. Open one, then change it in your workspace.'
+        }
       />
 
       <Card padding="sm" className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -300,7 +304,7 @@ export const TemplatesPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = fal
                 ) : (
                   <div className="aspect-[4/3] bg-paper border-b border-line flex flex-col items-center justify-center gap-2 text-slate-500">
                     <Hourglass className="h-5 w-5" aria-hidden="true" />
-                    <span className="text-xs">Design being prepared</span>
+                    <span className="text-xs">The drawings of this one are not ready yet</span>
                   </div>
                 )}
 

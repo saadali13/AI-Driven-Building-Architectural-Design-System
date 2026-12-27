@@ -10,6 +10,7 @@ import {
   getProjectTitle,
   getProjectPlanImage,
   getProject3DImage,
+  toDate,
 } from './projectHelpers';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -183,7 +184,7 @@ export const DesignHistoryPage: React.FC = () => {
                 <ol className="relative border-l-2 border-[var(--border)] ml-3 pl-5 space-y-3">
                   {[...versions].reverse().map((v) => {
                     const label = SOURCE_LABELS[v.source || 'generate'] || 'Updated';
-                    const dateStr = v.created_at ? new Date(v.created_at).toLocaleString() : '';
+                    const dateStr = toDate(v.created_at)?.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) || '';
                     return (
                       <li key={`${pid}-v${v.version}`} className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1">
                         <span

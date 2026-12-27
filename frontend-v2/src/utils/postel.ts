@@ -1,3 +1,5 @@
+import { REFERENCE_PLOT_PRESETS } from '../domain/units';
+
 export interface PlotParseResult {
   ok: boolean;
   widthFt?: number;
@@ -10,15 +12,8 @@ export interface PlotParseResult {
 }
 
 const STANDARD_MARLA_PRESETS: Array<{ marla: number; w: number; l: number }> = [
-  { marla: 3, w: 20, l: 35 },
-  { marla: 5, w: 25, l: 45 },
-  { marla: 7, w: 30, l: 55 },
-  { marla: 8, w: 30, l: 60 },
-  { marla: 10, w: 35, l: 65 },
-  { marla: 12, w: 40, l: 68 },
+  ...REFERENCE_PLOT_PRESETS.map((p) => ({ marla: p.marla, w: p.widthFt, l: p.lengthFt })),
   { marla: 15, w: 45, l: 75 },
-  { marla: 20, w: 50, l: 90 },
-  { marla: 40, w: 80, l: 120 },
 ];
 
 const SQFT_PER_MARLA = 225;

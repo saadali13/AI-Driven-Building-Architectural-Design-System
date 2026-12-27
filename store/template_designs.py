@@ -1,7 +1,7 @@
 """Templates as finished designs.
 
 A template is shown as a design that is already built (plans, front elevation, 3D model, cost), not as a prompt.
-The design is built once, with the AI switched off, by `python tools/build_templates.py` or by the administrator's
+The design is built once, with the AI switched off, by `python scripts/build_templates.py` or by the administrator's
 Validate button (store.admin_api_b2). "Use this design" copies it into the user's own projects as version 1, so
 the user opens it in the workspace and changes it there (refine, new variation, another front) like any design.
 
@@ -115,7 +115,7 @@ def built_info(template_id: Any) -> Optional[Dict[str, Any]]:
             "total_cost_pkr": summ.get("grand_total_pkr") or d.get("total_cost_pkr"),
             "covered_sqft": summ.get("covered_sqft"), "status": d.get("status"),
             "storeys": storeys, "bedrooms": beds, "note": d.get("template_note"),
-            "style": d.get("style") or ((d.get("front_elevation") or {}).get("style_name")
+            "style": (d.get("front") or {}).get("style") or d.get("style") or ((d.get("front_elevation") or {}).get("style_name")
                                          if isinstance(d.get("front_elevation"), dict) else None)}
 
 

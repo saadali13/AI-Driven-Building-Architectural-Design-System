@@ -1,3 +1,4 @@
+import type { TriedChange } from '../features/homeowner/briefText';
 import { authService } from '../auth/authService';
 import { announceUpgrade, UpgradeRequiredError } from './upgrade';
 import { secureFetch } from './csrf';
@@ -274,6 +275,11 @@ class ApiService {
       throw new Error((data && (data.error || data.message)) || `Design script request failed (HTTP ${res.status})`);
     }
     return data;
+  }
+
+  /** Tries the brief with the real engine: does it fit the plot, and which tested changes make it fit? */
+  async checkBriefFit(prompt: string): Promise<{ ok?: boolean; changes?: TriedChange[]; notes?: string[] }> {
+    return this.postScript('/api/brief/fit', { prompt });
   }
 
   async readBrief(prompt: string): Promise<any> {

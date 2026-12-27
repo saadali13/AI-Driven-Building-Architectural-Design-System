@@ -27,6 +27,9 @@ $DC up -d --force-recreate --no-deps web      # reads the new Caddyfile
 if answers; then
   echo "The new version is running."
   $DC ps
+  # the ready-made designs of the Templates page: built here when missing or changed (a few minutes, the site stays up)
+  echo "Building the ready-made designs (only what is missing)..."
+  $DC exec -T api python scripts/build_templates.py || echo "Some ready-made designs were not built; the site itself is fine. Run it again: $DC exec -T api python scripts/build_templates.py"
   docker image prune -f >/dev/null
 else
   echo "The new version does not answer. Going back to $OLD."

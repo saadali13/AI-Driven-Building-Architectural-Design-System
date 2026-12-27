@@ -8,7 +8,7 @@ const DECIDED: Record<string, string> = {
   baths: 'One with each bedroom where it fits',
   facing: 'Not needed; turns the north arrow',
   cars: 'As many as the frontage allows',
-  authority: 'Assumed from the plot size',
+  authority: 'Needed: it sets the by-laws',
 };
 
 interface Props {

@@ -272,6 +272,8 @@ def _understood_map(reading: Dict[str, Any], prompt: str) -> Dict[str, Optional[
         living_items.append("dining room")
     elif re.search(r"\bdining\b", prompt, re.IGNORECASE) and "dining room" not in negated:
         living_items.append("dining room")
+    if re.search(r"\b(?:lounge|living\s+room|sitting\s+room|family\s+room)\b", prompt, re.IGNORECASE):
+        living_items.append("TV lounge" if re.search(r"\btv\b", prompt, re.IGNORECASE) else "lounge")
     if living_items:
         out["living"] = ", ".join(living_items)
     m_cars = re.search(r"\b(\d+|one|two|three|ek|do|teen)\s*-?\s*cars?\b", prompt, re.IGNORECASE)
@@ -361,10 +363,9 @@ def _clause_status(clause: str, understood: Dict[str, Optional[str]], reading: D
                 "why": "One kitchen is designed. If you mean a second working kitchen, write 'kitchen and dirty kitchen'; "
                        "two full kitchens (one per family) are not supported yet."}
     if "living" in cats and re.search(r"\b(lounge|dining|tv|living|sitting|family room)\b", low) and "drawing" not in low:
-        per_floor = re.search(r"\b(per|each|every)\s+floor\b|\bon (both|all) floors\b", low)
-        return {"text": clause, "topics": cats, "status": "partly",
-                "why": ("A lounge on each floor is not followed yet; the designer places the lounge and dining itself."
-                        if per_floor else "The lounge and dining are placed by the designer; their size is not read from the brief.")}
+        if re.search(r"\b(per|each|every)\s+floor\b|\bon (both|all) floors\b", low):
+            return {"text": clause, "topics": cats, "status": "partly",
+                    "why": "A lounge on each floor is not followed yet; the designer places the lounge and dining itself."}
     if len(got) == len(cats):
         # per-floor counts are a frequent miss: "2 ground floor bedrooms ... 3 first floor bedrooms"
         if "bedrooms" in cats and re.search(r"\b(ground|first|upper|lower|second)\s+floor\b", clause.lower()) and \
@@ -739,6 +740,19 @@ def _drops_facts(original: str, option_text: str) -> List[str]:
     return missing
 
 
+def _drops_rooms(original: str, rewrite: str) -> List[str]:
+    """Rooms and counts the client wrote that a rewrite left out (the original is read in English first, so a
+    translation of a Roman Urdu brief is not blamed for using other words)."""
+    src, low = _normalize_roman_urdu(original), (rewrite or "").lower()
+    lost = [f"{q} {n}" for q, n in sorted(_qty_noun_pairs(src) - _qty_noun_pairs(rewrite)) if n not in ("room", "phase")]
+    neg = _extract_negated_features(src)
+    for r in sorted(_found_tokens(src, _STRICT_ROOM_WORDS)):
+        word = r.split()[-2] if r.endswith(" room") else r      # "dining room" may be written "dining"
+        if r not in neg and not re.search(rf"\b{re.escape(word)}", low):
+            lost.append(r)
+    return lost
+
+
 def _adds_facts_strict(original: str, rewrite: str) -> List[str]:
     added = list(_adds_facts(original, rewrite))
     orig_rooms = _found_tokens(original, _STRICT_ROOM_WORDS)
@@ -952,7 +966,8 @@ def _build_mode_options(
 ) -> List[Dict[str, str]]:
     raw_opts: List[Tuple[str, str]] = []
 
-    if ai_candidate and _has_design_signal(ai_candidate, mode) and not _adds_facts_strict(original, ai_candidate):
+    if ai_candidate and _has_design_signal(ai_candidate, mode) and not _adds_facts_strict(original, ai_candidate) \
+            and not _drops_rooms(original, ai_candidate):
         if mode != "variation" or not _has_plot_or_storey_change(ai_candidate):
             raw_opts.append(("AI-polished", ai_candidate.strip()))
 

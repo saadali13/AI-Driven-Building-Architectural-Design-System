@@ -4,6 +4,8 @@
  * the box is always exactly what the engine gets.
  */
 
+import { REFERENCE_PLOT_PRESETS } from '../../domain/units';
+
 export interface PlotChoice {
   id: string;
   label: string;
@@ -11,16 +13,7 @@ export interface PlotChoice {
   l: number;
 }
 
-export const PLOTS: PlotChoice[] = [
-  { id: '3m', label: '3 Marla', w: 20, l: 35 },
-  { id: '5m', label: '5 Marla', w: 25, l: 45 },
-  { id: '7m', label: '7 Marla', w: 30, l: 55 },
-  { id: '8m', label: '8 Marla', w: 30, l: 60 },
-  { id: '10m', label: '10 Marla', w: 35, l: 65 },
-  { id: '12m', label: '12 Marla', w: 35, l: 70 },
-  { id: '1k', label: '1 Kanal', w: 50, l: 90 },
-  { id: '2k', label: '2 Kanal', w: 75, l: 120 },
-];
+export const PLOTS: PlotChoice[] = REFERENCE_PLOT_PRESETS.map((p) => ({ id: p.id, label: p.label, w: p.widthFt, l: p.lengthFt }));
 
 export interface StyleChoice {
   id: string;
@@ -67,22 +60,31 @@ export interface CityChoice {
   label: string;
   phrase: string;
   re: RegExp;
+  /** still understood when a person writes it, but not offered: it does not say which city's rules apply */
+  hidden?: boolean;
 }
 
+/** The one list of authorities: the brief page, the review page and the guided form all offer exactly these. */
 export const CITIES: CityChoice[] = [
   { id: 'dha-isb', label: 'DHA Islamabad / Rawalpindi', phrase: 'DHA Islamabad', re: /\bdha\s+(?:islamabad|rawalpindi|isb|pindi)\b/i },
   { id: 'dha-lhr', label: 'DHA Lahore', phrase: 'DHA Lahore', re: /\bdha\s+(?:lahore|lhr)\b/i },
-  { id: 'dha', label: 'DHA', phrase: 'DHA', re: /\bdha\b/i },
-  { id: 'bahria', label: 'Bahria Town', phrase: 'Bahria Town', re: /\bbahria(?:\s+town)?(?:\s+(?:lahore|rawalpindi|islamabad|karachi))?\b/i },
+  { id: 'dha-khi', label: 'DHA Karachi', phrase: 'DHA Karachi', re: /\bdha\s+(?:karachi|khi)\b/i },
+  { id: 'dha', label: 'DHA', phrase: 'DHA', re: /\bdha\b/i, hidden: true },
+  { id: 'bahria-khi', label: 'Bahria Town Karachi', phrase: 'Bahria Town Karachi', re: /\bbahria(?:\s+town)?\s+karachi\b/i },
+  { id: 'bahria-lhr', label: 'Bahria Town Lahore', phrase: 'Bahria Town Lahore', re: /\bbahria(?:\s+town)?\s+lahore\b/i, hidden: true },
+  { id: 'bahria', label: 'Bahria Town Rawalpindi / Islamabad', phrase: 'Bahria Town Rawalpindi', re: /\bbahria(?:\s+town)?(?:\s+(?:rawalpindi|islamabad))?\b/i },
   { id: 'cda', label: 'CDA Islamabad', phrase: 'CDA Islamabad', re: /\b(?:cda(?:\s+islamabad)?|islamabad)\b/i },
   { id: 'lda', label: 'LDA Lahore', phrase: 'LDA Lahore', re: /\b(?:lda(?:\s+lahore)?|lahore)\b/i },
   { id: 'rda', label: 'RDA Rawalpindi', phrase: 'RDA Rawalpindi', re: /\b(?:rda(?:\s+rawalpindi)?|rawalpindi)\b/i },
-  { id: 'kda', label: 'KDA Karachi', phrase: 'KDA Karachi', re: /\b(?:kda(?:\s+karachi)?|karachi)\b/i },
+  { id: 'kda', label: 'KDA / SBCA Karachi', phrase: 'KDA Karachi', re: /\b(?:(?:kda|sbca)(?:\s+karachi)?|karachi)\b/i },
   { id: 'pda', label: 'PDA Peshawar', phrase: 'PDA Peshawar', re: /\b(?:pda(?:\s+peshawar)?|peshawar)\b/i },
+  { id: 'qda', label: 'QDA Quetta', phrase: 'QDA Quetta', re: /\b(?:qda(?:\s+quetta)?|quetta)\b/i },
 ];
+export const CITY_OPTIONS = CITIES.filter((c) => !c.hidden);
 
 const AREA = /\b\d+(?:\.\d+)?[\s-]*(?:marla|kanal)s?\b(?:\s+(?:house|home|plot))?/i;
 const DIMS = /\b\d+(?:\.\d+)?\s*(?:ft|feet|')?\s*(?:x|×|by)\s*\d+(?:\.\d+)?(?:\s*(?:ft|feet)\b|')?/i;
+const ON_PLOT = /\bhouse\s+on\s+an?\s+\d+(?:\.\d+)?\s*(?:x|×|by)\s*\d+(?:\.\d+)?\s+plot\b/i;
 const WORDS: Record<string, number> = { single: 1, one: 1, double: 2, two: 2, triple: 3, three: 3, four: 4 };
 const NUM = '(\\d+|single|double|triple|one|two|three|four)';
 
@@ -122,7 +124,8 @@ export function getPlot(text: string): PlotChoice | null {
 export function setPlot(text: string, p: { label?: string; w: number; l: number }): string {
   const known = PLOTS.find((q) => q.w === p.w && q.l === p.l);
   const phrase = known ? `${known.label.toLowerCase()} house ${p.w}x${p.l}` : `house on a ${p.w}x${p.l} plot`;
-  let t = text;
+  // "house on a 40x68 plot" is one thing to replace, not only its numbers
+  let t = text.replace(ON_PLOT, (m) => m.match(DIMS)?.[0] ?? m);
   if (AREA.test(t)) t = t.replace(AREA, '\u0001');
   else if (DIMS.test(t)) t = t.replace(DIMS, '\u0001');
   else t = t.trim() ? `\u0001, ${t}` : '\u0001';
@@ -142,6 +145,44 @@ export const bedsByFloor = (text: string) => BEDS_BY_FLOOR.test(text);
 export function setCount(text: string, kind: CountKind, n: number): string {
   const { re, say, min, max } = COUNT[kind];
   return swap(text, re, say(Math.max(min, Math.min(max, n))));
+}
+
+/** A change the engine tried on this brief (server: architect_interview.check_fit). */
+export interface TriedChange {
+  label: string;
+  storeys?: number;
+  bedrooms?: number;
+  cars?: number;
+  drawing?: boolean;
+  /** it relaxes the person's own setbacks, house size or position */
+  site?: boolean;
+  without?: string[];
+}
+const EXTRA_WORDS: Record<string, RegExp> = {
+  study: /\b(?:study(?:\s+room)?|home\s+office|library)\b/gi,
+  gym: /\bgym\b/gi,
+  prayer: /\bprayer(?:\s+(?:room|area))?\b/gi,
+  laundry: /\blaundry(?:\s+room)?\b/gi,
+  servant: /\bservant(?:'?s)?(?:\s+(?:quarters?|room))?\b/gi,
+  powder: /\b(?:powder(?:\s+room)?|guest\s+(?:toilet|bath(?:room)?|washroom))\b/gi,
+};
+
+/** Writes a tested change into the brief, touching only what the change is about. */
+export function applyChange(text: string, c: TriedChange): string {
+  let t = text;
+  if (c.site) t = t.split(',').filter((x) => !/setback|build only|in the cent(?:re|er)|marla house on it/i.test(x)).join(',');
+  if (c.storeys && c.storeys !== getCount(t, 'storeys')) t = setCount(t, 'storeys', c.storeys);
+  if (c.bedrooms && (c.bedrooms !== getCount(t, 'bedrooms') || /distribute/i.test(c.label))) {
+    if (BEDS_BY_FLOOR.test(t)) {
+      t = t.replace(/\b\d+\s+(?:ground|first|second|upper|lower)(?:[\s-]*floor)?\s+bed(?:\s*room)?s?\b/gi, '');
+    }
+    t = setCount(t, 'bedrooms', c.bedrooms);
+  }
+  if (c.cars === 0) t = add(t.replace(new RegExp(COUNT.cars.re.source, 'gi'), ''), 'no car porch');
+  else if (c.cars && getCount(t, 'cars') !== null && c.cars !== getCount(t, 'cars')) t = setCount(t, 'cars', c.cars);
+  if (c.drawing === false && hasRoom(t, 'drawing') && !/no separate drawing/i.test(t)) t = add(toggleRoom(t, 'drawing'), 'no separate drawing room');
+  for (const k of c.without || []) if (EXTRA_WORDS[k]) t = t.replace(EXTRA_WORDS[k], '');
+  return tidy(t);
 }
 
 export const hasRoom = (text: string, id: string) => !!ROOMS.find((r) => r.id === id)?.re.test(text);

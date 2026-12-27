@@ -77,7 +77,7 @@ export const HelpSupportPage: React.FC = () => {
           <h2 className="text-sm font-bold text-[var(--ink)]">The 3 Input Methods</h2>
           <ul className="space-y-1.5 text-xs text-[var(--muted)]">
             <li>• <strong className="text-[var(--ink)]">Prompt:</strong> Free-text or Roman Urdu description.</li>
-            <li>• <strong className="text-[var(--ink)]">Guided Form:</strong> 6-step form with plot presets and room counts.</li>
+            <li>• <strong className="text-[var(--ink)]">Guided Form:</strong> 7-step form with plot presets and room counts.</li>
             <li>• <strong className="text-[var(--ink)]">AI Interview:</strong> Conversational Q&amp;A that builds your brief.</li>
           </ul>
         </Card>

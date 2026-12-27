@@ -3674,6 +3674,81 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
     return res
 
 
+_NO_DOCUMENT = "We do not have {who}'s official byelaw document yet, so general setback figures are used. Confirm them with your society before you build."
+
+
+def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
+    """(code, name, city, note) of the authority the brief names. No code when it names none: the client chooses.
+    Societies without a document of their own in the rules table get a note, never silence."""
+    t = (brief or "").lower()
+
+    def said(p: str) -> bool:
+        return bool(re.search(rf"\b(?:{p})\b", t))
+    if said("bahria"):
+        if said("lahore"):
+            # Bahria Town Lahore has no rules of its own here: LDA's are used only when the client agrees to them
+            return ("LDA", "Bahria Town Lahore (LDA rules)", "Lahore", _NO_DOCUMENT.format(who="Bahria Town Lahore").replace(
+                "general setback figures are", "LDA Lahore's rules are")) if said("lda") else (None, None, None, None)
+        if said("karachi"):
+            return "SBCA", "Bahria Town Karachi", "Karachi", _NO_DOCUMENT.format(who="Bahria Town Karachi")
+        return "BAHRIA_RWP_ISB", "Bahria Town Rawalpindi / Islamabad", "Rawalpindi / Islamabad", None
+    if said("dha"):
+        if said("islamabad|isb|rawalpindi|rwp|pindi"):
+            return "DHA_ISB_RWP", "DHA Islamabad-Rawalpindi", "Islamabad / Rawalpindi", None
+        if said("karachi"):
+            return "DHA_KARACHI", "DHA Karachi", "Karachi", _NO_DOCUMENT.format(who="DHA Karachi")
+        if said("peshawar"):
+            return "DHA_PESHAWAR", "DHA Peshawar", "Peshawar", _NO_DOCUMENT.format(who="DHA Peshawar")
+        return "DHA_LAHORE", "DHA Lahore", "Lahore", None
+    if said("cda|islamabad"):
+        return "CDA", "CDA Islamabad", "Islamabad", None
+    if said("rda|rawalpindi|pindi"):
+        return "RDA", "RDA Rawalpindi", "Rawalpindi", None
+    if said("lda|lahore"):
+        return "LDA", "LDA Lahore", "Lahore", None
+    if said("kda|sbca|karachi"):
+        return "SBCA", "KDA / SBCA Karachi", "Karachi", _NO_DOCUMENT.format(who="Karachi")
+    if said("pda|peshawar"):
+        return "PDA", "PDA Peshawar", "Peshawar", _NO_DOCUMENT.format(who="Peshawar")
+    if said("qda|quetta"):
+        return "QDA", "QDA Quetta", "Quetta", _NO_DOCUMENT.format(who="Quetta")
+    return None, None, None, None
+
+
+def rooms_asked(brief: str, req: Dict[str, Any], floors: int) -> List[str]:
+    """What the client asked for, in plain words, for the review page (the checklist is written for the engine)."""
+    from generation.brief_parser import normalise_brief
+    t = normalise_brief(brief)
+
+    def said(p: str) -> bool:
+        return bool(re.search(p, t)) and not re.search(rf"\b(?:no|without|not|dont|don't)\s+(?:an?\s+|any\s+|need\s+|want\s+)*(?:{p})", t)
+
+    def many(n: Any, one: str) -> str:
+        return f"{int(n)} {one}{'' if int(n) == 1 else 's'}"
+    out: List[str] = []
+    if req.get("bedrooms_stated") or req.get("bedrooms"):
+        out.append(many(req.get("bedrooms_stated") or req["bedrooms"], "bedroom"))
+    if req.get("attached_baths"):
+        out.append(many(req["attached_baths"], "attached bath"))
+    elif req.get("bathrooms_stated"):
+        out.append(many(req["bathrooms_stated"], "bathroom"))
+    for pat, label in ((r"drawing", "Drawing room"), (r"dining", "Dining room"), (r"\b(?:tv\s+|family\s+)?lounge|living room|sitting room", "TV lounge"),
+                       (r"kitchen", "Kitchen"), (r"dirty\s+(?:mess\s+)?kitchen|double kitchen", "Dirty kitchen"), (r"powder|guest (?:toilet|bath|washroom)", "Guest bath"),
+                       (r"\bstudy|home office|library", "Study"), (r"prayer|masjid", "Prayer room"), (r"servant|\bmaid", "Servant room"),
+                       (r"\bstore\b|store ?room|storage", "Store"), (r"laundry|wash area", "Laundry"), (r"\bgym\b", "Gym"),
+                       (r"front (?:lawn|garden)|\blawn\b|\bgarden\b", "Lawn"), (r"courtyard|sehan", "Courtyard"), (r"balcon", "Balcony"),
+                       (r"terrace", "Terrace"), (r"basement", "Basement"), (r"swimming|\bpool\b", "Swimming pool")):
+        if said(pat):
+            out.append(label)
+    if req.get("no_porch"):
+        out.append("No car porch")
+    elif req.get("cars_stated") or req.get("porch_stated"):
+        want, roofed = int(req.get("cars_asked") or req.get("cars") or 1), int(req.get("cars") or 1)
+        out.append(f"Parking for {want} cars: {roofed} under the porch, {want - roofed} on the driveway" if want > roofed
+                   else f"Car porch for {many(want, 'car')}")
+    return out
+
+
 def _plot_outline(brief: str, W: Any, L: Any) -> Dict[str, Any]:
     """The real outline and the link-road side for the plot sketch on the website (empty for a plain rectangle)."""
     if not (W and L):
@@ -3727,25 +3802,7 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
     if not (req.get("bedrooms") or req.get("bathrooms")):
         not_stated.append("Bedroom / bathroom counts - the architect decides from the rest of your brief")
 
-    _auth_code = None
-    _auth_name = None
-    _auth_city = None
-    _bl = brief.lower()
-    if re.search(r"\bbahria\b.*\blahore\b", _bl):
-        # No separate Bahria Town Lahore rule set in SQLite — do NOT assume LDA.
-        _auth_code, _auth_name, _auth_city = None, None, None
-    elif re.search(r"\bbahria\b", _bl):
-        _auth_code, _auth_name, _auth_city = "BAHRIA_RWP_ISB", "Bahria Town Rawalpindi / Islamabad", "Rawalpindi / Islamabad"
-    elif re.search(r"\bdha\b.*\b(islamabad|isb|rawalpindi|rwp|pindi)\b", _bl):
-        _auth_code, _auth_name, _auth_city = "DHA_ISB_RWP", "DHA Islamabad-Rawalpindi", "Islamabad / Rawalpindi"
-    elif re.search(r"\bdha\b.*\blahore\b|\bdha\b", _bl):
-        _auth_code, _auth_name, _auth_city = "DHA_LAHORE", "DHA Lahore", "Lahore"
-    elif re.search(r"\bcda\b|\bislamabad\b", _bl):
-        _auth_code, _auth_name, _auth_city = "CDA", "CDA Islamabad", "Islamabad"
-    elif re.search(r"\brda\b|\brawalpindi\b|\bpindi\b", _bl):
-        _auth_code, _auth_name, _auth_city = "RDA", "RDA Rawalpindi", "Rawalpindi"
-    elif re.search(r"\blda\b|\blahore\b", _bl):
-        _auth_code, _auth_name, _auth_city = "LDA", "LDA Lahore", "Lahore"
+    _auth_code, _auth_name, _auth_city, _auth_note = brief_authority(brief)
     _auth_assumed = _auth_code is None
 
     feasibility = None
@@ -3772,6 +3829,8 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
         "authority_name": _auth_name,
         "authority_city": _auth_city,
         "authority_assumed": _auth_assumed,
+        "authority_note": _auth_note,
+        "rooms_asked": rooms_asked(brief, req, floors),
         "feasibility": feasibility.to_dict() if hasattr(feasibility, "to_dict") else feasibility,
         "conflicts": (feasibility.get("conflicts", []) if feasibility else []),
         "options": (feasibility.get("options", []) if feasibility else []),

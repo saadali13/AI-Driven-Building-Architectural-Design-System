@@ -51,6 +51,8 @@ export interface SidebarGroup {
   defaultOpen?: boolean;
 }
 
+const MENU_KEY = 'archicraft_menu_groups';
+
 export interface RoleAppShellProps {
   roleLabel: string;
   roleBadgeTone?: 'accent' | 'success' | 'ink' | 'warning';
@@ -91,7 +93,13 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
   const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(MENU_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px) and (max-width: 1279px)');
@@ -237,14 +245,18 @@ export const RoleAppShell: React.FC<RoleAppShellProps> = ({
       {/* Nav Groups */}
       <nav aria-label={`${roleLabel} navigation`} className="flex-1 min-h-0 overflow-y-auto px-2.5 py-4 space-y-4">
         {mainGroups.map((group) => {
-          const hasActiveItem = group.items.some((it) =>
-            it.end ?? it.to.split('/').length <= 3
-              ? location.pathname === it.to
-              : location.pathname === it.to || location.pathname.startsWith(`${it.to}/`)
-          );
-          const isOpen = !group.collapsible || (openGroups[group.title] ?? (group.defaultOpen || hasActiveItem));
+          // the same menu on every page: a group closes only when the person closes it, and stays closed
+          const isOpen = !group.collapsible || (openGroups[group.title] ?? true);
           const toggleGroup = () =>
-            setOpenGroups((prev) => ({ ...prev, [group.title]: !isOpen }));
+            setOpenGroups((prev) => {
+              const next = { ...prev, [group.title]: !isOpen };
+              try {
+                localStorage.setItem(MENU_KEY, JSON.stringify(next));
+              } catch {
+                // the menu still works, it is only not remembered
+              }
+              return next;
+            });
 
           return (
             <div key={group.title} className="space-y-1">

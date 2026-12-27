@@ -34,8 +34,8 @@ ITEMS = [
     ("10m", "10 Marla", "10_marla", 35, 65, "DHA", "modern box frame", "Modern Box-Frame",
      "A 10 marla (35x65 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, "
      "kitchen, 2-car porch, modern style, in DHA Islamabad", "DHA Islamabad · 2 storey · 4 bed"),
-    ("12m", "12 Marla", "12_marla", 35, 70, "Bahria Town", "modern stone and wood", "Modern Stone & Wood",
-     "A 12 marla (35x70 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, kitchen, "
+    ("12m", "12 Marla", "12_marla", 40, 68, "Bahria Town", "modern stone and wood", "Modern Stone & Wood",
+     "A 12 marla (40x68 ft) house, 2 storeys, 4 bedrooms with attached baths, drawing room, TV lounge, kitchen, "
      "2-car porch, modern stone and wood style, in Bahria Town Rawalpindi", "Bahria Town · 2 storey · 4 bed"),
     ("1k", "1 Kanal", "1_kanal", 50, 90, "CDA", "pakistani classic", "Pakistani Classic",
      "A 1 kanal (50x90 ft) house, 2 storeys, 5 bedrooms with attached baths, drawing room, dining room, TV lounge, "

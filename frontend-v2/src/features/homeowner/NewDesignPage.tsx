@@ -30,7 +30,8 @@ import { BriefReviewGate, BriefReading } from './BriefReviewGate';
 import { DesignResultView } from './DesignResultView';
 import { GenerationProgressCard, resolveGenerationStageIndex } from './GenerationProgressCard';
 import { PlotImageCard, PlotImageDetails } from './PlotImageCard';
-import { PromptImprovePanel, ImprovePromptResult } from './PromptImprovePanel';
+import type { ImprovePromptResult } from './PromptImprovePanel';
+import { applyChange, setCity } from './briefText';
 import { PromptImproveBox } from '../../components/ui/PromptImproveBox';
 import { PlanViewer } from '../workspace/PlanViewer';
 import { RefineDesignDrawer, NewVariationModal } from '../workspace/RefineDesignDrawer';
@@ -107,14 +108,12 @@ export const NewDesignPage: React.FC = () => {
   const [liveReadingError, setLiveReadingError] = useState<string | null>(null);
   const [showPlotDropzone, setShowPlotDropzone] = useState(false);
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
-  const [authorityOverride, setAuthorityOverride] = useState('');
   const [facingOverride, setFacingOverride] = useState('');
   const [setbackOverride, setSetbackOverride] = useState('');
   const [prepareValidationMsg, setPrepareValidationMsg] = useState<string | null>(null);
   const liveReadSeqRef = useRef(0);
   const [improving, setImproving] = useState(false);
   const [improveResult, setImproveResult] = useState<ImprovePromptResult | null>(null);
-  const [rightPanelMode, setRightPanelMode] = useState<'analyse' | 'improve'>('analyse');
   const [appliedPlotForForm, setAppliedPlotForForm] = useState<{
     details: PlotImageDetails;
     seq: number;
@@ -330,16 +329,17 @@ export const NewDesignPage: React.FC = () => {
   useEffect(() => {
     if (stage !== 'input' || method !== 'prompt') return;
     const trimmed = promptText.trim();
-    if (trimmed.length < 20) {
-      liveReadSeqRef.current += 1;
-      setLiveReadingLoading(false);
-      setLiveReadingError(null);
-      if (!trimmed) setBriefReading(null);
-      return;
-    }
-    setPrepareValidationMsg(null);
     const seq = ++liveReadSeqRef.current;
+    // Nothing here may change state straight away: this runs after every key press, and a state change inside it made
+    // React render the box again before the next letter arrived, so fast typing lost letters and ended in an error.
     const timer = window.setTimeout(async () => {
+      if (trimmed.length < 20) {
+        setLiveReadingLoading(false);
+        setLiveReadingError(null);
+        if (!trimmed) setBriefReading(null);
+        return;
+      }
+      setPrepareValidationMsg(null);
       setLiveReadingLoading(true);
       setLiveReadingError(null);
       try {
@@ -371,7 +371,6 @@ export const NewDesignPage: React.FC = () => {
     try {
       const reading = await apiService.readBrief(trimmed);
       setBriefReading(reading);
-      setRightPanelMode('analyse');
       return reading;
     } catch (e: any) {
       const msg = String(e?.message || '');
@@ -394,7 +393,6 @@ export const NewDesignPage: React.FC = () => {
     try {
       const res = await apiService.improvePrompt(trimmed, { mode: 'new' });
       setImproveResult(res);
-      setRightPanelMode('improve');
     } catch (e: any) {
       const msg = String(e?.message || '');
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
@@ -413,7 +411,6 @@ export const NewDesignPage: React.FC = () => {
   ) => {
     if (tier) setBudgetTier(tier);
     const extras = [
-      authorityOverride ? `${authorityOverride} bylaws` : '',
       facingOverride ? `${facingOverride} facing` : '',
       setbackOverride.trim() ? `setbacks: ${setbackOverride.trim()}` : '',
     ].filter(Boolean);
@@ -660,6 +657,7 @@ export const NewDesignPage: React.FC = () => {
                             setAnalyzeError(null);
                             setLiveReadingError(null);
                             setPrepareValidationMsg(null);
+                            setImproveResult(null);
                             localStorage.removeItem(DRAFT_BRIEF_KEY);
                           }}
                           className="text-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
@@ -821,58 +819,17 @@ export const NewDesignPage: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-3 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <h2 className="text-sm font-bold text-[var(--ink)]">
-                      {rightPanelMode === 'improve' && improveResult
-                        ? 'Prompt Improvement'
-                        : 'Your brief so far'}
+                      Your brief so far
                     </h2>
                     {liveReadingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {improveResult && (
-                      <div className="inline-flex rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px]">
-                        <button
-                          type="button"
-                          onClick={() => setRightPanelMode('improve')}
-                          className={`px-2 py-0.5 rounded-[4px] cursor-pointer ${
-                            rightPanelMode === 'improve'
-                              ? 'bg-[var(--surface-1)] text-[var(--ink)] font-semibold'
-                              : 'text-[var(--muted)]'
-                          }`}
-                        >
-                          Improve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRightPanelMode('analyse')}
-                          className={`px-2 py-0.5 rounded-[4px] cursor-pointer ${
-                            rightPanelMode === 'analyse'
-                              ? 'bg-[var(--surface-1)] text-[var(--ink)] font-semibold'
-                              : 'text-[var(--muted)]'
-                          }`}
-                        >
-                          Understood
-                        </button>
-                      </div>
-                    )}
                     <Badge tone={briefReading ? 'accent' : 'neutral'}>
                       {liveReadingLoading ? 'Reading…' : briefReading ? 'Live' : 'Waiting'}
                     </Badge>
                   </div>
                 </div>
 
-                {rightPanelMode === 'improve' && improveResult ? (
-                  <PromptImprovePanel
-                    data={improveResult}
-                    stale={improveResult.original.trim() !== promptText.trim()}
-                    onAddPhrase={(phrase) => appendPhraseToPrompt(phrase)}
-                    onUseSuggested={(suggested) => setPromptText(suggested)}
-                    onKeepMine={() =>
-                      setImproveResult((prev) =>
-                        prev ? { ...prev, suggested_prompt: null } : null
-                      )
-                    }
-                  />
-                ) : (
                   <div className="space-y-3.5 text-xs">
                     {prepareValidationMsg && (
                       <div role="alert" className="p-2.5 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-amber-300">
@@ -924,7 +881,6 @@ export const NewDesignPage: React.FC = () => {
                       <p className="text-center text-xs text-[var(--muted)]">Next you review the brief. Drawing takes a minute or two.</p>
                     </div>
                   </div>
-                )}
               </Card>
             </div>
           ) : (
@@ -1024,8 +980,12 @@ export const NewDesignPage: React.FC = () => {
           analyzing={analyzing}
           generating={false}
           onAuthorityChange={(nextAuth) => {
-            setAuthorityOverride(nextAuth);
-            const updatedPrompt = `${trimInput(promptText)}, ${nextAuth} bylaws`;
+            const updatedPrompt = setCity(promptText, nextAuth);
+            setPromptText(updatedPrompt);
+            void runBriefRead(updatedPrompt);
+          }}
+          onTryChange={(change) => {
+            const updatedPrompt = applyChange(promptText, change);
             setPromptText(updatedPrompt);
             void runBriefRead(updatedPrompt);
           }}

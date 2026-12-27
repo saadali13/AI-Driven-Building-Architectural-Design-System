@@ -39,7 +39,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   const w = project.plot?.width_ft || project.plot_width_ft;
   const l = project.plot?.length_ft || project.plot_length_ft;
   const marlaVal = (project.plot as any)?.marla || (w && l ? `${sqFtToMarla(w * l).toFixed(1)} Marla` : '');
-  const storeys = (project as any).storeys ?? project.floors;
+  const storeys = project.storeys ?? project.floors;
   const bedrooms = (project as any).bedrooms;
   const cost = project.total_cost_pkr ?? project.design_cost?.summary?.grand_total_pkr;
   const dateStr = getProjectDate(project);
@@ -100,7 +100,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           </div>
           {(w && l) || project.version || dateStr ? (
             <p className="text-xs font-mono text-[var(--text-2)] tabular-nums">
-              {w && l ? `${formatDimensionsFtIn(w, l)}${marlaVal ? ` (${marlaVal})` : ''}` : ''}
+              {w && l ? `${formatDimensionsFtIn(w, l)}${marlaVal ? ` (${typeof marlaVal === 'number' ? `${Math.round(marlaVal * 10) / 10} Marla` : marlaVal})` : ''}` : ''}
               {w && l && project.version ? ' · ' : ''}
               {project.version ? `v${project.version}` : ''}
               {dateStr ? `${(w && l) || project.version ? ' · ' : ''}${dateStr}` : ''}
@@ -125,7 +125,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         </div>
       </div>
 
-      <div className="px-4 py-2.5 bg-[#FAF8F5] border-t border-[var(--border)] flex items-center justify-between gap-2">
+      <div className="px-4 py-2.5 bg-[#FAF8F5] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         <div className="flex items-center gap-1.5">
           <Link to={targetUrl}>
             <Button variant="secondary" size="sm">Open</Button>

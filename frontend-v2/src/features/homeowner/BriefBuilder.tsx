@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { parsePlotInput } from '../../utils/postel';
 import {
-  CITIES,
+  CITY_OPTIONS,
   CountKind,
   PLOTS,
   ROOMS,
@@ -142,7 +142,7 @@ export const BriefBuilder: React.FC<Props> = ({ value, onChange }) => {
                     applyCustom();
                   }
                 }}
-                placeholder="40x68 or 12 marla"
+                placeholder="45x75 or 15 marla"
                 className={`h-11 min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--muted-2)] ${FOCUS}`}
               />
               <button
@@ -165,12 +165,12 @@ export const BriefBuilder: React.FC<Props> = ({ value, onChange }) => {
             <label htmlFor={cityId} className="mb-1 block text-xs font-medium text-[var(--muted)]">City or society (sets the by-laws)</label>
             <select
               id={cityId}
-              value={city?.id || ''}
+              value={city && !city.hidden ? city.id : ''}
               onChange={(e) => onChange(setCity(value, e.target.value))}
               className={`h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] cursor-pointer ${FOCUS}`}
             >
-              <option value="">Not sure yet</option>
-              {CITIES.map((c) => (
+              <option value="">{city?.hidden ? `${city.label}: which city?` : 'Not sure yet'}</option>
+              {CITY_OPTIONS.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
             </select>

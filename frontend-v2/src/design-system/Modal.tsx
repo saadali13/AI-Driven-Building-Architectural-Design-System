@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MOTION_TRANSITIONS } from './motion';
 import { X } from 'lucide-react';
@@ -49,7 +50,8 @@ export const Modal: React.FC<ModalProps> = ({
     return () => window.removeEventListener('keydown', handleKey);
   }, [open]);
 
-  return (
+  // drawn on the page itself: inside a card that lifts on hover, "fixed" is measured from the card, not the screen
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -62,6 +64,7 @@ export const Modal: React.FC<ModalProps> = ({
           aria-modal="true"
           aria-labelledby="modal-title"
           onClick={(e) => {
+            e.stopPropagation();   // React still passes clicks to the card that opened the dialog
             if (e.target === e.currentTarget) onClose();
           }}
         >
@@ -90,7 +93,7 @@ export const Modal: React.FC<ModalProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="px-6 py-4 text-sm text-ink-900">{children}</div>
+            <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm text-ink-900">{children}</div>
             {footer && (
               <div className="px-6 py-3 bg-paper border-t border-line flex items-center justify-end gap-2">
                 {footer}
@@ -99,7 +102,8 @@ export const Modal: React.FC<ModalProps> = ({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
 

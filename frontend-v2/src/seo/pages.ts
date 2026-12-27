@@ -71,6 +71,20 @@ export const PUBLIC_PAGES: PageMeta[] = [
 ];
 
 /** Pages behind the sign-in, by the start of their address. They are never offered to search engines. */
+/** Pages inside an account, by their last word: the same page has the same name for every kind of account. */
+const ACCOUNT_PAGES: Record<string, string> = {
+  projects: 'My projects', 'planner-2d': '2D floor planner', 'cad-2d': '2D floor planner', 'viewer-3d': '3D house viewer',
+  elevation: 'Front elevation', cost: 'Cost estimation', assistant: 'AI design assistant', templates: 'Ready-made designs',
+  saved: 'Saved designs', history: 'Design history', shared: 'Shared projects', jobs: 'Jobs and bids', marketplace: 'Marketplace',
+  'budget-planner': 'Budget planner', 'construction-tracker': 'Construction tracker', documents: 'Documents',
+  notifications: 'Notifications', complaints: 'Report a problem', profile: 'Profile', settings: 'Settings', help: 'Help and support',
+  billing: 'Billing and plans', messages: 'Messages', 'find-work': 'Find work', 'my-bids': 'My bids', earnings: 'Earnings',
+  proposals: 'Proposals', clients: 'Clients', reviews: 'Design reviews', consultations: 'Consultations', validation: 'Plan validation',
+  regulations: 'Building regulations', verification: 'Verification', listings: 'My listings', portfolio: 'Portfolio',
+  'marketplace-profile': 'My listings', drawings: 'Drawings', progress: 'Site progress', budget: 'Budget', boq: 'Bill of quantities',
+  materials: 'Materials', labour: 'Labour', prices: 'Material prices', quotations: 'Quotations', team: 'Team and equipment',
+};
+
 const PRIVATE_PAGES: Array<[string, string]> = [
   ['/app/homeowner/new-design', 'New design'],
   ['/app/homeowner/workspace', 'Design workspace'],
@@ -88,6 +102,8 @@ export function pageMeta(pathname: string): PageMeta {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const found = PUBLIC_PAGES.find((p) => p.path === (path === '/register' ? '/signup' : path));
   if (found) return found;
+  const account = path.match(/^\/app\/(?:homeowner|architect|contractor)\/([a-z0-9-]+)$/);
+  if (account && ACCOUNT_PAGES[account[1]]) return { path, title: `${ACCOUNT_PAGES[account[1]]} | ${SITE_NAME}`, description: PUBLIC_PAGES[0].description, index: false };
   const own = PRIVATE_PAGES.find(([p]) => path === p || path.startsWith(`${p}/`));
   return { path, title: `${own ? own[1] : 'House design for Pakistani plots'} | ${SITE_NAME}`, description: PUBLIC_PAGES[0].description, index: false };
 }

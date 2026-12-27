@@ -124,7 +124,7 @@ _STANDARD_PLOT_PRESETS: Tuple[Tuple[float, float, float], ...] = (
     (12.0, 40.0, 68.0),
     (15.0, 45.0, 75.0),
     (20.0, 50.0, 90.0),
-    (40.0, 80.0, 120.0),
+    (40.0, 75.0, 120.0),        # the same list as frontend-v2/src/domain/units.ts (tested)
 )
 
 
@@ -308,13 +308,14 @@ def parse_brief(prompt: str, plot_w: float = 0, plot_l: float = 0, floors: int =
           not _has(t, r"\bcars?\b", r"\bgaa?ri\b", r"\bvehicle"))        # bikes only: no car porch
 
     # Cars
-    m = re.search(r"\b(\d|one|single|two|double|three|triple)\s*(car|cars|vehicle|vehicles)\b", t)
+    m = re.search(r"\b(\d|one|single|two|double|three|triple|four|five|six)\s*(car|cars|vehicle|vehicles)\b", t)
     cars = 1
     if m:
-        cars = int(m.group(1)) if m.group(1).isdigit() else _NUM.get(m.group(1), 1)
+        cars = int(m.group(1)) if m.group(1).isdigit() else _NUM.get(m.group(1)) or _COUNT_WORDS.get(m.group(1), 1)
     elif _has(t, r"double car", r"two car", r"2 car", r"\bdouble[- ]?(porch|garage|carport)"):
         cars = 2
-    req["cars"] = max(1, min(3, cars))
+    req["cars"] = max(1, min(3, cars))      # under one porch; the client's own number is kept beside it
+    req["cars_asked"] = max(1, cars)
     req["cars_stated"] = bool(m)
 
     # Extra rooms
@@ -328,7 +329,8 @@ def parse_brief(prompt: str, plot_w: float = 0, plot_l: float = 0, floors: int =
 
     # Wet areas and kitchens
     req["powder_bath"] = _has(t, r"powder", r"guest\s+(toilet|bath|bathroom|washroom|wc)")
-    req["drawing_bath"] = _has(t, r"drawing[^.]{0,30}(attached|with)\s+(a\s+)?(attached\s+)?(bath|toilet|washroom|wc)")
+    req["drawing_bath"] = _has(t, r"drawing[^.,;]{0,30}(attached|with)\s+(a\s+)?(attached\s+)?(bath|toilet|washroom|wc)(?!s)",
+                               r"drawing(\s+room)?\s*,\s*with\s+(an?\s+)?(attached\s+)?(bath|toilet|washroom|wc)(?!s)")      # not "drawing room, kitchen, attached baths"
     if req["drawing_bath"] and req["powder_bath"] and not _has(t, r"powder\s+(bath|room|toilet)[^.]{0,40}(entrance|lobby)"):
         req["powder_bath"] = False          # "drawing room with powder bath" = the drawing room's own bath
     req["dirty_kitchen"] = _has(t, r"dirty\s+(mess\s+)?kitchen", r"wet\s+kitchen", r"back\s+kitchen",
@@ -982,7 +984,8 @@ def summarise_requirements(req: Dict[str, Any], bedrooms: int, bathrooms: int, f
     if req.get("no_porch"):
         parts.append("no car porch")
     elif portion.get("kind") != "upper" and req.get("porch_stated", True):
-        parts.append(f"car porch for {req.get('cars', 1)} car{'s' if req.get('cars', 1) > 1 else ''}")
+        parts.append(f"car porch for {req.get('cars', 1)} car{'s' if req.get('cars', 1) > 1 else ''}"
+                     + (f" of the {req['cars_asked']} (the rest park on the driveway)" if int(req.get("cars_asked") or 0) > int(req.get("cars") or 1) else ""))
     if req.get("beds_per_level"):
         names = {"0": "ground", "1": "first", "2": "second", "3": "third"}
         parts.append("bedrooms " + ", ".join(f"{n} on the {names.get(k, k)} floor" for k, n in req["beds_per_level"].items()))

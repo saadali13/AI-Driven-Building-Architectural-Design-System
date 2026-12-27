@@ -16,7 +16,7 @@ import DesignAssistantPanel, {
 } from '../../components/architectural/DesignAssistantPanel';
 import { apiService } from '../../services/apiService';
 import { isUpgradeError } from '../../services/upgrade';
-import { setLastProjectId } from '../homeowner/projectHelpers';
+import { getDesignTitle, setLastProjectId } from '../homeowner/projectHelpers';
 import { useAuth } from '../../auth/useAuth';
 import { ShareProjectModal } from '../shared/ShareProjectModal';
 import { WorkspaceBottomDrawer } from './WorkspaceBottomDrawer';
@@ -479,12 +479,7 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
     );
   }
 
-  const title =
-    design.title ||
-    design.name ||
-    (design.plot?.width_ft
-      ? `${design.plot.width_ft}${design.plot.length_ft ? `×${design.plot.length_ft}` : ' ft wide'} ${design.style || 'Residence'}`
-      : 'Architectural Workspace');
+  const title = getDesignTitle(design);
 
   const isReadOnly = isAdminReadOnly || isSharedReadOnly;
   const assumedNotice =
@@ -631,15 +626,18 @@ export const DesignWorkspacePage: React.FC<DesignWorkspacePageProps> = ({
               </Badge>
             </span>
             {rulesReport && rulesReport.items?.length > 0 && (() => {
-              const verifiedN = rulesReport.items.filter((i) => i.verified || i.status === 'verified').length;
+              const checked = rulesReport.items.filter((i: any) => i.met === true || i.met === false);
+              const met = checked.filter((i: any) => i.met).length;
+              const all = checked.length;
+              if (!all) return null;
               return (
                 <button
                   type="button"
                   onClick={() => setActiveTab('rag')}
                   className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1B2127] text-[#C2E76B] border border-[#C2E76B]/35 hover:bg-[#262E36] cursor-pointer"
-                  title="Open Rules applied in How This Design Was Made"
+                  title="See each rule, its source and what still needs a check with your society"
                 >
-                  {rulesReport.authority_name || rulesReport.authority || 'Bylaw'} rules - {verifiedN} of {rulesReport.items.length} verified
+                  {rulesReport.authority_name || rulesReport.authority || 'Bylaw'} rules: {met === all ? (all === 1 ? 'met' : `all ${all} met`) : `${met} of ${all} met`}
                 </button>
               );
             })()}

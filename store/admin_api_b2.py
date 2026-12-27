@@ -475,10 +475,18 @@ def _seed_templates() -> None:
         return
     _SEEDED.add(key)        # checked once per database per server start (it ran on every /api/templates call)
     with connect() as con:
-        if con.execute("SELECT COUNT(*) AS n FROM admin_templates").fetchone()["n"]:
-            return
         now = time.time()
+        rows = {r["id"]: r for r in con.execute("SELECT id, data, history FROM admin_templates").fetchall()}
         for t in STATIC_TEMPLATES:
+            old = rows.get(t["id"])
+            if old is not None:
+                # a built-in template that no administrator has touched follows the built-in list
+                acts = {h.get("action") for h in json.loads(old["history"] or "[]")}
+                if acts == {"imported"} and json.loads(old["data"]) != t:
+                    con.execute("UPDATE admin_templates SET data=?, validation=?, validated_at=NULL, history=?, updated_at=? WHERE id=?",
+                                (json.dumps(t), json.dumps({"status": "not_validated"}),
+                                 json.dumps([{"at": now, "action": "imported", "by": None, "snapshot": t}]), now, t["id"]))
+                continue
             hist = [{"at": now, "action": "imported", "by": None, "snapshot": t}]
             con.execute("INSERT INTO admin_templates (id, data, status, ever_published, validation, history, created_at, "
                         "updated_at) VALUES (?,?,?,?,?,?,?,?)",

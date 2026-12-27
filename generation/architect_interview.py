@@ -821,11 +821,36 @@ def check_fit(brief: str) -> Dict[str, Any]:
     if r.get("success"):
         res = {"ok": True, "notes": [a for a in r.get("assumptions") or [] if re.search(r"no room for|did not fit|needs a wider|does not fit|could not", a)]}
     else:
-        res = {"ok": False, "options": [a["change"] for a in r.get("feasible_alternatives") or [] if a.get("change")]}
+        alts = [a for a in r.get("feasible_alternatives") or [] if a.get("change")]
+        # the same options with what they set, so the review page can write the picked one into the brief
+        res = {"ok": False, "options": [a["change"] for a in alts],
+               "changes": [{"label": a["change"], "storeys": a.get("storeys"), "bedrooms": a.get("bedrooms"), "cars": a.get("cars"),
+                            "drawing": bool(a.get("drawing_room")), "site": bool(a.get("site_constraints")),
+                            "without": [k for k in ("study", "gym", "prayer", "laundry", "servant", "powder")
+                                        if not (a.get("program") or {}).get(k)]} for a in alts]}
     if len(_FIT) > 300:
         _FIT.clear()
     _FIT[brief] = res
     return res
+
+
+_MASH = re.compile(r"asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|rtyu|tyui|uiop|zxcv|xcvb|cvbn|vbnm|(.)\1{3,}|[bcdfghjklmnpqrstvwxz]{6,}", re.I)
+
+
+def _unreadable(t: Dict[str, Any]) -> bool:
+    """Keyboard noise, or a number no house has. Any real words are taken as they are."""
+    a = str(t.get("a") or "").strip()
+    if t.get("skipped"):
+        return False
+    if not re.search(r"[^\W_]", a) or _MASH.search(a):
+        return True
+    if re.fullmatch(r"[\d\s.,]+", a):      # digits only: right for a count, not for "who lives here"
+        n = float(re.sub(r"[^\d.]", "", a).strip(".") or 0) if a.count(".") < 2 else 1e9
+        top = {"storeys": 4, "bedrooms": 12, "cars": 8, "bikes": 12}.get(t["id"])
+        if top is not None:
+            return n > top
+        return t["id"] in ("place", "phase", "family", "guests", "style", "trouble", "cooking", "priority", "help", "work", "prayer", "garden", "store", "laundry", "walls")
+    return False
 
 
 # ------------------------------------------------------------------------------------------------------- one turn
@@ -835,6 +860,13 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
     for t in (turns or [])[:40]:
         if isinstance(t, dict) and re.fullmatch(r"[a-z_0-9]{2,24}", str(t.get("id") or "")):
             clean.append({"id": str(t["id"]), "q": str(t.get("q") or "")[:400], "a": str(t.get("a") or "")[:600], "skipped": bool(t.get("skipped"))})
+    # an answer that cannot be read is not an answer: the question is asked again (twice, then it is left open)
+    again = clean[-1] if clean and _unreadable(clean[-1]) else None
+    kept = [t for t in clean if not _unreadable(t)]
+    if again and sum(1 for t in clean if t["id"] == again["id"] and _unreadable(t)) >= 3 and again["id"] != "plot":
+        kept.append(dict(again, a="", skipped=True))
+        again = None
+    clean = kept
     f = read_facts(str(brief or "")[:3000], clean)
     need = must_ask(f)
     cands = candidates(f)
@@ -843,6 +875,8 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
     worth = [c for c in cands if c["id"] == "style" or c["score"] >= (0 if asked < 10 else 45 if asked < 15 else 65)]
     done = bool(f["w"]) and (finish or (not need and (not worth or asked >= MAX_QUESTIONS)))
     fit = None
+    if again and not finish:
+        done = False
     if done and check is not None:
         # an architect tries the plan before promising it: the brief is designed once, unseen, and if it cannot be built
         # the client decides what gives, from changes that were tried and do work
@@ -876,7 +910,13 @@ def turn(brief: str, turns: Optional[List[Dict[str, Any]]] = None, finish: bool 
                                             ("one car", f["cars"] is None), ("a modern front", not f["style"]),
                                             ("Lahore (LDA) setbacks, because no place was given", not f["place"])) if on])
         return out
-    q = (_llm_turn(f, clean, worth or cands, llm) if llm and clean else None)
+    q = None
+    if again:
+        same = next((c for c in cands if c["id"] == again["id"]), None)
+        if same:
+            q = dict(same, reflection="Sorry, I could not read that answer, so I am asking again. A few plain words are enough, or press Skip.")
+    if q is None:
+        q = _llm_turn(f, clean, worth or cands, llm) if llm and clean else None
     if q is None:
         q = dict((worth or cands)[0], reflection=reflect(f, clean))
     out["reflection"] = q.pop("reflection", "")

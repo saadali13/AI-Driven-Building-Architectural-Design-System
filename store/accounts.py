@@ -345,6 +345,14 @@ def take_design_quota(user: Optional[Dict[str, Any]]) -> Optional[str]:
 
 
 
+def give_back_design(user: Optional[Dict[str, Any]]) -> None:
+    """A brief that ended without a design (it does not fit, or the engine failed) does not use up the day's count."""
+    if not user or user.get("role") == "admin":
+        return
+    with connect() as con:
+        con.execute("UPDATE usage SET designs = designs - 1 WHERE user_id=? AND day=? AND designs > 0", (user["id"], _today()))
+
+
 def profile(user_id: int) -> Dict[str, Any]:
     with connect() as con:
         row = con.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()

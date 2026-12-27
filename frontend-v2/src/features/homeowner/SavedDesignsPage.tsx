@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, PlusCircle, RefreshCw } from 'lucide-react';
+import { REFERENCE_PLOT_PRESETS, nearestPreset } from '../../domain/units';
 import {
   Button,
   Card,
@@ -77,13 +78,8 @@ export const SavedDesignsPage: React.FC = () => {
   );
 
   const filtered = projects.filter((p) => {
-    const w = p.plot?.width_ft || p.plot_width_ft;
-    if (plotFilter !== 'all') {
-      if (plotFilter === '5_marla' && w !== 25) return false;
-      if (plotFilter === '7_marla' && w !== 30) return false;
-      if (plotFilter === '10_marla' && w !== 35) return false;
-      if (plotFilter === '1_kanal' && w !== 50) return false;
-    }
+    const w = p.plot?.width_ft || p.plot_width_ft, l = p.plot?.length_ft || p.plot_length_ft;
+    if (plotFilter !== 'all' && nearestPreset(w, l)?.id !== plotFilter) return false;
     if (styleFilter !== 'all' && p.style !== styleFilter) return false;
     return true;
   });
@@ -140,10 +136,7 @@ export const SavedDesignsPage: React.FC = () => {
           onChange={(e) => setPlotFilter(e.target.value)}
           options={[
             { value: 'all', label: 'All Plot Sizes' },
-            { value: '5_marla', label: '5 Marla (25 ft)' },
-            { value: '7_marla', label: '7 Marla (30 ft)' },
-            { value: '10_marla', label: '10 Marla (35 ft)' },
-            { value: '1_kanal', label: '1 Kanal (50 ft)' },
+            ...REFERENCE_PLOT_PRESETS.map((p) => ({ value: p.id, label: p.label })),
           ]}
         />
         <Select

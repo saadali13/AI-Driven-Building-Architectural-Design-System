@@ -91,7 +91,9 @@ export const PlotPreview: React.FC<{ prompt: string; reading: BriefReading | nul
       <figcaption className="border-t border-black/10 px-3.5 py-2 text-xs">
         {sb
           ? `${fresh?.authority_name || 'By-law'} setbacks${fresh?.authority_assumed ? ' (assumed until you pick a city)' : ''}${area ? `. About ${Math.round(area).toLocaleString('en-PK')} sq ft to build on.` : '.'}`
-          : 'Reading the by-law setbacks...'}
+          : fresh
+            ? 'Choose your city or society above to see the setbacks on this plot.'
+            : 'Reading the by-law setbacks...'}
       </figcaption>
     </figure>
   );

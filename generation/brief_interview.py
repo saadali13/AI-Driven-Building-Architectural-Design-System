@@ -81,7 +81,7 @@ QUESTION_BANK: List[Dict[str, Any]] = [
     _q("plot_size", 1, "basics",
        "What is the size of your plot (in Marla, Kanal, or width x depth in feet)?",
        "Everything is planned inside the plot, so I need its width and depth or Marla size.",
-       ["5 Marla (25x45 ft)", "7 Marla (30x52.5 ft)", "10 Marla (35x65 ft)", "1 Kanal (50x90 ft)"],
+       ["5 Marla (25x45 ft)", "7 Marla (30x55 ft)", "10 Marla (35x65 ft)", "1 Kanal (50x90 ft)"],
        "plot_size", "affects_design", qtype="plot", qrange=(2.0, 80.0), required=True,
        placeholder="e.g. 5 Marla (25x45 ft), or 10 Marla (35x65 ft)"),
     _q("location", 1, "basics",

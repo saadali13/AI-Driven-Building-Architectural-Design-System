@@ -68,7 +68,7 @@ describe('Templates are finished designs', () => {
 
   it('a template without a design says so and offers only the brief', async () => {
     renderPage();
-    expect(await screen.findByText('Design being prepared')).toBeTruthy();
+    expect(await screen.findByText('The drawings of this one are not ready yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Design from this brief' }));
     expect(navigate.mock.calls[0][0]).toContain('/app/homeowner/new-design?templatePrompt=');
   });

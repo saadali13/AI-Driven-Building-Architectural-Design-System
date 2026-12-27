@@ -63,8 +63,11 @@ def resolve_authority_and_city(
     """Infers the governing building control authority and city from prompt or explicit parameters."""
     text = f"{prompt} {city_hint or ''} {authority_hint or ''}".lower()
 
+    def said(*codes: str) -> bool:      # short codes as whole words: "update" is not PDA, "victorian" is not ICT
+        return any(re.search(rf"(?<![a-z]){c}(?![a-z])", text) for c in codes)
+
     # DHA scheme detection
-    if "dha" in text:
+    if said("dha"):
         if "lahore" in text:
             return "DHA_LAHORE", "Lahore"
         if any(c in text for c in ("islamabad", "rawalpindi", "isb", "rwp")):
@@ -85,17 +88,17 @@ def resolve_authority_and_city(
         return "BAHRIA_RWP_ISB", "Rawalpindi / Islamabad"
 
     # Major Cities
-    if "lahore" in text or "lda" in text:
+    if "lahore" in text or said("lda"):
         return "LDA", "Lahore"
-    if "islamabad" in text or "cda" in text or "ict" in text:
+    if "islamabad" in text or said("cda", "ict"):
         return "CDA", "Islamabad"
-    if "rawalpindi" in text or "rda" in text:
+    if "rawalpindi" in text or said("rda", "pindi"):
         return "RDA", "Rawalpindi"
-    if "karachi" in text or "sbca" in text or "sindh" in text:
+    if "karachi" in text or said("sbca", "kda", "sindh"):
         return "SBCA", "Karachi"
-    if "peshawar" in text or "pda" in text or "kpk" in text:
+    if "peshawar" in text or said("pda", "kpk"):
         return "PDA", "Peshawar"
-    if "quetta" in text or "qda" in text or "balochistan" in text:
+    if "quetta" in text or said("qda") or "balochistan" in text:
         return "QDA", "Quetta"
 
     # Fallback default
@@ -162,7 +165,7 @@ def get_bylaw_context(
                            f"{resolved_city} before construction.")
 
     auth_explicit = bool(authority and str(authority).strip()) or any(
-        k in str(brief).upper() for k in ("LDA", "DHA", "CDA", "RDA", "BAHRIA", "SBCA", "PDA", "QDA", "LAHORE", "ISLAMABAD", "RAWALPINDI", "KARACHI")
+        k in str(brief).upper() for k in ("LDA", "DHA", "CDA", "RDA", "BAHRIA", "SBCA", "KDA", "PDA", "QDA", "LAHORE", "ISLAMABAD", "RAWALPINDI", "KARACHI", "PESHAWAR", "QUETTA")
     )
     if not auth_explicit:
         assumptions.append(

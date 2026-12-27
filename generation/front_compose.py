@@ -335,6 +335,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
             x = free_strip(width, [bx1 - width / 2 - 0.5, bx0 + width / 2 + 0.5], need_levels=1)
             if x is None:
                 x = free_strip(3.0, [bx1 - 2.0, bx0 + 2.0], need_levels=1)
+            if x is not None and not covered_faces(x, x + width):
+                x = None         # that strip is only open air beside the porch of a single-storey house: no wall to clad
             if x is None and any(f in feats for f in ("wood_cladding", "stone", "marble")):
                 # asked for in words: clad the widest wall face around its windows (pieces tile the wall minus openings)
                 tgt = max(up or gf, key=lambda f: f["x1"] - f["x0"])

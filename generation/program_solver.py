@@ -72,6 +72,7 @@ KITCHEN_MIN_SQFT = 50.0   # LDA Clause 5.2.2(a)(ii), p.34 (rule R0076, verified_
 DRAWING_MIN_W, DRAWING_PREF_W, DRAWING_MAX_W = 11.0, 14.0, 18.0   # max = structural_gate slab limit (short side)
 DOOR_OVERLAP = 3.25       # shared wall needed for a door (2'-8" + returns)
 BALCONY_D = 4.5
+MID_WELL_L = 6.0          # bath and air-well strip behind that bedroom when the house stands between party walls
 MID_SUITE_W = 10.5        # single-storey bedroom column in place of the stair
 SUITE_MIN_W = 12.0        # narrowest bedroom suite module (bath behind the bedroom)
 
@@ -860,7 +861,7 @@ def distribute(prog: Programme, site: Site, bands: Optional[Bands] = None) -> Tu
         rear_cap = max(1, int((W + 0.01) // (BED_MIN_W + BATH_MIN_W)))
     else:
         # one side-bath suite plus compact suites that can still reach the central lounge
-        rear_cap = max(1, 1 + int(max(0.0, W - (BED_MIN_W + BATH_MIN_W) + 0.01) // 12.5))
+        rear_cap = max(1, 1 + int(max(0.0, W - (BED_MIN_W + BATH_MIN_W) + 0.01) // (SUITE_MIN_W if prog.storeys == 1 else 12.5)))
     rear_cap = min(rear_cap, 3)
     # same rule as the rear band: one side-bath suite plus compact suites (two front bedrooms over the porch and
     # drawing room on a 29-30 ft wide 10 Marla first floor, the usual Pakistani plan)
@@ -883,7 +884,9 @@ def distribute(prog: Programme, site: Site, bands: Optional[Bands] = None) -> Tu
         rest = prog.beds_total
     # capacity per level
     # a middle-band suite takes the stair column's place; it needs a side passage for its window (open air)
-    mid_cap = 1 if (prog.storeys == 1 and W >= SVC_MIN_W + HUB_MIN_W + MID_SUITE_W - 0.01 and site.passages) else 0
+    # (between party walls: a band deep enough for the bedroom, its bath and an air-well behind it)
+    mid_cap = 1 if (prog.storeys == 1 and W >= SVC_MIN_W + HUB_MIN_W + MID_SUITE_W - 0.01
+                    and (site.passages or (bands is not None and bands.dM >= 9.5 + MID_WELL_L))) else 0
 
     def cap(lv):
         if lv == 0:
@@ -1128,11 +1131,17 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
         if mid_beds:
             counters["bed"] += 1
             counters["bath"] += 1
-            bath_l = 6.0
+            well = not site.passages
+            bath_l = MID_WELL_L if well else 6.0
+            if well and bands.dM - bath_l < 9.0:
+                return _fail("middle bedroom: no room for its air-well")
             bed = fb.add(f"BEDROOM {counters['bed']}", "bedroom", st_x, bands.yM, stair_w, _r(bands.dM - bath_l),
                          door_from=hub_id)
-            fb.add(f"BATH {counters['bath']}", "bath", st_x, _r(bands.yM + bands.dM - bath_l), stair_w, bath_l,
-                   door_from=bed["id"])
+            bath_y, bath_w = _r(bands.yM + bands.dM - bath_l), 6.25 if well else stair_w
+            outer = st_x if st_x < site.x0 + W / 2 else _r(st_x + stair_w - bath_w)
+            fb.add(f"BATH {counters['bath']}", "bath", outer, bath_y, bath_w, bath_l, door_from=bed["id"])
+            if well:
+                fb.add("OTS", "ots", _r(st_x + bath_w) if outer == st_x else st_x, bath_y, _r(stair_w - bath_w), bath_l)
         # stair column
         if has_stair:
             if lv == 0:
@@ -1208,8 +1217,11 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
             porch_id = f"{p}_{porch_name.lower().replace(' ', '_')}"
             if prog.cars:
                 pw = prog.cars * CAR_BAY_W + 0.5 + bike_w
+                # a short porch: the car stands beside the entrance door, not in front of it, so it needs the width
+                beside = 11.0 if prog.cars == 1 and not has_stair and bands.dF < 16.5 and W >= 24.5 else 0.0
+                pw = max(pw, beside)
                 units.append({"kind": "room", "name": "CAR PORCH", "type": "car_porch",
-                              "min": prog.cars * CAR_BAY_MIN_W + 0.5 + (0.0 if bands.dF >= 23.0 else min(bike_w, BIKE_BAY_W)), "pref": pw,
+                              "min": max(beside, prog.cars * CAR_BAY_MIN_W + 0.5 + (0.0 if bands.dF >= 23.0 else min(bike_w, BIKE_BAY_W))), "pref": pw,
                               "max": min(pw + 8.0, max(440.0, 220.0 * prog.cars) / bands.dF,
                                          max(PORCH_MAX_W, 12.0 * prog.cars)), "weight": 0.2,
                               "needs_door": False})
@@ -1219,7 +1231,10 @@ def build_variant(prog: Programme, site: Site, bands: Bands, spec: Dict[int, Dic
                 units.append({"kind": "room", "name": porch_name, "type": "porch",
                               "min": max(6.0 if narrow else 8.0, bike_w + 3.5 if prog.bikes else 0.0),
                               "pref": max(8.0 if narrow else 10.0, bike_w + 4.0 if prog.bikes else 0.0),
-                              "max": 18.5 if (narrow or prog.bikes or (W < 31.0 and not prog.drawing)) else 14.0, "weight": 0.2, "needs_door": False})
+                              "max": min(18.5 if (narrow or prog.bikes or (W < 31.0 and not prog.drawing)) else 14.0,
+                                         # a shallow verandah is kept short (plan engine: at most 2.5 to 1)
+                                         max(8.0, 2.45 * bands.dF) if not has_stair and not prog.bikes else 99.0),
+                              "weight": 0.2, "needs_door": False})
             if narrow:
                 units.append({"kind": "room", "name": "KITCHEN", "type": "kitchen", "min": 8.0, "pref": 9.5,
                               "max": 12.0, "weight": 0.5})
@@ -2860,6 +2875,14 @@ def _not_designed_report(brief: str, req: Optional[Dict[str, Any]] = None) -> Li
     return out
 
 
+EXTRA_NAMES = {"study": "study", "gym": "gym", "prayer": "prayer room", "laundry": "laundry", "powder": "guest powder room", "servant": "servant quarter"}
+
+
+def _auth_label(code: Any) -> str:
+    from generation.rules_applied import authority_name
+    return authority_name(code) or str(code)
+
+
 def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, style,
                            site_req: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Tries the smallest changes to the brief and returns the ones that produce a valid design."""
@@ -2872,7 +2895,7 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
             cands.append(("Place the house against one side of the plot instead of the centre", prog,
                           merge_constraints(site_req, {"placement": None})))
         if site_req.get("setbacks"):
-            cands.append((f"Use the {site.authority} minimum setbacks instead of your larger ones", prog,
+            cands.append((f"Use the {_auth_label(site.authority)} minimum setbacks instead of your larger ones", prog,
                           dict(merge_constraints(site_req, {}), setbacks={})))
         if site_req.get("footprint_sqft"):
             cands.append(("Let the house use the whole buildable area instead of a fixed size", prog,
@@ -2880,17 +2903,17 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
     max_st = min(int(site.max_storeys) if site.max_storeys else ENGINE_MAX_STOREYS, ENGINE_MAX_STOREYS)
     if prog.storeys < min(3, max_st):
         p2 = dataclasses.replace(prog, storeys=prog.storeys + 1, beds_pinned=False, beds_per_level={})
-        cands.append((f"Build {prog.storeys + 1} storeys instead of {prog.storeys} (keeps all {prog.beds_total} bedrooms)", p2, site_req))
+        cands.append((f"Build {prog.storeys + 1} storeys instead of {prog.storeys}" + (f" (keeps all {prog.beds_total} bedrooms)" if prog.beds_total > 1 else ""), p2, site_req))
     if prog.storeys > max_st:
         p2 = dataclasses.replace(prog, storeys=max_st, beds_pinned=False, beds_per_level={})
-        cands.append((f"Design {max_st} storeys ({site.authority} limit)", p2, site_req))
+        cands.append((f"Design {max_st} storeys ({_auth_label(site.authority)} limit)", p2, site_req))
     if prog.beds_pinned:
         cands.append(("Let the system distribute the bedrooms between floors",
                       dataclasses.replace(prog, beds_pinned=False, beds_per_level={}), site_req))
     if prog.cars >= 2:
         cands.append((f"Car porch for {prog.cars - 1} car(s) instead of {prog.cars}", dataclasses.replace(prog, cars=prog.cars - 1), site_req))
     if prog.beds_total > 1:
-        cands.append((f"{prog.beds_total - 1} bedrooms instead of {prog.beds_total}",
+        cands.append((f"{prog.beds_total - 1} bedroom{'s' if prog.beds_total > 2 else ''} instead of {prog.beds_total}",
                       dataclasses.replace(prog, beds_total=prog.beds_total - 1, beds_pinned=False, beds_per_level={}), site_req))
     if prog.powder:
         cands.insert(0, ("No separate guest powder room (guests use the ground-floor bathroom) - keeps every other room",
@@ -2937,13 +2960,13 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
         # built with (entrance verandah, kitchen at the front) first
         p_nc = dataclasses.replace(prog, cars=0, drawing=False) if prog.drawing else dataclasses.replace(prog, cars=0)
         cands.insert(0, ("No car porch" + (" and no separate drawing room" if prog.drawing else "")
-                         + f" (keeps all {prog.beds_total} bedrooms)", p_nc, site_req))
+                         + (f" (keeps all {prog.beds_total} bedrooms)" if prog.beds_total > 1 else ""), p_nc, site_req))
         if prog.storeys < min(3, max_st):
-            cands.insert(1, ("No car porch" + (", no separate drawing room" if prog.drawing else "") + f" and {prog.storeys + 1} storeys (keeps all "
-                             f"{prog.beds_total} bedrooms)", dataclasses.replace(p_nc, storeys=prog.storeys + 1, beds_pinned=False, beds_per_level={}), site_req))
-        if prog.beds_total > 2:
+            cands.insert(1, ("No car porch" + (", no separate drawing room" if prog.drawing else "") + f" and {prog.storeys + 1} storeys"
+                             + (f" (keeps all {prog.beds_total} bedrooms)" if prog.beds_total > 1 else ""), dataclasses.replace(p_nc, storeys=prog.storeys + 1, beds_pinned=False, beds_per_level={}), site_req))
+        if prog.beds_total > (1 if prog.storeys == 1 else 2):
             cands.insert(1, ("No car porch" + (", no separate drawing room" if prog.drawing else "")
-                             + f" and {prog.beds_total - 1} bedrooms",
+                             + f" and {prog.beds_total - 1} bedroom{'s' if prog.beds_total > 2 else ''}",
                              dataclasses.replace(p_nc, beds_total=prog.beds_total - 1, beds_pinned=False,
                                                  beds_per_level={}), site_req))
     if prog.storeys_stated:
@@ -2952,6 +2975,12 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
         cands = [c for c in cands if not c[0].startswith("Build ")] + more
     out = []
     t_end = _time.monotonic() + ALT_BUDGET_S          # an impossible brief is answered quickly, not after minutes
+    seen_p, uniq = [], []
+    for c in cands:                                   # two names for one and the same change are one option
+        if (c[1], c[2]) not in seen_p:
+            seen_p.append((c[1], c[2]))
+            uniq.append(c)
+    cands = uniq
     for i_c, (change, p2, sreq) in enumerate(cands):
         # the first two options are always checked, even when the server is busy with other designs
         if _time.monotonic() > t_end and (i_c >= 2 or out):
@@ -2972,7 +3001,34 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
                         "site_constraints": sreq if sreq is not site_req else None})
         if len(out) >= 3:
             break
-    # nothing one step away works: the most bedrooms this plot really fits at the storeys its rules allow
+    # no single change is enough: fewer cars first, then the storey or the bedrooms with it
+    if not out and prog.cars and _time.monotonic() < t_end + 20.0:
+        lean = {f: False for f in ("study", "gym", "prayer", "laundry", "powder", "servant", "servant_bath") if getattr(prog, f, False)}
+        rooms_off = ", without " + ", ".join(EXTRA_NAMES[f] for f in lean if f in EXTRA_NAMES) if any(f in EXTRA_NAMES for f in lean) else ""
+        for d_storeys, beds, cars, draw in ((1, prog.beds_total, 1, prog.drawing), (0, max(1, prog.beds_total - 1), 1, False),
+                                            (1, prog.beds_total, 0, False), (0, min(prog.beds_total, prog.storeys + 1), 0, False),
+                                            (0, min(prog.beds_total, prog.storeys), 0, False), (0, 1, 0, False)):
+            st = prog.storeys + d_storeys
+            if st > min(3, max_st) or _time.monotonic() > t_end + 20.0 or len(out) >= 2:
+                continue
+            p2 = dataclasses.replace(prog, storeys=st, beds_total=beds, beds_pinned=False, beds_per_level={}, cars=cars, drawing=draw, **lean)
+            if any(o["program"] == dict(p2.__dict__) for o in out):
+                continue
+            try:
+                r = solve(brief, plot_w, plot_l, st, authority, style=style, max_evals=12, prog_override=p2, prefer={"concept": "any"},
+                          explore_alternatives=False, site_req=site_req, verify_options=False, budget_s=8.0, _relaxed=True)
+            except Exception:
+                continue
+            if r.get("success"):
+                m = (r.get("site_plan") or {}).get("measured") or {}
+                change = (f"{st} storey{'s' if st > 1 else ''}, {beds} bedroom{'s' if beds > 1 else ''}, "
+                          + ("a porch for 1 car" if cars else "no car porch")
+                          + (" and no separate drawing room" if prog.drawing and not draw else "") + rooms_off)
+                out.append({"change": change, "storeys": st, "bedrooms": beds, "cars": cars, "drawing_room": draw,
+                            "preview_signature": r["variant"]["signature"][:40], "program": dict(p2.__dict__),
+                            "checked": f"checked: designs a valid house, {m.get('house_w', 0):g} x {m.get('house_d', 0):g} ft"
+                            if m else "checked: designs a valid house", "site_constraints": None})
+    # nothing near it works: the most bedrooms this plot really fits at the storeys its rules allow
     if not out and prog.beds_total > 1 and _time.monotonic() < t_end + 30.0:
         st_best = max_st if prog.storeys > max_st else prog.storeys
         lo, hi, best = 1, prog.beds_total - 1, None
@@ -2991,8 +3047,8 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
         if best:
             k, p2, r = best
             m = (r.get("site_plan") or {}).get("measured") or {}
-            out.append({"change": f"{k} bedrooms on {st_best} storeys - the most this plot fits under the "
-                                  f"{site.authority} rules (you asked for {prog.beds_total} on {prog.storeys})",
+            out.append({"change": f"{k} bedroom{'s' if k > 1 else ''} on {st_best} storey{'s' if st_best > 1 else ''} - the most this plot fits under the "
+                                  f"{_auth_label(site.authority)} rules (you asked for {prog.beds_total} on {prog.storeys})",
                         "storeys": st_best, "bedrooms": k, "cars": p2.cars, "drawing_room": p2.drawing,
                         "preview_signature": r["variant"]["signature"][:40], "program": dict(p2.__dict__),
                         "checked": f"checked: designs a valid house, {m.get('house_w', 0):g} x {m.get('house_d', 0):g} ft"

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Info, Search, Sparkles } fro
 import { Button, Card, Input, Select, Stepper } from '../../design-system';
 import { REFERENCE_PLOT_PRESETS, formatDimensionsFtIn } from '../../domain/units';
 import { PlotImageDetails } from './PlotImageCard';
+import { CITIES, CITY_OPTIONS } from './briefText';
 
 interface GuidedFormMethodProps {
   initialPreset?: string | null;
@@ -11,22 +12,18 @@ interface GuidedFormMethodProps {
   onCompilePrompt: (prompt: string, budgetTier: 'economy' | 'standard' | 'luxury') => void;
 }
 
-/** Verified authorities from data/d2_regulations/regulation_clauses.jsonl */
-interface AuthorityOption {
-  id: string;
-  label: string;
-  promptName: string;
-  cities: string[];
-}
 
-const VERIFIED_AUTHORITIES: AuthorityOption[] = [
-  { id: 'CDA', label: 'CDA — Capital Development Authority (Islamabad)', promptName: 'CDA', cities: ['Islamabad'] },
-  { id: 'DHA_ISB_RWP', label: 'DHA Islamabad / Rawalpindi', promptName: 'DHA', cities: ['Islamabad', 'Rawalpindi'] },
-  { id: 'LDA', label: 'LDA — Lahore Development Authority (Lahore)', promptName: 'LDA', cities: ['Lahore'] },
-  { id: 'DHA_LAHORE', label: 'DHA Lahore', promptName: 'DHA', cities: ['Lahore'] },
-  { id: 'RDA', label: 'RDA — Rawalpindi Development Authority (Rawalpindi)', promptName: 'RDA', cities: ['Rawalpindi'] },
-  { id: 'BAHRIA_RWP_ISB', label: 'Bahria Town (Rawalpindi / Islamabad)', promptName: 'Bahria Town', cities: ['Rawalpindi', 'Islamabad'] },
-];
+/** The authorities of the shared list that belong to a city, the city's own first. */
+const CITY_AUTHORITIES: Record<string, string[]> = {
+  islamabad: ['cda', 'dha-isb', 'bahria'],
+  rawalpindi: ['rda', 'dha-isb', 'bahria'],
+  lahore: ['lda', 'dha-lhr'],
+  karachi: ['kda', 'dha-khi', 'bahria-khi'],
+  peshawar: ['pda'],
+  quetta: ['qda'],
+};
+const authoritiesOf = (city: string) =>
+  (CITY_AUTHORITIES[city.trim().toLowerCase()] || []).map((id) => CITIES.find((c) => c.id === id)!);
 
 const CITIES_LIST = [
   'Islamabad',
@@ -138,6 +135,12 @@ const D8_ROOM_NORMS: RoomNormSpec[] = [
   },
 ];
 
+const sideError = (typed: string, min: number, max: number): string | undefined => {
+  const n = Number(typed);
+  if (!typed.trim() || !Number.isFinite(n)) return `Enter a number from ${min} to ${max} ft.`;
+  return n < min || n > max ? `Must be from ${min} to ${max} ft.` : undefined;
+};
+
 const STEPS = ['Plot', 'Building', 'Rooms', 'Room Sizes', 'Style', 'Additional', 'Review'];
 
 export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
@@ -162,12 +165,16 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
   const [preset, setPreset] = useState<string>(
     pdWidth || pdLength ? 'custom' : matchedPreset ? matchedPreset.id : '5_marla'
   );
-  const [widthFt, setWidthFt] = useState<number>(pdWidth ?? (matchedPreset ? matchedPreset.widthFt : 25));
-  const [lengthFt, setLengthFt] = useState<number>(pdLength ?? (matchedPreset ? matchedPreset.lengthFt : 45));
+  // kept as typed, so a half-written or wrong number is shown as it is and explained, never silently turned into another
+  const [widthText, setWidthText] = useState<string>(String(pdWidth ?? (matchedPreset ? matchedPreset.widthFt : 25)));
+  const [lengthText, setLengthText] = useState<string>(String(pdLength ?? (matchedPreset ? matchedPreset.lengthFt : 45)));
+  const widthFt = Number(widthText), lengthFt = Number(lengthText);
+  const widthError = sideError(widthText, 15, 150);
+  const lengthError = sideError(lengthText, 20, 200);
   const [city, setCity] = useState(pdCity || 'Islamabad');
   const [cityQuery, setCityQuery] = useState(pdCity || 'Islamabad');
   const [cityOpen, setCityOpen] = useState(false);
-  const [authorityId, setAuthorityId] = useState<string>('CDA');
+  const [authorityId, setAuthorityId] = useState<string>(authoritiesOf(pdCity || 'Islamabad')[0]?.id || 'GENERAL');
   const [facing, setFacing] = useState(pdFacing || 'North');
   const [cornerPlot, setCornerPlot] = useState(pd ? Boolean(pd.corner) : false);
 
@@ -175,14 +182,19 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
   const [rooftopMumty, setRooftopMumty] = useState(true);
   const [basement, setBasement] = useState(false);
 
-  const [bedrooms, setBedrooms] = useState(3);
-  const [bathrooms, setBathrooms] = useState(3);
+  const [bedroomsText, setBedroomsText] = useState('3');
+  const [bathroomsText, setBathroomsText] = useState('3');
+  const [carsText, setCarsText] = useState('1');
+  const bedrooms = Number(bedroomsText), bathrooms = Number(bathroomsText), carPorch = Number(carsText);
+  const whole = (typed: string, min: number, max: number) => /^\d+$/.test(typed.trim()) && Number(typed) >= min && Number(typed) <= max;
+  const roomsError = !whole(bedroomsText, 1, 8) ? 'Bedrooms must be a whole number from 1 to 8.'
+    : !whole(bathroomsText, 1, 10) ? 'Bathrooms must be a whole number from 1 to 10.'
+    : !whole(carsText, 0, 4) ? 'Cars must be a whole number from 0 to 4.' : null;
   const [drawingRoom, setDrawingRoom] = useState(true);
   const [diningRoom, setDiningRoom] = useState(false);
   const [tvLounge, setTvLounge] = useState(true);
   const [kitchen, setKitchen] = useState(true);
   const [dirtyKitchen, setDirtyKitchen] = useState(false);
-  const [carPorch, setCarPorch] = useState(1);
   const [prayerRoom, setPrayerRoom] = useState(false);
   const [servantRoom, setServantRoom] = useState(false);
 
@@ -203,43 +215,26 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
     return CITIES_LIST.filter((c) => c.toLowerCase().includes(q));
   }, [cityQuery]);
 
-  const matchingAuthorities = useMemo(() => {
-    const cLow = city.trim().toLowerCase();
-    const matched = VERIFIED_AUTHORITIES.filter((a) => a.cities.some((ac) => ac.toLowerCase() === cLow));
-    return matched;
-  }, [city]);
+  const matchingAuthorities = useMemo(() => authoritiesOf(city), [city]);
 
   const authoritySelectOptions = useMemo(() => {
-    const list = matchingAuthorities.length > 0 ? matchingAuthorities : VERIFIED_AUTHORITIES;
-    const opts = list.map((a) => ({ value: a.id, label: a.label }));
-    if (matchingAuthorities.length === 0) {
-      opts.unshift({ value: 'GENERAL', label: `${city} — General residential rules (bylaws not in RAG yet)` });
-    } else {
-      opts.push({ value: 'GENERAL', label: 'Other / General residential rules' });
-    }
-    return opts;
+    const opts = (matchingAuthorities.length > 0 ? matchingAuthorities : CITY_OPTIONS).map((a) => ({ value: a.id, label: a.label }));
+    return matchingAuthorities.length > 0 ? opts : [{ value: 'GENERAL', label: 'Choose on the next page' }, ...opts];
   }, [matchingAuthorities, city]);
 
   const selectCity = (picked: string) => {
     setCity(picked);
     setCityQuery(picked);
     setCityOpen(false);
-    const matched = VERIFIED_AUTHORITIES.filter((a) =>
-      a.cities.some((ac) => ac.toLowerCase() === picked.trim().toLowerCase())
-    );
-    if (matched.length > 0) {
-      setAuthorityId(matched[0].id);
-    } else {
-      setAuthorityId('GENERAL');
-    }
+    setAuthorityId(authoritiesOf(picked)[0]?.id || 'GENERAL');
   };
 
   const handlePresetChange = (id: string) => {
     setPreset(id);
     const found = REFERENCE_PLOT_PRESETS.find((p) => p.id === id);
     if (found) {
-      setWidthFt(found.widthFt);
-      setLengthFt(found.lengthFt);
+      setWidthText(String(found.widthFt));
+      setLengthText(String(found.lengthFt));
     }
   };
 
@@ -259,8 +254,8 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
   const buildPromptString = (): string => {
     const presetLabel = REFERENCE_PLOT_PRESETS.find((p) => p.id === preset)?.label || 'custom';
     const storeyLabel = storeys === '1' ? 'single storey' : storeys === '2' ? '2 storey' : '3 storey';
-    const authObj = VERIFIED_AUTHORITIES.find((a) => a.id === authorityId);
-    const locationText = authObj ? `in ${authObj.promptName} ${city}` : `in ${city}`;
+    const authObj = CITIES.find((a) => a.id === authorityId);
+    const locationText = `in ${authObj ? authObj.phrase : city}`;
 
     const sizeClauses: string[] = [];
     if (useCustomRoomSizes) {
@@ -300,6 +295,7 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
   };
 
   const compiledPreview = buildPromptString();
+  const stepBlocked = (step === 0 && Boolean(widthError || lengthError)) || (step === 2 && Boolean(roomsError));
 
   return (
     <Card padding="lg" className="space-y-6">
@@ -326,16 +322,18 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
               type="number"
               min={15}
               max={150}
-              value={widthFt}
-              onChange={(e) => { setPreset('custom'); setWidthFt(Number(e.target.value)); }}
+              value={widthText}
+              error={widthError}
+              onChange={(e) => { setPreset('custom'); setWidthText(e.target.value); }}
             />
             <Input
               label="Plot Length (ft)"
               type="number"
               min={20}
               max={200}
-              value={lengthFt}
-              onChange={(e) => { setPreset('custom'); setLengthFt(Number(e.target.value)); }}
+              value={lengthText}
+              error={lengthError}
+              onChange={(e) => { setPreset('custom'); setLengthText(e.target.value); }}
             />
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
@@ -415,7 +413,7 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
           {matchingAuthorities.length === 0 && (
             <p className="flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-[6px] px-3 py-2">
               <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
-              <span>Bylaws for {city} aren&apos;t in ArchiCraft yet; the design will use general residential rules.</span>
+              <span>We do not have building rules for {city} yet. Pick the authority whose rules you want to follow.</span>
             </p>
           )}
           <label className="inline-flex items-center gap-2 text-xs text-ink-700 cursor-pointer">
@@ -455,10 +453,11 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-ink-900">Step 3: Room Requirements</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Input label="Bedrooms" type="number" min={1} max={10} value={bedrooms} onChange={(e) => setBedrooms(Number(e.target.value))} />
-            <Input label="Bathrooms" type="number" min={1} max={10} value={bathrooms} onChange={(e) => setBathrooms(Number(e.target.value))} />
-            <Input label="Car Porch (Cars)" type="number" min={0} max={4} value={carPorch} onChange={(e) => setCarPorch(Number(e.target.value))} />
+            <Input label="Bedrooms" type="number" min={1} max={8} value={bedroomsText} onChange={(e) => setBedroomsText(e.target.value)} />
+            <Input label="Bathrooms" type="number" min={1} max={10} value={bathroomsText} onChange={(e) => setBathroomsText(e.target.value)} />
+            <Input label="Car Porch (Cars)" type="number" min={0} max={4} value={carsText} onChange={(e) => setCarsText(e.target.value)} />
           </div>
+          {roomsError && <p role="alert" className="text-xs text-danger">{roomsError}</p>}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs text-ink-700 pt-1">
             {[
               ['Drawing Room', drawingRoom, setDrawingRoom],
@@ -616,9 +615,9 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
 
       {step === 6 && (
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-ink-900">Step 7: Compiled Prompt Preview</h3>
+          <h3 className="text-sm font-bold text-ink-900">Step 7: Check Your Brief</h3>
           <p className="text-xs text-slate-500">
-            This form compiles to the prompt below and runs through <code className="font-mono">POST /api/brief/read</code> before Design Brief approval.
+            This is your brief in words. On the next page you check how we read it, before anything is drawn.
           </p>
           <div className="p-4 rounded-[10px] bg-paper border border-line text-xs font-mono text-ink-900 leading-relaxed">
             {compiledPreview}
@@ -639,6 +638,7 @@ export const GuidedFormMethod: React.FC<GuidedFormMethodProps> = ({
         {step < STEPS.length - 1 ? (
           <Button
             variant="primary"
+            disabled={stepBlocked}
             onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
             rightIcon={<ArrowRight className="h-4 w-4" />}
           >

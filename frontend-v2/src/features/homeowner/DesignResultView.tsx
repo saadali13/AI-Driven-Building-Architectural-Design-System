@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Download, ExternalLink, Minus, RotateCcw, Share2, Wand2 } from 'lucide-react';
+import { getDesignStyle, getDesignTitle } from './projectHelpers';
 import { Button } from '../../design-system';
 import { formatPKRWithUnit } from '../../domain/currency';
 import { formatConceptLabel } from './LayoutOptionsPicker';
@@ -76,8 +77,8 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
   const met = asked.filter((r) => r.met !== false && r.status !== 'NOT_DESIGNED').length;
   const floor = floors.find((f) => f.level === floorLv) || floors[0];
   const inside = (floor?.rooms || []).filter((r: any) => !OUTSIDE.has(r.category));
-  const frontName = design.front?.style || design.style;
-  const title = `${marla ? `${Math.round(marla * 10) / 10} marla` : w && l ? `${w} × ${l} ft` : 'Your'} house${frontName ? `, ${frontName}` : ''}`;
+  const styleName = getDesignStyle(design);
+  const title = getDesignTitle(design);
   const ws = `/app/homeowner/workspace/${encodeURIComponent(projectId)}`;
   const parts = cost
     ? [
@@ -95,10 +96,10 @@ export const DesignResultView: React.FC<DesignResultViewProps> = ({ design, proj
         <div className="space-y-1.5">
           <h2 className="text-2xl font-semibold leading-tight text-ink-900 sm:text-3xl">{title}</h2>
           <p className="text-[15px] text-[var(--text-2)]">
-            {[w && l ? `${w} × ${l} ft plot` : '', `${storeys} floor${storeys > 1 ? 's' : ''}`, beds ? `${beds} bedrooms` : '', baths ? `${baths} baths` : '']
+            {[w && l ? `${w} × ${l} ft plot${marla ? ` (${Math.round(marla * 10) / 10} marla)` : ''}` : '', styleName, `${storeys} floor${storeys > 1 ? 's' : ''}`, beds ? `${beds} bedrooms` : '', baths ? `${baths} baths` : '']
               .filter(Boolean)
               .join(', ')}
-            {design.concept && <span data-testid="result-concept-badge">, {formatConceptLabel(design.concept).toLowerCase()}</span>}
+            {design.concept && design.concept.id !== 'classic' && <span data-testid="result-concept-badge">, {formatConceptLabel(design.concept).toLowerCase()}</span>}
             {`. Version ${design.version || 1}.`}
           </p>
           {readOnly && <p className="text-sm text-[var(--warning)]">Shared with you, view only.</p>}
