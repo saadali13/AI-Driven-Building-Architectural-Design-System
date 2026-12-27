@@ -3675,6 +3675,7 @@ def interview_brief(prompt: str, answers: Optional[Dict[str, str]] = None, skipp
 
 
 _NO_DOCUMENT = "We do not have {who}'s official byelaw document yet, so general setback figures are used. Confirm them with your society before you build."
+_QUETTA_NOTE = "Quetta follows the Balochistan Building Control and Town Planning Rules 2022. QDA may have its own rules in its schemes: confirm with QDA before you build."
 
 
 def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
@@ -3698,7 +3699,7 @@ def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[
         if said("karachi"):
             return "DHA_KARACHI", "DHA Karachi", "Karachi", _NO_DOCUMENT.format(who="DHA Karachi")
         if said("peshawar"):
-            return "DHA_PESHAWAR", "DHA Peshawar", "Peshawar", _NO_DOCUMENT.format(who="DHA Peshawar")
+            return "DHA_PESHAWAR", "DHA Peshawar", "Peshawar", None
         return "DHA_LAHORE", "DHA Lahore", "Lahore", None
     if said("cda|islamabad"):
         return "CDA", "CDA Islamabad", "Islamabad", None
@@ -3709,9 +3710,9 @@ def brief_authority(brief: str) -> Tuple[Optional[str], Optional[str], Optional[
     if said("kda|sbca|karachi"):
         return "SBCA", "KDA / SBCA Karachi", "Karachi", _NO_DOCUMENT.format(who="Karachi")
     if said("pda|peshawar"):
-        return "PDA", "PDA Peshawar", "Peshawar", _NO_DOCUMENT.format(who="Peshawar")
+        return "PDA", "PDA Peshawar", "Peshawar", None
     if said("qda|quetta"):
-        return "QDA", "QDA Quetta", "Quetta", _NO_DOCUMENT.format(who="Quetta")
+        return "QDA", "QDA Quetta", "Quetta", _QUETTA_NOTE
     return None, None, None, None
 
 

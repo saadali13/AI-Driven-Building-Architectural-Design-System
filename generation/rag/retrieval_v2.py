@@ -62,7 +62,9 @@ def understand(query: str) -> Dict[str, Any]:
     """Which society, plot size and rule a question is about; only what it says."""
     t = " " + to_latin(query or "").lower().replace("-", " ") + " "
     out: Dict[str, Any] = {"authority": None, "marla": None, "parameters": []}
-    for pat, a in ((r"bahria", "BAHRIA_RWP_ISB"), (r"dha\b[^.?]*(islamabad|isb|pindi|rawalpindi)", "DHA_ISB_RWP"), (r"\bdha\b|defence", "DHA_LAHORE"),
+    for pat, a in ((r"bahria", "BAHRIA_RWP_ISB"), (r"dha\b[^.?]*(islamabad|isb|pindi|rawalpindi)", "DHA_ISB_RWP"),
+                   (r"dha\b[^.?]*peshawar|peshawar[^.?]*\bdha\b", "DHA_PESHAWAR"), (r"\bpda\b|peshawar", "PDA"), (r"\bqda\b|quetta", "QDA"),
+                   (r"\bdha\b|defence", "DHA_LAHORE"),
                    (r"\blda\b", "LDA"), (r"\bcda\b", "CDA"), (r"\brda\b", "RDA"), (r"lahore", "LDA"), (r"islamabad", "CDA"), (r"rawalpindi|\bpindi\b", "RDA")):
         if re.search(pat, t):
             out["authority"] = a
@@ -274,9 +276,12 @@ class RAGv2:
                     a, b = float(lo or 0), float(hi or 1e9)
                     if not (a <= want["marla"] <= b if str(r.get("max_inclusive")) == "True" else a <= want["marla"] < b):
                         continue
+                    if auth in ("PDA", "DHA_PESHAWAR", "QDA") and 0 < a == want["marla"]:
+                        continue        # "above 10 up to 20": a 10 marla plot is in the band below
                 elif not _size_ok(r, want["marla"] * float(r.get("marla_sqft") or 225.0) / 9.0, want["marla"]):
                     continue
-            order = 0 if r["scope"] in ("approved_scheme", "dha_residential", "dha_ir_residential", "cda_sectors", "bahria_residential") else 1
+            order = 0 if r["scope"] in ("approved_scheme", "dha_residential", "dha_ir_residential", "cda_sectors", "bahria_residential",
+                                      "dhap_residential", "balochistan_residential") else 1
             hits.append((order, r["rule_id"], r))
         hits.sort(key=lambda h: (h[0], h[1]))
         out = []

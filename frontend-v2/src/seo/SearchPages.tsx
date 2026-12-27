@@ -29,6 +29,8 @@ const house = (key: string) => HOUSES.find((h) => h.key === key)!;
 type Rule = {
   authority: string; band: string; document: string; sources: string[]; marla: Array<number | null>; sqyd: Array<number | null>;
   front?: number; rear?: number; side?: number; side_note?: string; coverage?: number; storeys?: number; height?: number;
+  /** the band is "above lo up to hi", counted in this authority's own marla */
+  upto?: boolean; marla_sqft?: number; rear_note?: string;
 };
 const RULES = facts.rules as Rule[];
 
@@ -44,6 +46,10 @@ export function rulesFor(marla: number, w: number, l: number): Rule[] {
       if (r.sqyd[0] !== null) return sqyd >= r.sqyd[0]! && (r.sqyd[1] === null || sqyd <= r.sqyd[1]!);
       const [lo, hi] = r.marla;
       if (lo === null) return false;
+      if (r.upto) {
+        const m = (w * l) / (r.marla_sqft ?? 225);
+        return m > lo! && (hi === null || m <= hi!);
+      }
       if (lo === hi) return marla === lo;
       return marla >= lo && (hi === null || marla < hi);
     });
@@ -155,7 +161,7 @@ const RuleTable: React.FC<{ rows: Rule[]; band?: boolean }> = ({ rows, band }) =
       <tr key={r.authority + r.band}>
         <td className={TD}>{band ? r.band : r.authority}</td>
         <td className={`${TD} whitespace-nowrap`}>{ft(r.front)}</td>
-        <td className={`${TD} whitespace-nowrap`}>{ft(r.rear)}</td>
+        <td className={`${TD} whitespace-nowrap`}>{r.rear_note ?? ft(r.rear)}</td>
         <td className={TD}>{ft(r.side)}{r.side && r.side_note ? `, ${r.side_note}` : ''}</td>
         <td className={TD}>{r.coverage ? `${r.coverage}%` : 'not in our table'}</td>
         <td className={TD}>{r.height ? `${r.height} ft` : 'not in our table'}</td>
@@ -423,6 +429,9 @@ export const BylawsPage: React.FC = () => {
                 <p className="text-sm text-slate-500">These rows are for approved housing schemes.</p>
               </>
             ) : <RuleTable rows={joined} band />}
+            {a === 'PDA Peshawar' && <p className="text-sm text-slate-500">These rows are for approved schemes and societies. A marla is 272.25 sq ft here. "None" means the table names no open space there; a setback on a main road can still apply.</p>}
+            {a === 'DHA Peshawar' && <p className="text-sm text-slate-500">Covered area includes the car porch. Our copy has no day and month on its notification, so confirm it with DHA Peshawar.</p>}
+            {a === 'Quetta' && <p className="text-sm text-slate-500">These are the rules of the Government of Balochistan. QDA may have its own rules in its schemes, so confirm with QDA.</p>}
           </Section>
         );
       })}

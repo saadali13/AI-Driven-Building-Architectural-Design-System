@@ -190,6 +190,9 @@ const AdminRegulationsContent: React.FC = () => {
           <option value="DHA">DHA</option>
           <option value="Bahria">Bahria</option>
           <option value="SBCA">SBCA</option>
+          <option value="PDA">PDA Peshawar</option>
+          <option value="DHA_PESHAWAR">DHA Peshawar</option>
+          <option value="QDA">QDA Quetta</option>
         </select>
         <select
           value={values.verified}

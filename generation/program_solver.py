@@ -293,6 +293,9 @@ class Site:
         return self.x1 - self.x0
 
 
+NO_RULE_BACK_STRIP_FT = 5.0      # engineering default, unverified: the usual minimum width of an open well
+
+
 def make_site(plot_w, plot_l, authority, brief, storeys, passage_side="right",
               site_req: Optional[Dict[str, Any]] = None) -> Site:
     ctx = get_bylaw_context(brief, plot_w, plot_l, storeys, authority=authority)
@@ -323,6 +326,9 @@ def make_site(plot_w, plot_l, authority, brief, storeys, passage_side="right",
             x0, x1 = s_sb, plot_w - s_sb
     cov = float(getattr(ctx, "max_ground_coverage_pct", 70.0) or 70.0)
     auth_name = str(getattr(ctx, "authority", authority))
+    if auth_name in ("PDA", "QDA") and getattr(ctx, "max_far", None):
+        # the floor area ratio can be tighter than the coverage: no floor is larger than the ground floor
+        cov = min(cov, 100.0 * float(ctx.max_far) / max(1, int(storeys or 1)))
     bylaw = {"front": f_sb, "rear": r_sb, "side": s_sb, "one_side": one, "authority": auth_name}
     ctx_notes: List[str] = []
     pctx = (site_req or {}).get("plot_context") or {}
@@ -349,7 +355,10 @@ def make_site(plot_w, plot_l, authority, brief, storeys, passage_side="right",
         return Site(plot_w, plot_l, plan["front_sb"], plan["rear_sb"], s_sb, list(plan["passages"]),
                     _r(plan["x0"]), _r(plan["x1"]), _r(plan["y0"]), _r(plan["y1"]), cov,
                     getattr(ctx, "max_storeys", None), auth_name, ctx, custom=True, plan=plan, bylaw=bylaw)
-    return Site(plot_w, plot_l, f_sb, r_sb, s_sb, passages, _r(x0), _r(x1), _r(f_sb), _r(plot_l - r_sb),
+    # where the rules ask for no open space at the back (small plots in Quetta and Peshawar), a strip is still kept so
+    # the back rooms get light and air: windows cannot open on the neighbour's wall
+    back = r_sb if r_sb > 0.1 else NO_RULE_BACK_STRIP_FT
+    return Site(plot_w, plot_l, f_sb, r_sb, s_sb, passages, _r(x0), _r(x1), _r(f_sb), _r(plot_l - back),
                 cov, getattr(ctx, "max_storeys", None), auth_name, ctx, bylaw=bylaw)
 
 
@@ -594,11 +603,21 @@ def plan_bands(site: Site, prog: Programme, bias: int) -> Optional[Bands]:
         dR = cap[2]
     max_area = site.coverage_pct / 100.0 * site.plot_w * site.plot_l
     porch_a = ((prog.cars * CAR_BAY_MIN_W + 0.5) if prog.cars else 8.0) * dF   # open porch / verandah: not covered
+    cov_rule = (getattr(site.ctx, "rules", {}) or {}).get("max_ground_coverage_pct")
+    porch_counts = bool(prog.cars) and "including the car porch" in str(getattr(cov_rule, "condition", "") or "")
+    if porch_counts:
+        porch_a = 0.0       # DHA Peshawar counts the car porch
 
     def covered():
         return site.build_w * (dF + dM + dR) - porch_a
     while covered() > max_area + 1e-6 and dR > mins[2]:
         dR = max(mins[2], dR - 0.5)
+    # small setbacks with a tight coverage or floor area limit (Peshawar): the deep front and middle bands give way too
+    while covered() > max_area + 1e-6 and dM > max(12.5, mins[1]):
+        dM = max(12.5, mins[1], dM - 0.5)
+    while covered() > max_area + 1e-6 and dF > max(mins[0], 14.5):
+        dF = max(mins[0], 14.5, dF - 0.5)
+        porch_a = 0.0 if porch_counts else ((prog.cars * CAR_BAY_MIN_W + 0.5) if prog.cars else 8.0) * dF
     if covered() > max_area + 1e-6:
         return None
     dF, dM, dR = _r(dF), _r(dM), _r(dR)

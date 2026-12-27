@@ -11,6 +11,7 @@ export const SOCIETY_MARLA_SQFT: Record<string, number> = {
   RDA: 225,
   Bahria: 225,
   SBCA: 272.25,
+  PDA: 272.25,
 };
 
 export function getMarlaSqFt(authorityOrSociety?: string): number {

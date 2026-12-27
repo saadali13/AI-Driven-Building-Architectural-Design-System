@@ -740,11 +740,12 @@ def _sb_text(b: Dict[str, Any]) -> str:
     return f"front {b['front']:g} ft, rear {b['rear']:g} ft, {side}"
 
 
-_PLACE_WORDS = (r"(?:in|at|of|for|under|from|by)?\s*\b(?:dha\s*(?:phase\s*[-\w]*)?\s*(?:lahore|islamabad|rawalpindi|isb|rwp|pindi)?|"
-                r"bahria\s*(?:town)?\s*(?:lahore|islamabad|rawalpindi|pindi)?|lda\s*(?:lahore)?|cda\s*(?:islamabad)?|rda\s*(?:rawalpindi)?|"
-                r"defence\s*lahore|lahore|islamabad|rawalpindi|pindi)\b(?:\s*(?:rules?|bylaws?|society))?")
+_PLACE_WORDS = (r"(?:in|at|of|for|under|from|by)?\s*\b(?:dha\s*(?:phase\s*[-\w]*)?\s*(?:lahore|islamabad|rawalpindi|isb|rwp|pindi|peshawar|karachi)?|"
+                r"bahria\s*(?:town)?\s*(?:lahore|islamabad|rawalpindi|pindi)?|lda\s*(?:lahore)?|cda\s*(?:islamabad)?|rda\s*(?:rawalpindi)?|pda\s*(?:peshawar)?|qda\s*(?:quetta)?|"
+                r"defence\s*lahore|lahore|islamabad|rawalpindi|pindi|peshawar|quetta)\b(?:\s*(?:rules?|bylaws?|society))?")
 _AUTH_PLACE = {"LDA": "LDA Lahore", "CDA": "CDA Islamabad", "RDA": "RDA Rawalpindi", "DHA_LAHORE": "DHA Lahore",
-               "DHA_ISB_RWP": "DHA Islamabad", "BAHRIA_RWP_ISB": "Bahria Town Rawalpindi"}
+               "DHA_ISB_RWP": "DHA Islamabad", "BAHRIA_RWP_ISB": "Bahria Town Rawalpindi",
+               "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "QDA Quetta"}
 
 
 def brief_for(brief: str, auth: str) -> str:

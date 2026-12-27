@@ -4,6 +4,7 @@ Produces strongly typed BylawContext and provides few-shot structural references
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import re
@@ -189,8 +190,8 @@ def get_bylaw_context(
                 f"Plot dimensions assumed as {plot_w:.1f} × {plot_l:.1f} ft (10 Marla default) because no plot size was stated."
             )
 
-    # Handle secondary cities (Karachi, Peshawar, Quetta) where primary PDFs are not in dataset
-    if auth in ("SBCA", "DHA_KARACHI", "PDA", "DHA_PESHAWAR", "QDA") or resolved_city in ("Karachi", "Peshawar", "Quetta"):
+    # Karachi: no primary PDF in the dataset yet (Peshawar, DHA Peshawar and Quetta have theirs since 27 Dec 2026)
+    if auth in ("SBCA", "DHA_KARACHI") or resolved_city == "Karachi":
         fallback_rows = FallbackRetriever.get_fallback_context(resolved_city, marla, brief)
         ctx = BylawContext(
             authority=auth,
@@ -234,6 +235,13 @@ def get_bylaw_context(
         ctx.warnings.append(f"City '{resolved_city}' relies on secondary regulatory guidance; primary PDFs not in dataset.")
         return ctx
 
+    # PDA has two schedules: plots in approved schemes, and all other plots
+    scope = None
+    if auth == "PDA":
+        outside = re.search(r"\b(?:outside|other than|not (?:in|inside))\s+(?:of\s+)?(?:an?\s+|any\s+|the\s+)?(?:pda\s+)?"
+                            r"(?:approved\s+)?(?:housing\s+)?(?:schemes?|society|societies)\b|\bunapproved\b", t_brief)
+        scope = "outside_approved_scheme" if outside else "approved_scheme"
+
     # Layer 1: Query deterministic rules table (only verified rules for binding parameters)
     rules_dict, citations, conflicts, warnings = RuleRetriever.query_rules(
         authority=auth,
@@ -241,7 +249,17 @@ def get_bylaw_context(
         sqyd=sqyd,
         frontage_ft=plot_w,
         include_unverified=False,
+        scope=scope,
     )
+    if scope == "approved_scheme":
+        assumptions.append("PDA Schedule-1 (approved schemes and societies) is used. For a plot outside an approved scheme, "
+                           "write \"outside approved scheme\" and Schedule-2 is used instead.")
+    if auth == "QDA":
+        assumptions.append("Quetta follows the Balochistan Building Control and Town Planning Rules 2022, which do not define a marla: "
+                           f"{marla_factor:g} sq ft is used. QDA may have its own rules in its schemes: confirm with QDA.")
+    if auth == "DHA_PESHAWAR":
+        assumptions.append("The DHA Peshawar Regulations 2025 copy has no day and month on its notification: confirm with DHA Peshawar "
+                           "that it is the version in force.")
 
     # If authority has zero verified rules (e.g. CDA, BAHRIA), apply labelled engineering defaults and response warning
     has_verified = any(r.citation.status == "verified_quote" for r in rules_dict.values())
@@ -258,7 +276,7 @@ def get_bylaw_context(
         for p_name, r_obj in adv_rules.items():
             advisory_notes.append(f"[{r_obj.citation.status}] {p_name} = {r_obj.value:g} {r_obj.value_unit} (unverified reference row {r_obj.citation.rule_id})")
 
-    bracket_label = RuleRetriever.get_bracket_label(auth, marla, sqyd, include_unverified=True)
+    bracket_label = RuleRetriever.get_bracket_label(auth, marla, sqyd, include_unverified=True, scope=scope)
     if not is_standard_size and bracket_label:
         assumptions.append(
             f"Non-standard plot ({plot_w:g} ft × {plot_l:g} ft, {marla:.2f} marla): rules for {bracket_label} applied."
@@ -361,6 +379,11 @@ def get_bylaw_context(
         ctx.front_setback_ft = rules_dict["front_setback_ft"].value
     if "rear_setback_ft" in rules_dict:
         ctx.rear_setback_ft = rules_dict["rear_setback_ft"].value
+    elif "rear_open_space_pct_of_plot" in rules_dict:
+        # "20% open space at back side": a full-width strip of that share of the plot
+        rr = rules_dict["rear_open_space_pct_of_plot"]
+        ctx.rear_setback_ft = round(plot_l * rr.value / 100.0, 2)
+        ctx.citations.append(dataclasses.replace(rr.citation, parameter="rear_setback_ft"))
     if "side_setback_ft" in rules_dict:
         ctx.side_setback_ft = rules_dict["side_setback_ft"].value
     
@@ -433,6 +456,15 @@ def get_bylaw_context(
 
     # Ensure section profile is initialized
     ctx.section_profile = get_building_section_profile(ctx, auth)
+
+    # A height limit can allow fewer storeys than the storey count does (Quetta City: ground + 2 on a small plot, 30 ft)
+    if auth in ("PDA", "DHA_PESHAWAR", "QDA") and ctx.max_height_ft and ctx.max_storeys:
+        sp = ctx.section_profile
+        fit = int((ctx.max_height_ft - sp.plinth_height_ft + 1e-6) // sp.floor_to_floor_height_ft)
+        if 1 <= fit < ctx.max_storeys:
+            ctx.warnings.append(f"{auth} allows {ctx.max_storeys} storeys on this plot, but the {ctx.max_height_ft:g} ft height limit "
+                                f"leaves room for {fit}; {fit} is used.")
+            ctx.max_storeys = fit
 
     # Layer 2: Retrieve relevant explanatory text via BM25
     bm25_hits = BM25Retriever.search(f"{auth} {marla:.0f} marla setbacks coverage fire seismic", top_k=3, authority=auth)

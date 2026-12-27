@@ -156,6 +156,13 @@ class RuleRetriever:
 
             matching_rows.append(r)
 
+        # A plot of exactly the shared size ("up to 7 marla" / "above 7 up to 10") belongs to the smaller band only
+        closed = {(r.get("scope"), r.get("parameter")) for r in matching_rows
+                  if r.get("max_inclusive") and r.get("plot_max_marla") == marla and (r.get("plot_min_marla") or 0) < marla}
+        if closed:
+            matching_rows = [r for r in matching_rows if not (r.get("plot_min_marla") == marla and r.get("plot_max_marla") != marla
+                                                              and (r.get("scope"), r.get("parameter")) in closed)]
+
         # Discrete Plot Bracket Fallback: For authorities with discrete size tiers (e.g. DHA, Bahria, CDA),
         # if no setback rules matched this exact marla/sqyd, map to the nearest standard bracket.
         has_setbacks = any(r.get("parameter") == "front_setback_ft" for r in matching_rows)
@@ -273,6 +280,7 @@ class RuleRetriever:
         marla: float,
         sqyd: float,
         include_unverified: bool = True,
+        scope: Optional[str] = None,
     ) -> str:
         """Return the human-readable area bracket label from rules_table.jsonl for (authority, marla/sqyd)."""
         all_rows = _load_rules_table()
@@ -287,6 +295,8 @@ class RuleRetriever:
             if status != "verified_quote" and not include_unverified:
                 continue
             if "setback" not in r.get("parameter", "") and "coverage" not in r.get("parameter", ""):
+                continue
+            if scope and r.get("scope") != scope:
                 continue
             p_min, p_max = r.get("plot_min_marla"), r.get("plot_max_marla")
             s_min, s_max = r.get("plot_min_sqyd"), r.get("plot_max_sqyd")

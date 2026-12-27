@@ -23,7 +23,8 @@ SKIP = {"outdoor", "circulation", "void", "open"}
 SIZES = {"3m": 3, "5m": 5, "7m": 7, "8m": 8, "10m": 10, "10mc": 10, "10ms": 10, "12m": 12, "1k": 20, "1kc": 20, "2k": 40}      # marla of 225 sq ft
 PARAMS = {"front_setback_ft": "front", "rear_setback_ft": "rear", "side_setback_ft": "side",
           "max_ground_coverage_pct": "coverage", "max_storeys_excl_basement": "storeys", "max_height_ft": "height"}
-NAMES = {"LDA": "LDA Lahore", "DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad and Rawalpindi"}
+NAMES = {"LDA": "LDA Lahore", "DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad and Rawalpindi",
+         "PDA": "PDA Peshawar", "DHA_PESHAWAR": "DHA Peshawar", "QDA": "Quetta"}
 
 
 def _num(s):
@@ -39,15 +40,19 @@ def rules():
     with open("data/rules/rules_table.csv", encoding="utf-8-sig", newline="") as fh:
         for r in csv.DictReader(fh):
             a, p = r["authority"], PARAMS.get(r["parameter"])
+            if r["parameter"] == "rear_open_space_pct_of_plot" and r["scope"] == "approved_scheme" and (a, r["plot_label"]) in out:
+                out[(a, r["plot_label"])]["rear_note"] = f"{r['value']}% of the plot"
             if r["status"] != "verified_quote" or a not in NAMES or not p or not str(r["in_force"]).startswith("yes"):
                 continue
-            if a == "LDA" and r["scope"] != "approved_scheme":
+            if (a == "LDA" and r["scope"] != "approved_scheme") or r["scope"] == "outside_approved_scheme":
                 continue
             band = r["plot_label"]
             lo, hi = _num(r["plot_min_marla"]), _num(r["plot_max_marla"])
             row = out.setdefault((a, band), {"authority": NAMES[a], "band": band, "document": r["document"], "sources": [],
                                              "marla": [lo, hi], "sqyd": [_num(r["plot_min_sqyd"]), _num(r["plot_max_sqyd"])]})
             row[p] = _num(r["value"])
+            if a in ("PDA", "DHA_PESHAWAR", "QDA"):      # "above 7 up to 10": the upper edge belongs to the band
+                row["upto"], row["marla_sqft"] = True, _num(r["marla_sqft"]) or 225.0
             if p == "side" and "both" in r["condition"]:
                 row["side_note"] = "both sides"
             elif p == "side" and "one side" in r["condition"]:

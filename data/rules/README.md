@@ -7,13 +7,16 @@ that page (`data/source_docs/_text/`). This table is the only source of regulati
 Files: `rules_table.csv` (open in Excel), `rules_table.jsonl` (same rows, for code), `validate_rules.py`,
 `crosscheck_pakistan_building_rules.md`.
 
-## Coverage (604 rows; updated 18 Nov 2026)
+## Coverage (791 rows; updated 27 Dec 2026)
 | Authority | Source document | Edition / standing | Rows | Use |
 |---|---|---|---:|---|
 | LDA (Lahore) | LDA Building & Zoning Regulations 2019 (amended to 28-01-2020) | latest available | 83 | normal |
 | DHA_LAHORE | DHA Lahore Construction & Development Regulations 2026 (20 Apr 2026) | latest available | 52 | normal |
 | RDA (Rawalpindi) | RDA Building & Zoning Regulations 2007 | 2007 edition; later amendments not checked | 30 | normal, with edition note |
 | DHA_ISB_RWP | DHA Islamabad & Rawalpindi Revised Byelaws & Regulations 2022 (updated 2023) | latest available | 37 | normal |
+| PDA (Peshawar) | PDA (Building Control) Regulations 2024, KP Gazette 23 Dec 2024 | latest available | 81 | normal |
+| DHA_PESHAWAR | DHA Peshawar (Construction & Development) Regulations of 2025 | notification day and month blank in the copy | 52 | normal, with edition note |
+| QDA (Quetta) | Balochistan Building Control and Town Planning Rules 2022 | province-wide; QDA may have its own rules | 54 | normal, with note |
 | BAHRIA_RWP_ISB | Bahria Town Building Byelaws 2008-2009 (Rawalpindi/Islamabad) | unofficial copy | 57 | with warning |
 | CDA (Islamabad) | Schedule-1 residential zoning (121), Schedule-2 minimum space standards (17), Schedule-5 private schemes (119) | secondary copy, read from page images | 257 | with warning |
 | CDA | ICT Building Control Regulations 2020, amendments 2023 (S.R.O. 1074(I)/2023) | scanned (OCR) | 7 | with warning |
@@ -34,6 +37,9 @@ The engine raises `RulesUnavailable` for these instead of borrowing another auth
 | DHA_LAHORE | verified_quote | 52 |
 | LDA | verified_quote | 83 |
 | RDA | verified_quote | 30 |
+| PDA | verified_quote | 81 |
+| DHA_PESHAWAR | verified_quote | 52 |
+| QDA | verified_quote | 54 |
 
 Status meaning:
 - `verified_quote` - quote found verbatim on the page of a text PDF.
@@ -53,11 +59,22 @@ Status meaning:
 - CDA `cda_sectors` (Schedule-1, by frontage band then sq yd), `cda_private_schemes` (Schedule-5), `cda_all`
   (Schedule-2 minimum sizes), `ict_residential_sectors` (2020 regulations, amendments 2023),
   `ict_residential_sectors_1993` (superseded).
+- PDA `approved_scheme` (Schedule-1, default) and `outside_approved_scheme` (Schedule-2, only when the brief says the plot is outside
+  an approved scheme). DHA Peshawar `dhap_residential`. Quetta `balochistan_residential`.
 
 ## Plot bands
 `plot_min_marla` inclusive; `plot_max_marla` exclusive unless `max_inclusive` is true; empty = no limit. LDA and DHA Lahore use 1 marla = 225 sq ft.
 
+For PDA (1 marla = 272.25 sq ft), DHA Peshawar (225) and Quetta the bands read "above X up to Y": a plot of exactly the shared size
+belongs to the smaller band.
+
 ## Interpretations to confirm
+- PDA Schedules name no front or side space for small plots: stored as 0 with a `condition`; setbacks notified on main roads still apply.
+- PDA `max_storeys_excl_basement = 2` is derived from "should look like two storey from the front" and the 30 ft limit (2.4 vi).
+- PDA gives two heights: 30 ft without mumty (2.4 vi) and 36 ft from the road to the top of the parapet (2.10). Both are stored.
+- PDA up to 3 marla: "20% Open Space at Back Side" is stored as `rear_open_space_pct_of_plot`; the engine turns it into a rear strip.
+- Quetta table 6.1 heads the footprint row "minimum"; read as the maximum footprint. It does not define a marla: 225 sq ft is used.
+- Quetta: ground + 2 is allowed on 2 to 5 marla, but the 30 ft limit for residential buildings in Quetta City leaves room for two storeys.
 - DHA clause 22: for 5-10 marla the table lists one SIDE value only; stored as one side space (`condition` says so).
 - DHA `max_storeys_excl_basement = 2` is derived from "second floor not permitted" (23 a).
 - LDA 5.1.10 boundary wall text says "should exceed 7ft"; read as a 7 ft maximum (needs_review in condition).

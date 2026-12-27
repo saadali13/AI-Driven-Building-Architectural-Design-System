@@ -44,7 +44,7 @@ RATIO = {
 }
 CITY_OF_AUTH = {"DHA_LAHORE": "Lahore", "LDA": "Lahore", "DHA": "Lahore", "CDA": "Islamabad",
                 "RDA": "Rawalpindi", "KDA": "Karachi", "SBCA": "Karachi", "DHA_KARACHI": "Karachi",
-                "FDA": "Faisalabad", "MDA": "Multan", "PDA": "Peshawar", "DHA_ISLAMABAD": "Islamabad"}
+                "FDA": "Faisalabad", "MDA": "Multan", "PDA": "Peshawar", "DHA_PESHAWAR": "Peshawar", "QDA": "Quetta", "DHA_ISLAMABAD": "Islamabad"}
 
 
 def _knowledge_overlay(kind, rows):

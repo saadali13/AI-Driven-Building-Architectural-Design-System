@@ -211,7 +211,9 @@ Found a weakness? Please report it privately through [GitHub security advisories
 
 ## Data
 
-Reference data in `data/db/archicraft.sqlite` (read-only verified counts):
+The rules the design engine uses are in `data/rules/rules_table.csv`: **791 rows, 389 of them `verified_quote`**. On 27 December 2026 it gained **PDA Peshawar** (81 rows), **DHA Peshawar** (52) and **Quetta** (Balochistan Rules 2022, 54). Karachi still uses general figures with a warning.
+
+Reference data in `data/db/archicraft.sqlite`, the older search copy (read-only verified counts):
 
 - **604 bylaw rules** (`rules` table), including **202** with `verified_quote` status (`7` `verified_quote_ocr_needs_human_check`, `5` `verified_quote_unofficial_copy`, `52` `read_from_page_image_needs_check`, `257` `secondary_copy_image_read_needs_check`, `81` `reference_only_superseded`).
 - **Authorities covered:**

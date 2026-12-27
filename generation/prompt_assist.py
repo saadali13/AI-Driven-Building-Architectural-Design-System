@@ -76,6 +76,8 @@ _READABLE_AUTHORITY = {
     "FDA": "FDA",
     "MDA": "MDA",
     "PDA": "PDA",
+    "DHA_PESHAWAR": "DHA Peshawar",
+    "QDA": "QDA",
 }
 
 _CITY_RE = re.compile(

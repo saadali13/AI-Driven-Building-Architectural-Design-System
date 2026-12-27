@@ -69,6 +69,7 @@ export const CITIES: CityChoice[] = [
   { id: 'dha-isb', label: 'DHA Islamabad / Rawalpindi', phrase: 'DHA Islamabad', re: /\bdha\s+(?:islamabad|rawalpindi|isb|pindi)\b/i },
   { id: 'dha-lhr', label: 'DHA Lahore', phrase: 'DHA Lahore', re: /\bdha\s+(?:lahore|lhr)\b/i },
   { id: 'dha-khi', label: 'DHA Karachi', phrase: 'DHA Karachi', re: /\bdha\s+(?:karachi|khi)\b/i },
+  { id: 'dha-pew', label: 'DHA Peshawar', phrase: 'DHA Peshawar', re: /\bdha\s+(?:peshawar|pew)\b/i },
   { id: 'dha', label: 'DHA', phrase: 'DHA', re: /\bdha\b/i, hidden: true },
   { id: 'bahria-khi', label: 'Bahria Town Karachi', phrase: 'Bahria Town Karachi', re: /\bbahria(?:\s+town)?\s+karachi\b/i },
   { id: 'bahria-lhr', label: 'Bahria Town Lahore', phrase: 'Bahria Town Lahore', re: /\bbahria(?:\s+town)?\s+lahore\b/i, hidden: true },

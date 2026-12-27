@@ -191,6 +191,13 @@ def get_building_section_profile(bylaw_context: Optional[Any] = None, authority:
     slab = DEFAULT_SLAB_THICKNESS_FT
     prov["slab_thickness_ft"] = ENGINEERING_DEFAULT_LABEL
 
+    # a stated minimum height to the roof slab (DHA Peshawar, two storeys) can ask for slightly taller floors
+    if "min_height_to_roof_ft" in rules and int((bylaw_context.get("storeys") if isinstance(bylaw_context, dict) else getattr(bylaw_context, "storeys", 0)) or 0) == 2:
+        h_min, h_cit = _get_r_val_cit(rules["min_height_to_roof_ft"])
+        need = round((h_min - plinth) / 2.0 - slab, 2)
+        if need > clear_h:
+            clear_h, prov["floor_clear_height_ft"] = need, h_cit
+
     # 4. Floor-to-Floor Height
     fl_to_fl = clear_h + slab
     prov["floor_to_floor_height_ft"] = f"{clear_h:.1f} ft clear + {slab:.1f} ft slab ({prov['floor_clear_height_ft']})"

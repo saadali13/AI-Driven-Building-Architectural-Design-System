@@ -42,6 +42,9 @@ DOC_LINKS: Dict[str, Dict[str, str]] = {
                     "copy": "https://khalidzafar.com/wp-content/files_mf/1685711737LDAAmendedBuildingRegulations2019.pdf"},
     "dha_lhr_2026": {"official": "https://dhalahore.org/wp-content/uploads/2026/04/20-Apr-2026-Byelaws-final.pdf"},
     "dhair_2022_2023": {"official": "https://dhai-r.com.pk/storage/app/media/dhairbyelawsregulations2022revised2023.pdf"},
+    "pda_bcr2024": {"official": "https://pda.kp.gov.pk/uploads/downloads/pdf-attchment-eb8ee58e1da100cb9601e30fce2aaed4.pdf"},
+    "dhap_2025": {"official": "https://www.dhapeshawar.org/Content/Pdf/Amended%20DHAP%20Regulations%20final.pdf"},
+    "bal_bctpr2022": {"official": "https://balochistan.gov.pk/wp-content/uploads/2024/11/Balochistan-Building-Control-And-Town-Planning-Rules-2022-2022.pdf"},
     "cda_rszr1993": {"official": "https://www.cda.gov.pk/Assets/pdf/1699885249_b05cb0e0_abed_43cf_8916_685822960e8d_.pdf"},
     "cda_bcr2020_amend2023": {"official": "https://cda.gov.pk/lawsAndRegulations"},
     "cda_schedule1_primarc": {"official": "https://cda.gov.pk/lawsAndRegulations"},
@@ -154,8 +157,11 @@ def _row_by_id(rule_id: str) -> Optional[Dict[str, str]]:
 _PARAM_LABEL = {"front_setback_ft": "Front setback", "rear_setback_ft": "Rear setback",
                 "side_setback_ft": "Side setback", "side1_setback_ft": "Side setback (side 1)",
                 "side2_setback_ft": "Side setback (side 2)", "max_ground_coverage_pct": "Ground coverage",
-                "max_storeys": "Storeys", "max_height_ft": "Building height",
+                "max_storeys": "Storeys", "max_height_ft": "Building height", "max_far": "Total floor area",
                 "min_kitchen_area_sqft": "Kitchen area (minimum)", "min_habitable_room_area_sqft": "Room area (minimum)"}
+
+
+_NOT_COVERED = ("outdoor", "lawn", "open", "ots", "void", "pool", "terrace", "garden", "passage", "porch", "balcony")
 
 
 def report(layout: Dict[str, Any]) -> Dict[str, Any]:
@@ -212,7 +218,8 @@ def report(layout: Dict[str, Any]) -> Dict[str, Any]:
             porch = sum(float(r.get("w_ft") or 0) * float(r.get("l_ft") or 0)
                         for f in (layout.get("floors") or [])[:1] for r in f.get("rooms", []) if r.get("category") == "porch")
             bare = round(max(0.0, 100.0 * (float(m["footprint_sqft"]) - porch) / plot), 1)
-            quote = str((cites.get("max_ground_coverage_pct") or {}).get("quote") or "").lower()
+            cite_cov = cites.get("max_ground_coverage_pct") or {}
+            quote = (str(cite_cov.get("quote") or "") + " " + str((_row_by_id(cite_cov.get("rule_id", "")) or {}).get("condition") or "")).lower()
             limit = float(cov) + 0.5
             if pct <= limit:
                 met_, shown = True, f"{pct:g} %"
@@ -223,6 +230,25 @@ def report(layout: Dict[str, Any]) -> Dict[str, Any]:
             add("max_ground_coverage_pct", f"at most {float(cov):g} %", shown, met_, unit="")
             if met_ is None:
                 items[-1]["note"] = "Ask the authority whether an open car porch counts towards coverage."
+    if b.get("max_far") and auth in ("PDA", "QDA"):
+        plot = float(layout.get("plot_width_ft") or 0) * float(layout.get("plot_length_ft") or 0)
+        if plot:
+            total = sum(float(r.get("w_ft") or 0) * float(r.get("l_ft") or 0) for f in (layout.get("floors") or []) for r in f.get("rooms", [])
+                        if str(r.get("category", "")).lower() not in _NOT_COVERED and "PASSAGE" not in str(r.get("name", "")).upper())
+            far = round(total / plot, 2)
+            add("max_far", f"at most {float(b['max_far']):g} x plot area", f"{far:g} x plot area ({total:,.0f} sq ft on all floors)",
+                far <= float(b["max_far"]) + 0.01, unit="")
+    if b.get("max_height_ft") and auth in ("PDA", "DHA_PESHAWAR", "QDA"):
+        from generation.engineering_defaults import get_building_section_profile
+        sp_ = get_building_section_profile(b, auth)
+        h = sp_.plinth_height_ft + int(layout.get("storeys") or 1) * sp_.floor_to_floor_height_ft
+        if auth == "PDA":
+            h, where = h + sp_.parapet_height_ft, "to the top of the parapet"
+        elif auth == "DHA_PESHAWAR":
+            h, where = h + sp_.mumty_height_ft, "to the top of the stair hall"
+        else:
+            where = "to the roof slab"
+        add("max_height_ft", f"at most {float(b['max_height_ft']):g} ft", f"{h:g} ft {where}", h <= float(b["max_height_ft"]) + 0.01, unit="")
     if b.get("max_storeys"):
         st = int(layout.get("storeys") or 0)
         add("max_storeys", f"at most {int(b['max_storeys'])}", st, st <= int(b["max_storeys"]), unit="",

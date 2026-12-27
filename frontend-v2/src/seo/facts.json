@@ -1926,6 +1926,528 @@
    ],
    "storeys": 2.0,
    "height": 37.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Upto 3-Marla",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    0.0,
+    3.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 0.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear_note": "20% of the plot",
+   "side": 0.0,
+   "coverage": 80.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Above 3-Marla up to 7-Marla",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    3.0,
+    7.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 0.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear": 10.0,
+   "side": 0.0,
+   "coverage": 75.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Above 7-Marla up to 10-Marla",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    7.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear": 10.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 65.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Above 10-Marla upto 1-Kanal",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    10.0,
+    20.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear": 10.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 62.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Above 1-Kanal upto 2-Kanal",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    20.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear": 15.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 55.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "Above 2-Kanal",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause Schedule-1, page 21"
+   ],
+   "marla": [
+    40.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 30.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "rear": 15.0,
+   "side": 8.0,
+   "side_note": "both sides",
+   "coverage": 30.0
+  },
+  {
+   "authority": "PDA Peshawar",
+   "band": "all residential",
+   "document": "Peshawar Development Authority (Building Control) Regulations, 2024 (KP Gazette, 23 Dec 2024)",
+   "sources": [
+    "clause 2.4 (vi), page 24",
+    "clause 2.10, page 28"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 2.0,
+   "upto": true,
+   "marla_sqft": 272.25,
+   "height": 36.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Up to 6 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    0.0,
+    6.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 5.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 0.0,
+   "coverage": 85.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 6 up to 9 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    6.0,
+    9.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 7.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 3.0,
+   "side": 3.0,
+   "side_note": "one side",
+   "coverage": 75.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 9 up to 15 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    9.0,
+    15.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 70.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 15 up to 25 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    15.0,
+    25.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 7.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 68.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 25 up to 35 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    25.0,
+    35.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 18.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 10.0,
+   "side": 6.0,
+   "side_note": "both sides",
+   "coverage": 65.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 35 up to 60 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    35.0,
+    60.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 12.0,
+   "side": 8.0,
+   "side_note": "both sides",
+   "coverage": 60.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "Above 60 Marla",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 2, clause 51, page 45"
+   ],
+   "marla": [
+    60.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 30.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 15.0,
+   "side": 10.0,
+   "side_note": "both sides",
+   "coverage": 55.0
+  },
+  {
+   "authority": "DHA Peshawar",
+   "band": "all residential",
+   "document": "DHA Peshawar (Construction & Development) Regulations of 2025",
+   "sources": [
+    "clause Table 4, clause 53, page 47",
+    "clause 72, page 50"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "storeys": 2.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "height": 37.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "Up to 2 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    0.0,
+    2.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 0.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 0.0,
+   "side": 0.0,
+   "coverage": 90.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "2 to 5 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    2.0,
+    5.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 0.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 0.0,
+   "side": 0.0,
+   "coverage": 90.0,
+   "storeys": 3.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "5 to 8 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    5.0,
+    8.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 7.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 5.0,
+   "side": 0.0,
+   "coverage": 65.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "8 to 10 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    8.0,
+    10.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 10.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 70.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "10 to 20 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    10.0,
+    20.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 10.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 10.0,
+   "side": 5.0,
+   "side_note": "one side",
+   "coverage": 70.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "20 to 40 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    20.0,
+    40.0
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 15.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 10.0,
+   "side": 5.0,
+   "side_note": "both sides",
+   "coverage": 70.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "Above 40 Marla",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause Rule 28, Table 6.1, page 57"
+   ],
+   "marla": [
+    40.0,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "front": 20.0,
+   "upto": true,
+   "marla_sqft": 225.0,
+   "rear": 15.0,
+   "side": 10.0,
+   "side_note": "both sides",
+   "coverage": 60.0,
+   "storeys": 2.0
+  },
+  {
+   "authority": "Quetta",
+   "band": "all residential",
+   "document": "Balochistan Building Control and Town Planning Rules, 2022 (notified 14 June 2022)",
+   "sources": [
+    "clause 13 (1), page 41"
+   ],
+   "marla": [
+    null,
+    null
+   ],
+   "sqyd": [
+    null,
+    null
+   ],
+   "height": 30.0,
+   "upto": true,
+   "marla_sqft": 225.0
   }
  ],
  "builders": [
