@@ -54,11 +54,8 @@ export const MiniPlan: React.FC<{
             const fs = Math.min(2.3, r.w / Math.max(3.4, t.length * 0.62), r.l / 1.7);
             return (
               <g key={`${r.n}-${i}`}>
-                <rect
-                  x={r.x}
-                  y={y}
-                  width={r.w}
-                  height={r.l}
+                <polygon
+                  points={(r.p || [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.l], [r.x, r.y + r.l]]).map(([px, py]) => `${px},${l - py}`).join(' ')}
                   fill={green ? '#C8D8B4' : open ? '#ECEBE4' : FILL[r.c] || '#E5E1D8'}
                   stroke={open ? 'none' : '#2B353C'}
                   strokeWidth={0.55}

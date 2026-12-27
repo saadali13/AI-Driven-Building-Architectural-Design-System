@@ -415,7 +415,7 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                             boxes.append(_box("roof_tiles", xa, xb, min(y0_, y1_) - 0.9, max(y0_, y1_) + 0.9,
                                               z0, z1, col, "clay_tile"))
         elif c == "lights":
-            door = next((o for o in openings if o["kind"] == "main_door" and o["level"] == 0), None)
+            door = next((o for o in openings if o["kind"] == "main_door" and o["level"] == 0 and not o.get("slant")), None)
             if door:
                 for lx in (door["x0"] - 0.8, door["x1"] + 0.5):
                     boxes.append(_box("light", lx, lx + 0.3, door["y"] - 0.4, door["y"], door["z1"] - 0.9,

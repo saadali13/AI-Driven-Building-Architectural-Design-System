@@ -71,6 +71,7 @@ from generation.engineering_defaults import (
 from generation.timing_instrument import time_stage
 from generation import massing_render
 from generation.pakistan_rag import build_planner_context
+from generation import angled
 from generation.plan_geometry_engine import (
     EXT_WALL, _pt, analyse_layout, build_wall_geometry, classify_room,
     format_issues_for_llm, is_enclosed, room_clear_rect,
@@ -365,7 +366,7 @@ def draw_door(ax, d: Dict[str, Any], lw: float):
     face = hi if into > 0 else lo
 
     def P(along, across):
-        return _pt(o, along, across)
+        return angled.at(d, along, across)
 
     for a in (s, e):
         p1, p2 = P(a, lo), P(a, hi)
@@ -396,7 +397,7 @@ def draw_window(ax, w: Dict[str, Any], lw: float):
     lo, hi = float(w["band"][0]), float(w["band"][1])
 
     def seg(c, width, color=INK_BLACK):
-        p1, p2 = _pt(o, s, c), _pt(o, e, c)
+        p1, p2 = angled.at(w, s, c), angled.at(w, e, c)
         ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=color, linewidth=width, zorder=9)
 
     seg(lo, lw * 0.8)
@@ -407,7 +408,7 @@ def draw_window(ax, w: Dict[str, Any], lw: float):
         seg(lo + (hi - lo) * 0.38, lw * 0.6, INK_MID)
         seg(lo + (hi - lo) * 0.62, lw * 0.6, INK_MID)
     for a in (s, e):
-        p1, p2 = _pt(o, a, lo), _pt(o, a, hi)
+        p1, p2 = angled.at(w, a, lo), angled.at(w, a, hi)
         ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=INK_BLACK, linewidth=lw * 0.8, zorder=9)
 
 
@@ -947,7 +948,7 @@ def _draw_floor_on_axis(ax, layout: Dict[str, Any], floor_idx: int, is_furnishin
     for d in doors:
         draw_door(ax, d, lw_gen)
         if d.get("room_id") in gate_ids or d.get("from_id") in gate_ids:
-            gx, gy = _pt(d["orient"], (d["s"] + d["e"]) / 2.0, d["coord"])
+            gx, gy = angled.middle(d)
             ax.text(gx, gy, "GATE", ha="center", va="center", fontsize=fs * 0.6, fontweight="bold",
                     color=INK_BLACK, zorder=12, bbox=dict(boxstyle="square,pad=0.1", facecolor=ROOM_WHITE,
                                                           edgecolor=INK_BLACK, linewidth=0.5))
@@ -2549,11 +2550,13 @@ def synthesize_design(
                 typo_layout["program_override"] = dict(_po)
             # the same brief again, from this client or another one, gets a new house and not the last one redrawn
             _own = kwargs.get("variety_owner")
+            _turn = _v_idx if _own is None else None
             if _own is not None and not _change and typo_layout.get("success"):
                 try:
                     from generation import variety as _var
                     _bk = _var.brief_key(ctx["brief"], ctx["W"], ctx["L"])
                     _front_v = typo_layout.get("front_variation") or _var.front_for(_own, _bk, len(_var.given(typo_layout)))
+                    _turn = len(_var.given(typo_layout))
                     if _prog_obj is None:
                         typo_layout = _var.choose_new(
                             typo_layout, lambda k: _program_solve(**dict(_solve_kw, variant_index=_v_idx + k),
@@ -2562,6 +2565,17 @@ def synthesize_design(
                     typo_layout["front_variation"] = _front_v
                 except Exception as _e_var:
                     print(f"[variety] skipped: {_e_var}")
+            # slanted and round corners: when the brief asks for them, else on every second design of a kind of house
+            if not _change and typo_layout.get("success"):
+                try:
+                    from generation import angle_planner as _angles
+                    _mode = _angles.wish(ctx["brief"])
+                    if _mode is None and (_turn % 2 == 0 if _own is not None else (_turn or 0) % 2 == 1):
+                        _mode = "angle"
+                    if _mode:
+                        typo_layout = _angles.apply(typo_layout, _mode)
+                except Exception as _e_ang:
+                    print(f"[angles] straight plan kept: {_e_ang}")
         if typo_layout.get("status") == "NEEDS_USER_CHOICE":
             # the client's site instructions conflict: ask, with options that were designed and checked
             qs = typo_layout.get("questions", [])

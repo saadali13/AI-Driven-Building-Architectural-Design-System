@@ -67,6 +67,9 @@ def _format_feet_inches(val_ft: float) -> str:
     return f"{sign}{ft}'-{inches}\""
 
 
+PATCH_FILL = {"floor": "#FFFFFF", "grass": "#EEF5E6", "paved": "#F8FAFC", "terrace": "#F4EFE6", "bath": "#F1F5F9"}
+
+
 class DrawingModelGenerator:
     """Compiles the single canonical drawing model from layout geometry."""
 
@@ -305,11 +308,13 @@ class DrawingModelGenerator:
         # 3. DOORS WITH ACCURATE SWEPT ARCS & TAGS
         # ---------------------------------------------------------------------
         door_primitives: List[Dict[str, Any]] = []
+        from generation import angled
         door_schedule: List[Dict[str, Any]] = []
 
         for di, d in enumerate(raw_doors):
             if "orient" in d and ("coord" in d or "s" in d):
                 is_h = str(d.get("orient", "h")).lower() == "h"
+                slanted = d.get("orient") == "d"
                 dw = float(d.get("width", float(d.get("e", 0)) - float(d.get("s", 0)) or 3.0))
                 if is_h:
                     dx = float(d.get("s", 0))
@@ -319,7 +324,11 @@ class DrawingModelGenerator:
                     dx = float(d.get("coord", 0))
                     dy = float(d.get("s", 0))
                     wall = "east"
+                if slanted:
+                    dx, dy = angled.middle(d)
+                    wall = "slanted"
             else:
+                slanted = False
                 dx = float(d.get("x_ft", d.get("x", 0)))
                 dy = float(d.get("y_ft", d.get("y", 0)))
                 dw = float(d.get("w_ft", d.get("width_ft", d.get("width", 3.0))))
@@ -340,7 +349,14 @@ class DrawingModelGenerator:
                     hinges = [("s", s_, (e_ - s_) / 2.0), ("e", e_, (e_ - s_) / 2.0)]
                 if kind not in ("arch", "gate"):
                     for side, at, wl in hinges:
-                        if is_h:
+                        if slanted:
+                            hp = list(angled.at(d, at, 0.0))
+                            tip = list(angled.at(d, at, wl))
+                            sgn = 1.0 if side == "s" else -1.0
+                            shut = angled.at(d, at + sgn * wl, 0.0)
+                            a_open = math.degrees(math.atan2(tip[1] - hp[1], tip[0] - hp[0])) % 360.0
+                            a_closed = math.degrees(math.atan2(shut[1] - hp[1], shut[0] - hp[0])) % 360.0
+                        elif is_h:
                             hp = [at, c_]
                             tip = [at, c_ + into * wl]
                             a_closed = 0.0 if side == "s" else 180.0
@@ -350,7 +366,7 @@ class DrawingModelGenerator:
                             tip = [c_ + into * wl, at]
                             a_closed = 90.0 if side == "s" else 270.0
                             a_open = 0.0 if into > 0 else 180.0
-                        if (a_open - a_closed) % 360.0 == 90.0:
+                        if abs((a_open - a_closed) % 360.0 - 90.0) < 1.0:
                             t1, t2 = a_closed, a_closed + 90.0
                         else:
                             t1, t2 = a_open, a_open + 90.0
@@ -373,7 +389,7 @@ class DrawingModelGenerator:
                 "arc_end_deg": leaves[0]["theta2"] if leaves else swing_deg,
                 "leaves": leaves,
                 "kind": kind,
-                "opening": ([[float(d["s"]), float(d["coord"])], [float(d["e"]), float(d["coord"])]] if is_h else
+                "opening": [list(d["p0"]), list(d["p1"])] if slanted else ([[float(d["s"]), float(d["coord"])], [float(d["e"]), float(d["coord"])]] if is_h else
                             [[float(d["coord"]), float(d["s"])], [float(d["coord"]), float(d["e"])]])
                            if ("orient" in d and "coord" in d) else None,
                 "room_id": d.get("room_id"),
@@ -398,6 +414,7 @@ class DrawingModelGenerator:
         for wi, w in enumerate(raw_windows):
             if "orient" in w and ("coord" in w or "s" in w):
                 is_h = str(w.get("orient", "h")).lower() == "h"
+                slanted = w.get("orient") == "d"
                 ww = float(w.get("width", float(w.get("e", 0)) - float(w.get("s", 0)) or 4.0))
                 if is_h:
                     wx = float(w.get("s", 0))
@@ -407,7 +424,11 @@ class DrawingModelGenerator:
                     wx = float(w.get("coord", 0))
                     wy = float(w.get("s", 0))
                     wall = "east"
+                if slanted:
+                    wx, wy = w["p0"]
+                    wall = "slanted"
             else:
+                slanted = False
                 wx = float(w.get("x_ft", w.get("x", 0)))
                 wy = float(w.get("y_ft", w.get("y", 0)))
                 ww = float(w.get("w_ft", w.get("width_ft", w.get("width", 4.0))))
@@ -417,7 +438,10 @@ class DrawingModelGenerator:
             # 3-line glazing: exterior sill line, center glass pane, interior casing line
             is_horizontal = "north" in wall or "south" in wall
             sill_offset = 0.25
-            if is_horizontal:
+            if slanted:
+                line_ext, line_glass, line_int = ([list(angled.at(w, 0.0, k)), list(angled.at(w, ww, k))]
+                                                  for k in (-sill_offset, 0.0, sill_offset))
+            elif is_horizontal:
                 line_ext = [[wx, wy - sill_offset], [wx + ww, wy - sill_offset]]
                 line_glass = [[wx, wy], [wx + ww, wy]]
                 line_int = [[wx, wy + sill_offset], [wx + ww, wy + sill_offset]]
@@ -615,6 +639,24 @@ class DrawingModelGenerator:
                     "tile_size_ft": 2.0,
                     "label": "Paved Driveway",
                 })
+
+        # floor finish of the slanted corners: a corner that changed hands takes the finish of its new room
+        by_rid = {str(r.get("id")): r for r in regular_rooms}
+        for r in regular_rooms:
+            for add in r.get("adds") or []:
+                giver = by_rid.get(str(add.get("from")), {})
+                patterns = {h["pattern"]: h for h in hatch_primitives}
+                cat = str(r.get("category") or "").lower()
+                nm = str(r.get("name", "")).upper()
+                fill = PATCH_FILL["paved"] if any(k in nm for k in ("DRIVE", "PORCH", "PAVED", "PATH")) else \
+                    PATCH_FILL["grass"] if cat == "outdoor" and floor_idx == 0 else \
+                    PATCH_FILL["terrace"] if any(k in nm for k in ("TERRACE", "BALCONY")) else \
+                    PATCH_FILL["bath"] if cat == "bath" else PATCH_FILL["floor"]
+                if patterns or giver:
+                    hatch_primitives.append({"pattern": "patch", "poly": add["poly"], "fill": fill,
+                                             "bbox": [min(p[0] for p in add["poly"]), min(p[1] for p in add["poly"]),
+                                                      max(p[0] for p in add["poly"]), max(p[1] for p in add["poly"])],
+                                             "label": "Slanted corner"})
 
         # ---------------------------------------------------------------------
         # 8. 4-SIDED ARCHITECTURAL DIMENSION CHAINS

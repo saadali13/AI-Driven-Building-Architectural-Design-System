@@ -26,6 +26,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from generation import angled as _angled
 from generation.dxf_elevation import ELEV_LAYERS, draw_front_elevation, ft_in
 
 LAYERS: List[Tuple[str, int, int, str]] = [
@@ -158,15 +159,12 @@ def _dim(msp, p1, p2, base, vertical: bool, layer: str = "A-ANNO-DIMS") -> None:
 
 def _roof_lines(msp, layout: Dict[str, Any], level: int, dx: float) -> None:
     """Edges the room walls do not show: the parapet round the roof (roof plan) and terrace / balcony edges."""
-    from shapely.geometry import box
     from shapely.ops import unary_union
     floors = {int(f.get("level", i)): f for i, f in enumerate(layout.get("floors") or [])}
     storeys = int(layout.get("storeys") or max(1, len(floors) - 1))
     open_c = {"outdoor", "ots", "pool", "lawn", "open", "void", "terrace", "balcony", "garden", "passage"}
 
-    def rc(r):
-        return box(float(r["x_ft"]), float(r["y_ft"]), float(r["x_ft"]) + float(r["w_ft"]),
-                   float(r["y_ft"]) + float(r["l_ft"]))
+    rc = _angled.shape
 
     def double(g, t):
         for p in getattr(g, "geoms", [g]):
@@ -499,7 +497,7 @@ def export_layout_dxf(layout: Dict[str, Any], out_path: str, front_spec: Optiona
                     s_, e_, c_ = float(o["s"]), float(o["e"]), float(o["coord"])
                 except (KeyError, TypeError, ValueError):
                     continue
-                mid = ((s_ + e_) / 2, c_) if o.get("orient") == "h" else (c_, (s_ + e_) / 2)
+                mid = _angled.middle(o) if o.get("orient") == "d" else ((s_ + e_) / 2, c_) if o.get("orient") == "h" else (c_, (s_ + e_) / 2)
                 for t in dm.get(key) or []:
                     seg = (t.get("glazing_lines") or [None, None])[len(t.get("glazing_lines") or [0, 0]) // 2] \
                         if key == "windows" else t.get("opening")

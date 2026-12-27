@@ -91,7 +91,9 @@ def render_drawing_model_to_axis(
         if hw <= 0 or hl <= 0:
             continue
 
-        if pat == "stipple_grass":
+        if pat == "patch":
+            ax.add_patch(MplPolygon(h["poly"], closed=True, facecolor=h["fill"], edgecolor="none", zorder=2.3))
+        elif pat == "stipple_grass":
             # Lawn: soft green wash + scattered grass tufts (three short strokes), like a landscape plan
             ax.add_patch(Rectangle((hx1, hy1), hw, hl, facecolor="#EEF5E6", edgecolor="none", zorder=2.0))
             step = 1.6 / max(0.5, h.get("density", 1.0))
@@ -209,14 +211,11 @@ def render_drawing_model_to_axis(
         else:
             if op and kind in ("arch", "gate"):
                 (ox1, oy1), (ox2, oy2) = op
-                horiz = abs(oy1 - oy2) < 1e-6
+                ln_ = math.hypot(ox2 - ox1, oy2 - oy1) or 1.0
+                ux, uy = -(oy2 - oy1) / ln_, (ox2 - ox1) / ln_
                 for off in (-0.25, 0.25):
-                    if horiz:
-                        ax.plot([ox1, ox2], [oy1 + off, oy2 + off], color=INK_DIMS, linewidth=lw_thin,
-                                linestyle=(0, (4, 3)), zorder=7)
-                    else:
-                        ax.plot([ox1 + off, ox2 + off], [oy1, oy2], color=INK_DIMS, linewidth=lw_thin,
-                                linestyle=(0, (4, 3)), zorder=7)
+                    ax.plot([ox1 + ux * off, ox2 + ux * off], [oy1 + uy * off, oy2 + uy * off], color=INK_DIMS,
+                            linewidth=lw_thin, linestyle=(0, (4, 3)), zorder=7)
             elif op:
                 (ox1, oy1), (ox2, oy2) = op
                 ax.plot([ox1, ox2], [oy1, oy2], color=INK_DIMS, linewidth=lw_thin * 0.8, zorder=6.9)

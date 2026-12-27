@@ -21,6 +21,8 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from generation import angled
+
 KEEP_OPTIONS_S = 3 * 24 * 3600
 FRONTS = ("v1", "v2", "v3", "v4", "v5")
 _OPEN = ("outdoor", "lawn", "open", "void", "ots", "pool", "terrace", "garden", "balcony")
@@ -127,8 +129,7 @@ def choose_new(first: Dict[str, Any], alternative: Callable[[int], Dict[str, Any
     `first`, or has a blank street face, is never taken for the sake of being different.
     """
     mine = list(used(owner, bkey).get("plans") or [])
-    me = _sha(owner)
-    others = [g["plan"] for g in given(first) if g.get("who") != me]
+    others = [g["plan"] for g in given(first)]           # other clients, and this one under other words
     if not mine and not others:
         return first
 
@@ -200,7 +201,7 @@ def _plan(layout: Dict[str, Any]) -> List[Dict[str, Any]]:
     floors = []
     for f in layout.get("floors", []):
         rooms = [{"n": str(r.get("name", "")), "c": str(r.get("category", "")), "x": round(float(r["x_ft"]), 2),
-                  "y": round(float(r["y_ft"]), 2), "w": round(float(r["w_ft"]), 2), "l": round(float(r["l_ft"]), 2)}
+                  "y": round(float(r["y_ft"]), 2), "w": round(float(r["w_ft"]), 2), "l": round(float(r["l_ft"]), 2), **({"p": r["poly"]} if r.get("poly") else {})}
                  for r in f.get("rooms", [])]
         floors.append({"level": int(f.get("level", 0)), "label": f.get("label"), "rooms": rooms})
     return floors
@@ -215,7 +216,7 @@ def _facts(layout: Dict[str, Any]) -> Dict[str, Any]:
             c, nm = str(r.get("category")), str(r.get("name", "")).upper()
             w, l_ = float(r["w_ft"]), float(r["l_ft"])
             if c not in _OPEN and "PASSAGE" not in nm:
-                covered += w * l_
+                covered += angled.area(r)
             if c == "bedroom":
                 beds.append((w * l_, w, l_))
             if c == "lounge":
@@ -241,6 +242,8 @@ def _points(layout: Dict[str, Any], facts: Dict[str, Any], others: List[Dict[str
         pts.append("Private court at the back")
     if concept == "wing":
         pts.append("Bedrooms in their own wing")
+    if layout.get("angles"):
+        pts.append("Round corners" if layout["angles"].get("mode") == "round" else "Slanted walls, with an angled entrance" if layout["angles"].get("entrance") else "Slanted walls")
 
     def area(s):
         a, b = s.split(" ft")[0].split(" x ")
@@ -336,6 +339,15 @@ def options(brief: str, w: float, l_: float, storeys: Optional[int], authority: 
             chosen.append(best[1])
             if flips:
                 turned.append(len(chosen) - 1)
+    # every second option shows the plan with slanted corners, unless the client wants them everywhere or nowhere
+    from generation import angle_planner
+    mode = angle_planner.wish(brief)
+    for i, lay in enumerate(chosen):
+        if mode in ("angle", "round") or (mode is None and i % 2 == 0):
+            try:
+                chosen[i] = angle_planner.apply(lay, mode or "angle", budget_s=3.0)
+            except Exception as e:
+                print(f"[variety] straight plan kept: {e}")
     facts = [_facts(c) for c in chosen]
     out = []
     token = uuid.uuid4().hex

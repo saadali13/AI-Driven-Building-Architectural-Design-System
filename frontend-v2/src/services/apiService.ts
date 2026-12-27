@@ -44,7 +44,7 @@ export interface GenerateDesignPayload {
 export interface LayoutPlanFloor {
   level: number;
   label?: string | null;
-  rooms: { n: string; c: string; x: number; y: number; w: number; l: number }[];
+  rooms: { n: string; c: string; x: number; y: number; w: number; l: number; p?: [number, number][] }[];
 }
 
 export interface InterviewTurn {

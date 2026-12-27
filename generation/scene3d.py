@@ -84,6 +84,15 @@ def _lines(geom) -> List[List[List[float]]]:
     return out
 
 
+def _shape(r):
+    from generation import angled
+    return angled.shape(r)
+
+
+def _ring(g):
+    return [[round(x, 3), round(y, 3)] for x, y in g.exterior.coords[:-1]]
+
+
 def _is_outside_door(o, rooms) -> bool:
     by_id = {r.get("id"): r for r in rooms}
     a, b = by_id.get(o.get("room_id")), by_id.get(o.get("from_id"))
@@ -97,6 +106,10 @@ def _door_of_leaf(lf, doors):
     hx, hy = lf["hinge"]
     for o in doors:
         band = o.get("band") or (float(o["coord"]) - 0.375, float(o["coord"]) + 0.375)
+        if o["orient"] == "d":
+            if min((hx - p[0]) ** 2 + (hy - p[1]) ** 2 for p in (o["p0"], o["p1"])) < 0.3:
+                return o
+            continue
         along, across = (hx, hy) if o["orient"] == "h" else (hy, hx)
         if min(abs(along - float(o["s"])), abs(along - float(o["e"]))) < 0.4 and \
                 min(band) - 0.4 <= across <= max(band) + 0.4:
@@ -235,7 +248,8 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                 scene["openings"].append({"id": o.get("id"), "level": lv, "kind": okind, "orient": o["orient"],
                                           "s": float(o["s"]), "e": float(o["e"]),
                                           "t0": float(min(band)), "t1": float(max(band)),
-                                          "z0": round(z0, 3), "sill": sill, "head": head, "top": round(wall_h, 3)})
+                                          "z0": round(z0, 3), "sill": sill, "head": head, "top": round(wall_h, 3),
+                                          **({"p0": o["p0"], "p1": o["p1"]} if o["orient"] == "d" else {})})
         outside = [o for o in (f.get("doors") or []) if "orient" in o and _is_outside_door(o, rooms)]
         for d in dm.get("doors", []):
             leaves = d.get("leaves") or []
@@ -247,6 +261,13 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
                     continue
                 # a door in an outside wall is shown closed, as a house stands (the walkthrough opens it)
                 hx, hy = lf["hinge"]
+                if o["orient"] == "d":
+                    p0_, p1_ = o["p0"], o["p1"]
+                    far = p1_ if (hx - p0_[0]) ** 2 + (hy - p0_[1]) ** 2 < (hx - p1_[0]) ** 2 + (hy - p1_[1]) ** 2 else p0_
+                    shut = far if len(leaves) == 1 else [(p0_[0] + p1_[0]) / 2.0, (p0_[1] + p1_[1]) / 2.0]
+                    scene["leaves"].append({"level": lv, "z0": round(z0, 3), "hinge": lf["hinge"], "tip": [round(v, 3) for v in shut],
+                                            "h": 7.5 if str(o.get("kind", "")).startswith("main") else 7.0, "ext": True, "open_tip": lf["tip"]})
+                    continue
                 s_, e_ = float(o["s"]), float(o["e"])
                 along = hx if o["orient"] == "h" else hy
                 end = (e_ if abs(along - s_) <= abs(along - e_) else s_) if len(leaves) == 1 else (s_ + e_) / 2.0
@@ -269,22 +290,33 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
             if lv >= 1 and ("PASSAGE" in nm or "LAWN" in nm or nm == "OPEN"):
                 continue
             finish = FLOOR_FINISH.get(c, "terrace_tile" if c in ("outdoor", "terrace", "balcony") else "marble")
-            for (px0, py0, px1, py1) in _cut((x0, y0, x1, y1), wells.get(lv)):      # open over a stair below
+            pieces = _cut((x0, y0, x1, y1), wells.get(lv))      # open over a stair below
+            if r.get("poly"):                                      # slanted or round corners: the floor follows the walls
+                g_ = _shape(r).difference(unary_union([box(*w) for w in wells.get(lv) or []]))
+                pieces = []
+                for p_ in getattr(g_, "geoms", [g_]):
+                    if p_.area > 0.05:
+                        b_ = p_.bounds
+                        scene["floors"].append({"level": lv, "x0": b_[0], "y0": b_[1], "x1": b_[2], "y1": b_[3], "poly": _ring(p_),
+                                                "z": porch_z if (lv == 0 and c == "porch") else round(z0, 3),
+                                                "finish": finish, "room": r.get("name")})
+            for (px0, py0, px1, py1) in pieces:
                 scene["floors"].append({"level": lv, "x0": px0, "y0": py0, "x1": px1, "y1": py1,
                                         "z": porch_z if (lv == 0 and c == "porch") else round(z0, 3),
                                         "finish": finish, "room": r.get("name")})
             if _is_enclosed(r) or c == "porch":
                 if lv == 0 and c == "porch":
-                    scene["porch_base"].append({"poly": [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], "h": porch_z})
+                    ring = _ring(_shape(r))
+                    scene["porch_base"].append({"poly": ring + ring[:1], "h": porch_z})
                 else:
-                    plinth_parts.setdefault(lv, []).append(box(x0, y0, x1, y1))
-                built.append(box(x0, y0, x1, y1))
+                    plinth_parts.setdefault(lv, []).append(_shape(r))
+                built.append(_shape(r))
                 top = z0 + (H["mumty"] if roof else H["ftf"])
                 for (px0, py0, px1, py1) in _cut((x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2), wells.get(lv + 1)):
                     scene["slabs"].append({"level": lv, "x0": px0, "y0": py0, "x1": px1, "y1": py1,
                                            "z": round(top - H["slab"], 3), "t": H["slab"]})
             scene["rooms"].append({"level": lv, "name": r.get("name"), "x0": x0, "y0": y0, "x1": x1, "y1": y1,
-                                   "enclosed": _is_enclosed(r), "category": c})
+                                   "enclosed": _is_enclosed(r), "category": c, **({"poly": r["poly"]} if r.get("poly") else {})})
         built_by_level[lv] = unary_union(built) if built else None
         # porch columns at the open corners
         for r in rooms:
@@ -326,10 +358,10 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
             continue
         z0 = z0_of(lv)
         rooms = f.get("rooms", [])
-        decks = [box(*_rect(r)) for r in rooms if _cat(r) in ("outdoor", "terrace", "balcony")
+        decks = [_shape(r) for r in rooms if _cat(r) in ("outdoor", "terrace", "balcony")
                  and str(r.get("name", "")).upper() != "OPEN" and "PASSAGE" not in str(r.get("name", "")).upper()
                  and "LAWN" not in str(r.get("name", "")).upper()]
-        encl = [box(*_rect(r)) for r in rooms if _is_enclosed(r)]
+        encl = [_shape(r) for r in rooms if _is_enclosed(r)]
         if not decks:
             continue
         deck = unary_union(decks)
@@ -413,11 +445,51 @@ def build_scene(layout: Dict[str, Any], recipe_key: str = "modern_box_frame",
         "plot_polygon": ((_sc.get("shape") or {}).get("polygon")) or None,
     }
     try:
-        scene["slabs"] = _merge_slabs(scene["slabs"])
+        scene["slabs"] = _cut_slabs(_merge_slabs(scene["slabs"]), floors, storeys)
     except Exception as e_ms:   # never lose the scene over a merge
         print(f"[scene3d] slabs not merged: {e_ms}")
     return scene
 
+
+
+def _cut_slabs(slabs: List[Dict[str, Any]], floors, storeys: int) -> List[Dict[str, Any]]:
+    """The slab over a floor follows its slanted and round corners: the corner square is taken out of the rectangles and
+    put back in its true shape. A corner that the house gained from the open air is added."""
+    from generation import angled
+    for f in floors:
+        lv = int(f.get("level", 0))
+        rooms = f.get("rooms", [])
+        by_id = {str(r.get("id")): r for r in rooms}
+        here = [s for s in slabs if s["level"] == lv]
+        if not here or not any(r.get("cuts") for r in rooms):
+            continue
+        for r in rooms:
+            for c in r.get("cuts") or []:
+                to = by_id.get(str(c["to"]), {})
+                a_, b_ = _is_enclosed(r) or _cat(r) == "porch", _is_enclosed(to) or _cat(to) == "porch"
+                if a_ == b_:
+                    continue
+                piece = angled.removed(r, c)
+                sq = piece.bounds
+                keep = box(*sq).difference(piece) if a_ else piece
+                like = here[0]
+                if a_:
+                    out = []
+                    for s in slabs:
+                        if s["level"] != lv or s.get("poly"):
+                            out.append(s)
+                            continue
+                        grown = (sq[0] - 0.25, sq[1] - 0.25, sq[2] + 0.25, sq[3] + 0.25)
+                        p = angled.corner_point(r, c["corner"])
+                        hole = (sq[0] if p[0] > sq[0] + 0.01 else grown[0], sq[1] if p[1] > sq[1] + 0.01 else grown[1],
+                                sq[2] if p[0] < sq[2] - 0.01 else grown[2], sq[3] if p[1] < sq[3] - 0.01 else grown[3])
+                        out += [dict(s, x0=q[0], y0=q[1], x1=q[2], y1=q[3]) for q in _rect_minus((s["x0"], s["y0"], s["x1"], s["y1"]), hole)]
+                    slabs = out
+                if keep.is_empty:
+                    continue
+                b = keep.bounds
+                slabs.append({"level": lv, "x0": b[0], "y0": b[1], "x1": b[2], "y1": b[3], "z": like["z"], "t": like["t"], "poly": _ring(keep)})
+    return slabs
 
 
 def _merge_slabs(slabs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

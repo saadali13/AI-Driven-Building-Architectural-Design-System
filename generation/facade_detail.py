@@ -30,7 +30,7 @@ def scheme_of(recipe_key: str, variation: str) -> str:
 
 
 def _outline(layout: Dict[str, Any], level: int):
-    from shapely.geometry import box
+    from generation import angled
     from shapely.ops import unary_union
     shut = ("outdoor", "lawn", "open", "void", "ots", "terrace", "balcony", "porch", "passage", "garden", "pool")
     rs = []
@@ -38,8 +38,7 @@ def _outline(layout: Dict[str, Any], level: int):
         if int(f.get("level", 0)) == level:
             for r in f.get("rooms") or []:
                 if str(r.get("category", "")).lower() not in shut and "PASSAGE" not in str(r.get("name", "")).upper():
-                    x, y = float(r["x_ft"]), float(r["y_ft"])
-                    rs.append(box(x, y, x + float(r["w_ft"]), y + float(r["l_ft"])))
+                    rs.append(angled.shape(r))
     return unary_union(rs).buffer(0.3, join_style=2).buffer(-0.3, join_style=2) if rs else None
 
 
@@ -91,6 +90,8 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
             for (xa, ya), (xb, yb_) in zip(cs, cs[1:]):
                 if abs(xa - xb) < 0.4 and abs(ya - yb_) < 0.4:
                     continue
+                if abs(xa - xb) > 0.05 and abs(ya - yb_) > 0.05:
+                    continue                             # a slanted wall stays plain
                 if abs(ya - yb_) < 0.05:
                     s = -1 if not g.contains(Point((xa + xb) / 2, ya - 0.4)) else 1
                     boxes.append(mk(kind, min(xa, xb) - out, max(xa, xb) + out, min(ya, ya + s * out), max(ya, ya + s * out),

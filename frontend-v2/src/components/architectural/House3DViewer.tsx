@@ -30,16 +30,16 @@ export interface Scene3D {
   storeys: number;
   levels: { level: number; z0: number; wall_h: number; roof: boolean; label: string }[];
   walls: { level: number; z0: number; h: number; outer: Pt[]; holes: Pt[][]; color: string }[];
-  openings: { level: number; kind: string; orient: 'h' | 'v'; s: number; e: number; t0: number; t1: number; z0: number; sill: number; head: number; top: number }[];
+  openings: { level: number; kind: string; orient: 'h' | 'v' | 'd'; p0?: Pt; p1?: Pt; s: number; e: number; t0: number; t1: number; z0: number; sill: number; head: number; top: number }[];
   leaves: { level: number; z0: number; hinge: Pt; tip: Pt; h: number }[];
-  floors: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; finish: string; room: string }[];
-  slabs: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; t: number }[];
+  floors: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; finish: string; room: string; poly?: Pt[] }[];
+  slabs: { level: number; x0: number; y0: number; x1: number; y1: number; z: number; t: number; poly?: Pt[] }[];
   stairs: { level: number; z0: number; steps: number[][]; landing?: number[]; kind?: string; finish?: string; wedges?: { poly: Pt[]; z: number }[]; centre?: Pt; hub?: number }[];
   parapets: { level: number; z0: number; h: number; kind: string; line: Pt[] }[];
   columns: { x: number; y: number; z0: number; z1: number; w: number }[];
   furniture: { level: number; z: number; type: string; x: number; y: number; w: number; l: number; rot: number }[];
   site: { kind: string; x0: number; y0: number; x1: number; y1: number; name: string; z0?: number; z1?: number }[];
-  rooms: { level: number; name: string; x0: number; y0: number; x1: number; y1: number; enclosed?: boolean; category?: string }[];
+  rooms: { level: number; name: string; x0: number; y0: number; x1: number; y1: number; enclosed?: boolean; category?: string; poly?: Pt[] }[];
   plinth?: Pt[][];
   porch_base?: { poly: Pt[]; h: number }[];
   boundary: { h_front: number; h: number; t: number; gate: [number, number] | null };
@@ -765,6 +765,16 @@ function createMatFactory() {
 }
 
 /** Outside faces get the facade finish, inside faces plain painted plaster (two materials on one wall mesh). */
+/** Is the point inside this room outline (plan feet)? */
+function inOutline(poly: Pt[], px: number, py: number): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
 function paintWalls(mesh: THREE.Mesh, outside: string, inside: string, isInside: (px: number, py: number) => boolean, facade?: TexKind) {
   let g = mesh.geometry as THREE.BufferGeometry;
   if (g.index) { g = g.toNonIndexed(); mesh.geometry = g; }
@@ -1650,7 +1660,8 @@ export function buildHouse(
     const isTerrace = f.finish === 'terrace_tile' || f.finish === 'paving' || /terrace|balcony|porch|patio/i.test(f.room || '');
     const texKind: TexKind = isTerrace ? 'terrace' : f.finish === 'wood' ? 'wood' : 'tile';
     const col = isTerrace ? (FINISH.terrace_tile || '#C98F6B') : (FINISH[f.finish] || '#E5E1D8');
-    const m = boxMesh(f.x0, f.y0, f.x1, f.y1, f.z - 0.1, f.z + 0.03, mat(col, { roughness: isTerrace ? 0.65 : 0.45 }, texKind, 3));
+    const fm = mat(col, { roughness: isTerrace ? 0.65 : 0.45 }, texKind, 3);
+    const m = f.poly ? extrude(f.poly, [], f.z - 0.1, 0.13, fm) : boxMesh(f.x0, f.y0, f.x1, f.y1, f.z - 0.1, f.z + 0.03, fm);
     lvl(f.level).add(m); walkable.push(m);
   }
 
@@ -1698,7 +1709,7 @@ export function buildHouse(
   }
 
   for (const s of sc.slabs) {
-    const slabMesh = boxMesh(s.x0, s.y0, s.x1, s.y1, s.z, s.z + s.t, slabM);
+    const slabMesh = s.poly ? extrude(s.poly, [], s.z, s.t, slabM) : boxMesh(s.x0, s.y0, s.x1, s.y1, s.z, s.z + s.t, slabM);
     slabMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(slabMesh.geometry, 28), edgeLineMat));
     ceil(s.level).add(slabMesh);
   }
@@ -1707,7 +1718,7 @@ export function buildHouse(
   // 4-sided hip roof on mumty with 1.5ft overhang + ridge cap, water tank behind parapet on main terrace.
   const nonMumtyLevels = sc.levels.filter((l) => !l.roof).map((l) => l.level);
   const topMainLv = nonMumtyLevels.length > 0 ? Math.max(...nonMumtyLevels) : 0;
-  const topMainSlabs = sc.slabs.filter((s) => s.level === topMainLv);
+  const topMainSlabs = sc.slabs.filter((s) => s.level === topMainLv && !s.poly);
   if (isSpanish && sc.slabs.length > 0) {
     const roofTileM = mat('#A0522D', { roughness: 0.6 }, 'roof_tile', 3);
     const vigaM = mat('#4A2E1F', { roughness: 0.7 }, 'wood', 1);
@@ -1934,7 +1945,7 @@ export function buildHouse(
     const enclosed = (lv: number) => sc.rooms.filter((q) => q.level === lv && q.enclosed !== false);
   const insideAt = (lv: number) => {
     const rs = enclosed(lv);
-    return (px: number, py: number) => rs.some((q) => px > q.x0 && px < q.x1 && py > q.y0 && py < q.y1);
+    return (px: number, py: number) => rs.some((q) => (q.poly ? inOutline(q.poly, px, py) : px > q.x0 && px < q.x1 && py > q.y0 && py < q.y1));
   };
   for (const w of sc.walls) {
     const wCol = w.level >= 1 ? wallUpperHex : wallBaseHex;
@@ -1955,11 +1966,24 @@ export function buildHouse(
     color: '#33424B', transparent: true, opacity: 0.62, metalness: 0.55, roughness: 0.05, envMapIntensity: 1.7,
   });
   const shapeOf = pal.opening_shape || 'rect';
-  for (const o of sc.openings) {
-    const g = lvl(o.level);
+  for (const op of sc.openings) {
+    // an opening in a slanted wall is built like one in a straight wall, in a group turned to the wall's direction
+    const tilt = op.orient === 'd' && op.p0 && op.p1 ? { x: op.p0[0], y: op.p0[1], a: Math.atan2(op.p1[1] - op.p0[1], op.p1[0] - op.p0[0]) } : null;
+    const o = tilt ? { ...op, orient: 'h' as const } : op;
+    let g = lvl(o.level);
+    if (tilt) {
+      const turned = new THREE.Group();
+      turned.position.set(tilt.x, 0, -tilt.y);
+      turned.rotation.y = tilt.a;
+      g.add(turned);
+      g = turned;
+    }
     const wallC = o.level >= 1 ? wallUpperHex : wallBaseHex;
     const wallM = mat(wallC, { roughness: 0.9 }, 'plaster', 3);
-    const inside = insideAt(o.level);
+    const insideRoom = insideAt(o.level);
+    const inside = tilt
+      ? (px: number, py: number) => insideRoom(tilt.x + Math.cos(tilt.a) * px - Math.sin(tilt.a) * py, tilt.y + Math.sin(tilt.a) * px + Math.cos(tilt.a) * py)
+      : insideRoom;
     const piece = (a0: number, a1: number, z0: number, z1: number, m: THREE.Material, inset = 0) => {
       const t0 = o.t0 + inset, t1 = o.t1 - inset;
       const mesh = o.orient === 'h' ? boxMesh(a0, t0, a1, t1, z0, z1, m) : boxMesh(t0, a0, t1, a1, z0, z1, m);

@@ -28,6 +28,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MplPolygon, Rectangle, Wedge, Circle
 
+from generation import angled
 from generation.material_colours import brick as _brick, clay as _clay, natural, natural_deep
 from generation.style_recipes import STYLE_RECIPES, StyleRecipe, normalize_style_key
 
@@ -163,7 +164,7 @@ def build_front_view(layout: Dict[str, Any]) -> Dict[str, Any]:
         rooms = fl.get("rooms", []) or []
         enc = [r for r in rooms if _is_enclosed(r)]
         porch = [r for r in rooms if str(r.get("category", "")).lower() == "porch"]
-        enc_rects = [(*_rect(r), r) for r in enc]
+        enc_rects = [(*q, r) for r in enc for q in angled.front_rects(r)]      # a slanted front corner stands back
         prof = _front_profile(enc_rects)
 
         for s in _front_profile(enc_rects, merge=True):
@@ -182,6 +183,15 @@ def build_front_view(layout: Dict[str, Any]) -> Dict[str, Any]:
         # openings on a visible face (taken from the plan, same ids)
         for kind, items in (("window", fl.get("windows", []) or []), ("door", fl.get("doors", []) or [])):
             for o in items:
+                if o.get("orient") == "d" and o.get("ny", 0) > 0:      # in a slanted wall, seen at an angle
+                    if kind == "door" and lv == 0 and not str(o.get("kind", "")).startswith("main"):
+                        continue
+                    xs_ = sorted((float(o["p0"][0]), float(o["p1"][0])))
+                    openings.append({"id": o.get("id"), "level": lv, "kind": "window" if kind == "window" else "main_door",
+                                     "x0": round(xs_[0], 3), "x1": round(xs_[1], 3), "y": round((o["p0"][1] + o["p1"][1]) / 2.0, 3),
+                                     "z0": z0 + (3.0 if kind == "window" else 0.0), "z1": z0 + (7.0 if kind == "window" else 7.5),
+                                     "room_id": o.get("room_id"), "roof_block": is_roof, "slant": True})
+                    continue
                 if o.get("orient") != "h":
                     continue
                 s_, e_ = float(o["s"]), float(o["e"])
@@ -1325,9 +1335,21 @@ def rotate_layout_to_side(layout: Dict[str, Any], side: str) -> Dict[str, Any]:
         else:
             r["x_ft"], r["y_ft"] = L - (y + l_), x
         r["w_ft"], r["l_ft"] = l_, w
+        turn = {"sw": "nw", "se": "sw", "nw": "ne", "ne": "se"} if side == "right" else {"sw": "se", "se": "ne", "nw": "sw", "ne": "nw"}
+        if r.get("cuts"):
+            r["cuts"] = [dict(c, corner=turn[c["corner"]]) for c in r["cuts"]]
+        if r.get("poly"):
+            r["poly"] = [list(spot(p)) for p in r["poly"]]
+
+    def spot(p):
+        return (float(p[1]), W - float(p[0])) if side == "right" else (L - float(p[1]), float(p[0]))
 
     def opening(o):
         if "s" not in o or "e" not in o or "coord" not in o:
+            return
+        if o.get("orient") == "d":
+            o["p0"], o["p1"] = list(spot(o["p0"])), list(spot(o["p1"]))
+            o["nx"], o["ny"] = (o["ny"], -o["nx"]) if side == "right" else (-o["ny"], o["nx"])
             return
         s_, e_, c = float(o["s"]), float(o["e"]), float(o["coord"])
         if o.get("orient") == "v":          # wall along y at x = c  ->  now a street-facing wall

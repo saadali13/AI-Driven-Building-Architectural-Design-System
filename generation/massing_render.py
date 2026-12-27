@@ -22,9 +22,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Polygon as MplPolygon, Rectangle, Wedge
 import numpy as np
-from shapely.geometry import box as sbox
+from shapely.geometry import LineString, box as sbox
 from shapely.ops import unary_union
 
+from generation import angled
 from generation.engineering_defaults import (
     DEFAULT_PLINTH_HEIGHT_FT,
     DEFAULT_PARAPET_HEIGHT_FT,
@@ -237,6 +238,23 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             solids.append(_solid("parapet", ex0, ey0, ex1, ey1, ez, ez + 0.9))
             solids.append(_solid("rail", ex0, ey0, ex1, ey1, ez + 0.9, ez + RAIL_H + 0.3))
 
+    def _rail_line(line, body, z):
+        strip = LineString(line).buffer(0.3, cap_style=2, join_style=2).intersection(body)
+        for g in getattr(strip, "geoms", [strip]):
+            if g.is_empty or g.area < 0.05:
+                continue
+            b_ = g.bounds
+            pts_ = [list(q) for q in g.exterior.coords[:-1]]
+            h_ = 0.9 if rail_type or not solid_edge else RAIL_H
+            solids.append(_solid("parapet", *b_, z, z + h_, poly=pts_))
+            if h_ < 1.0:
+                glass_ = rail_type in (None, "glass")
+                solids.append(_solid("rail" if glass_ else "parapet", *b_, z + h_, z + RAIL_H, poly=pts_, **({} if glass_ else {"color": rail_col})))
+
+    def _own(r):
+        """The outline of a room with slanted or round corners, for its solids."""
+        return {"poly": r["poly"]} if r.get("poly") else {}
+
     for i, fl in enumerate(storeys):
         z0, z1 = base[i], base[i] + heights[i]
         rooms = fl.get("rooms", [])
@@ -245,19 +263,19 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
             cat, nm = r.get("category"), str(r.get("name", "")).upper()
             if _enclosed(r):
                 if i == 0:
-                    solids.append(_solid("plinth", x0, y0, x1, y1, 0.0, plinth))
-                s = _solid("wall", x0, y0, x1, y1, z0, z1, level=i, name=nm, top_is_roof=(i == len(storeys) - 1))
+                    solids.append(_solid("plinth", x0, y0, x1, y1, 0.0, plinth, **_own(r)))
+                s = _solid("wall", x0, y0, x1, y1, z0, z1, level=i, name=nm, top_is_roof=(i == len(storeys) - 1), **_own(r))
                 solids.append(s)
                 box_of[(i, r.get("id"))] = s
             elif cat == "ots":
                 continue
             elif i == 0:
                 if cat == "porch":
-                    solids.append(_solid("paving", x0, y0, x1, y1, 0.0, 0.3))
+                    solids.append(_solid("paving", x0, y0, x1, y1, 0.0, 0.3, **_own(r)))
                     cw = 1.0           # the elevation's porch columns: 1 ft at each end of the porch front
                     for cx in (x0, x1 - cw):
                         solids.append(_solid("column", cx, y0, cx + cw, y0 + cw, 0.3, z1 - 0.6, round=round_cols))
-                    solids.append(_solid("slab", x0, y0, x1, y1, z1 - 0.6, z1))
+                    solids.append(_solid("slab", x0, y0, x1, y1, z1 - 0.6, z1, **_own(r)))
                     if rec is not None and rec.style == "spanish":      # one wide stucco arch between the columns
                         rise_ = max(1.2, min(2.4, (x1 - x0) * 0.16))
                         solids.append(_solid("arcade", x0, y0, x1, y0 + 0.95, z1 - 0.6 - rise_ - 0.7, z1 - 0.6,
@@ -268,9 +286,9 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 elif cat == "pool":
                     solids.append(_solid("water", x0, y0, x1, y1, 0.0, 0.2))
                 elif any(k in nm for k in ("LAWN", "GARDEN", "GREEN")):
-                    solids.append(_solid("lawn", x0, y0, x1, y1, 0.0, 0.15))
+                    solids.append(_solid("lawn", x0, y0, x1, y1, 0.0, 0.15, **_own(r)))
                 else:
-                    solids.append(_solid("paving", x0, y0, x1, y1, 0.0, 0.2))
+                    solids.append(_solid("paving", x0, y0, x1, y1, 0.0, 0.2, **_own(r)))
             else:
                 # an open terrace / balcony upstairs: a railing along every edge that is not against a room.
                 # Nothing is drawn where no built space stands under it (a terrace cannot hang over a lawn).
@@ -296,16 +314,21 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                     # a shallow balcony may project on its own slab
                     solids.append(_solid("slab", x0, y0, x1, y1, z0 - 0.4, z0))
                 # the terrace floor: clay / grey tiles, not the bare top of the room below
-                solids.append(_solid("terrace_floor", x0, y0, x1, y1, z0 - 0.05, z0 + 0.08, name=nm))
+                solids.append(_solid("terrace_floor", x0, y0, x1, y1, z0 - 0.05, z0 + 0.08, name=nm, **_own(r)))
                 t = 0.3
+                gone = {c["corner"]: float(c["ft"]) for c in r.get("cuts") or []}
+                g_ = {k: gone.get(k, 0.0) for k in ("sw", "se", "nw", "ne")}
                 if _edge_exposed(r, rooms, "front"):
-                    _edge(x0, y0, x1, y0 + t, z0)
+                    _edge(x0 + g_["sw"], y0, x1 - g_["se"], y0 + t, z0)
                 if _edge_exposed(r, rooms, "back"):
-                    _edge(x0, y1 - t, x1, y1, z0)
+                    _edge(x0 + g_["nw"], y1 - t, x1 - g_["ne"], y1, z0)
                 if _edge_exposed(r, rooms, "left") and x0 > 0.5 and (y1 - y0) > 2 * t + 0.2:
-                    _edge(x0, y0 + t, x0 + t, y1 - t, z0)
+                    _edge(x0, y0 + max(t, g_["sw"]), x0 + t, y1 - max(t, g_["nw"]), z0)
                 if _edge_exposed(r, rooms, "right") and x1 < W - 0.5 and (y1 - y0) > 2 * t + 0.2:
-                    _edge(x1 - t, y0 + t, x1, y1 - t, z0)
+                    _edge(x1 - t, y0 + max(t, g_["se"]), x1, y1 - max(t, g_["ne"]), z0)
+                for c in r.get("cuts") or []:            # the railing along a slanted or round corner of the deck
+                    line = [p_ for p_ in angled.removed(r, c).exterior.coords[1:-1]]
+                    _rail_line(line, angled.shape(r), z0)
 
         # openings of this storey, attached to the wall box they are cut into
         by_id = {r.get("id"): r for r in rooms}
@@ -316,6 +339,9 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 continue
             vent = w.get("kind") == "ventilator"
             zz = (z0 + 6.3, z0 + 8.0) if vent else (sill, sill + 4.5)
+            if w.get("orient") == "d":
+                s["open"].append({"kind": "window", "face": "slant", "op": w, "a0": 0.0, "a1": float(w["e"]), "z0": zz[0], "z1": zz[1]})
+                continue
             if w.get("orient") == "h":
                 face = "front" if int(w.get("into", 1)) > 0 else "back"
             else:
@@ -341,6 +367,12 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 if depth < 2.8:
                     continue
 
+            if d.get("orient") == "d":
+                s = box_of.get((i, (a if a_in else b).get("id")))
+                if s is not None:
+                    s["open"].append({"kind": "main" if str(d.get("kind", "")).startswith("main") else "door", "face": "slant", "op": d,
+                                      "a0": 0.0, "a1": float(d["e"]), "z0": z0, "z1": z0 + 7.0})
+                continue
             into = int(d.get("into", 1))        # direction from the wall into room_id
             host, outward = (a, -into) if a_in else (b, into)
             s = box_of.get((i, host.get("id")))
@@ -396,6 +428,8 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                         continue
                     vent = w.get("kind") == "ventilator"
                     zz = (top + 6.3, top + 8.0) if vent else (top + 3.0, top + 7.0)
+                    if w.get("orient") == "d":
+                        continue
                     face = ("front" if int(w.get("into", 1)) > 0 else "back") if w.get("orient") == "h" else \
                         ("left" if int(w.get("into", 1)) > 0 else "right")
                     blk["open"].append({"kind": "vent" if vent else "window", "face": face, "a0": float(w["s"]),
@@ -471,7 +505,7 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 solids.append(_solid("cover_post", px - 0.25, py - 0.25, px + 0.25, py + 0.25, base[cv["level"]], zc))
 
         # parapet along the edge of the top roof
-        tops = [sbox(*_rect(r)) for r in storeys[-1].get("rooms", []) if _enclosed(r)]
+        tops = [angled.shape(r) for r in storeys[-1].get("rooms", []) if _enclosed(r)]
         front_roof_runs: List[Tuple[float, float, float]] = []
         if tops:
             u = unary_union(tops).buffer(0)
@@ -481,6 +515,12 @@ def build_massing(layout: Dict[str, Any], style: Optional[str] = None,
                 for ring in [poly.exterior] + list(poly.interiors):
                     pts = list(ring.coords)
                     for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+                        if abs(bx - ax) > 0.05 and abs(by - ay) > 0.05 and math.hypot(bx - ax, by - ay) > 0.2:
+                            strip = LineString([(ax, ay), (bx, by)]).buffer(t, cap_style=3, join_style=2).intersection(poly)
+                            for g in getattr(strip, "geoms", [strip]):
+                                if g.geom_type == "Polygon" and g.area > 0.05:
+                                    solids.append(_solid("parapet", *g.bounds, top, top + parapet_h, poly=[list(q) for q in g.exterior.coords[:-1]]))
+                            continue
                         if math.hypot(bx - ax, by - ay) < 0.6:
                             continue
                         mx, my = (ax + bx) / 2.0, (ay + by) / 2.0

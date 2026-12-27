@@ -45,7 +45,10 @@ class _Area:
 _NOTHING = Polygon(0.0, 0.0, 0.0, 0.0)
 box = Polygon
 
+from shapely.geometry import box as _sbox
 from shapely.ops import unary_union
+
+from generation import angled
 
 from generation.furniture_catalog import get_symbol_primitives
 
@@ -60,6 +63,21 @@ _ROT = {"top": 0, "left": 90, "bottom": 180, "right": 270}
 # ---------------------------------------------------------------------------------------------
 # geometry helpers
 # ---------------------------------------------------------------------------------------------
+def _strips(poly, step: float = 0.5) -> List[Polygon]:
+    """A slanted shape as rectangles that cover it (this module measures with rectangles only)."""
+    out: List[Polygon] = []
+    if poly.is_empty:
+        return out
+    x0, y0, x1, y1 = poly.bounds
+    y = y0
+    while y < y1 - 1e-6:
+        part = poly.intersection(_sbox(x0, y, x1, min(y + step, y1)))
+        if part.area > 0.01:
+            out.append(Polygon(*part.bounds))
+        y += step
+    return out
+
+
 def _rot_pt(x, y, deg):
     t = math.radians(deg)
     c, s = round(math.cos(t), 9), round(math.sin(t), 9)
@@ -128,6 +146,8 @@ class Placer:
         self.items: List[Dict[str, Any]] = []
         self.solids: List[Polygon] = []          # placed furniture footprints
         self.keepout: List[Polygon] = []         # door swings / approach zones
+        for cut in room.get("cuts") or []:       # nothing stands in a corner the room gave away
+            self.keepout += _strips(angled.removed(room, cut).buffer(EXT_HALF, join_style=2))
         self.clear_zones: List[Polygon] = []     # use-clearances in front of placed items
         self.windows: List[Tuple[str, Polygon]] = []
         x0, y0 = float(room["x_ft"]), float(room["y_ft"])
@@ -135,6 +155,11 @@ class Placer:
         is_open = str(room.get("category", "")).lower() in ("porch", "outdoor")
         for d in doors:
             if self.rid not in (d.get("room_id"), d.get("from_id")):
+                continue
+            if d["orient"] == "d":
+                from generation.plan_geometry_engine import door_approach_zones, door_swing_polygon
+                for zone_ in [door_swing_polygon(d).buffer(0.15)] + door_approach_zones(d, 1.5 if is_open else 2.5):
+                    self.keepout += _strips(zone_)
                 continue
             s, e, c = float(d["s"]), float(d["e"]), float(d["coord"])
             w = e - s
@@ -160,7 +185,7 @@ class Placer:
         for kc in room.get("keep_clear") or []:      # error fix: areas the client wants kept free
             self.keepout.append(box(*[float(v) for v in kc]))
         for wdw in windows:
-            if wdw.get("room_id") != self.rid:
+            if wdw.get("room_id") != self.rid or wdw.get("orient") == "d":
                 continue
             s, e, c = float(wdw["s"]), float(wdw["e"]), float(wdw["coord"])
             if wdw["orient"] == "h":

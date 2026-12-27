@@ -182,6 +182,7 @@ def front_quantities(spec: Dict[str, Any]) -> Dict[str, Any]:
 
 def measure(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Quantities of the design, measured from the checked layout geometry (and the chosen street front)."""
+    from generation import angled
     from generation.scene3d import build_scene
     from generation.drawing_model import DrawingModelGenerator
     sc = build_scene(layout, front=front) if front is not None else build_scene(layout)
@@ -232,11 +233,11 @@ def measure(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = None) -> D
         wall_face += max(0.0, 2.0 * f_len * wall_h - 2.0 * op_area)
         if lv == 0:
             gf_wall_len = f_len
-        covered = sum(float(r["w_ft"]) * float(r["l_ft"]) for r in f.get("rooms", [])
+        covered = sum(angled.area(r) for r in f.get("rooms", [])
                       if str(r.get("category")) not in ("outdoor", "lawn", "ots", "pool", "void", "porch", "terrace",
                                                          "balcony", "garden")
                       and "PASSAGE" not in str(r.get("name", "")).upper())
-        porch = sum(float(r["w_ft"]) * float(r["l_ft"]) for r in f.get("rooms", []) if str(r.get("category")) == "porch")
+        porch = sum(angled.area(r) for r in f.get("rooms", []) if str(r.get("category")) == "porch")
         q["per_floor"].append({"level": lv, "label": f.get("label"), "covered_sqft": round(covered, 1),
                                "porch_sqft": round(porch, 1), "wall_len_ft": round(f_len, 1),
                                "brick_cft": round(f_cft, 1), "roof_block": roof})

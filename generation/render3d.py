@@ -468,6 +468,86 @@ def _site_context(mesh: "_Mesh", layout: Dict[str, Any], W: float, L: float, fro
 
 
 
+def _slant_opening(mesh: _Mesh, o: Dict[str, Any], frame_c: str) -> None:
+    """A door or window in a slanted wall (generation.angled): glass or leaf set back in the wall, frame, sill, lanterns."""
+    from generation.angled import at
+    op, a1, z0, z1, door = o["op"], float(o["a1"]), o["z0"], o["z1"], o["kind"] != "window"
+
+    def q(u0, u1, w0, w1, d):
+        (ax, ay), (bx, by) = at(op, u0, d), at(op, u1, d)
+        return (ax, ay, w0), (bx, by, w0), (bx, by, w1), (ax, ay, w1)
+
+    mesh.cur = WOOD if door else GLASS
+    mesh.quad(*q(0, a1, z0, z1, REVEAL_FT - 0.02), "#5F4330" if door else "#9CC9E4", 1.0, 0.0 if door else 0.55)
+    mesh.cur = METAL
+    t, d = 0.17, REVEAL_FT - 0.14
+    bars = [(0, a1, z1 - t, z1), (0, t, z0, z1), (a1 - t, a1, z0, z1)] + ([] if door else [(0, a1, z0, z0 + t)])
+    if a1 > 2.4 and (not door or o["kind"] == "main"):
+        bars.append((a1 / 2 - 0.06, a1 / 2 + 0.06, z0, z1))
+    for b in bars:
+        mesh.quad(*q(*b, d), frame_c)
+    if door:
+        for u in (-0.9, a1 + 0.6):
+            mesh.cur = PLAIN
+            mesh.quad(*q(u, u + 0.3, z0 + 5.6, z0 + 6.4, -0.12), "#FFE3A3")
+        return
+    mesh.cur = SCREED
+    (ax, ay), (bx, by), (cx, cy), (dx_, dy_) = at(op, -0.2, -0.28), at(op, a1 + 0.2, -0.28), at(op, a1 + 0.2, REVEAL_FT), at(op, -0.2, REVEAL_FT)
+    mesh.quad((ax, ay, z0), (bx, by, z0), (cx, cy, z0), (dx_, dy_, z0), "#D8D3C8")
+    mesh.quad((ax, ay, z0 - 0.2), (bx, by, z0 - 0.2), (bx, by, z0), (ax, ay, z0), "#D8D3C8")
+
+
+def _outline_solid(mesh: _Mesh, s: Dict[str, Any], col, top=None, alpha: float = 1.0) -> None:
+    """A solid with slanted or round corners: every side of its outline is a wall face with its openings cut out."""
+    from shapely.geometry import Polygon
+    from generation.angled import at
+    pg = Polygon(s["poly"])
+    z0, z1 = s["z0"], s["z1"]
+    c_ = _hex(col) if isinstance(col, str) else col
+    _poly_top(mesh, pg, z1, top or col)
+    pts = list(pg.exterior.coords)
+    round_g = None
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        ln = math.hypot(bx - ax, by - ay)
+        if ln < 0.02:
+            continue
+        ux, uy = (bx - ax) / ln, (by - ay) / ln
+        holes = []
+        for o in s.get("open", []):
+            if o["face"] == "slant":
+                ends = [at(o["op"], 0.0, 0.0), at(o["op"], float(o["a1"]), 0.0)]
+            elif o["face"] in ("front", "back"):
+                yy = s["y0"] if o["face"] == "front" else s["y1"]
+                ends = [(o["a0"], yy), (o["a1"], yy)]
+            else:
+                xx = s["x0"] if o["face"] == "left" else s["x1"]
+                ends = [(xx, o["a0"]), (xx, o["a1"])]
+            off = [abs((x - ax) * uy - (y - ay) * ux) for x, y in ends]
+            al = sorted((x - ax) * ux + (y - ay) * uy for x, y in ends)
+            if max(off) < 0.12 and al[1] > 0.1 and al[0] < ln - 0.1:
+                holes.append((max(0.0, al[0]), min(ln, al[1]), max(z0, o["z0"]), min(z1, o["z1"])))
+        us = sorted({0.0, ln, *[h[0] for h in holes], *[h[1] for h in holes]})
+        zs = sorted({z0, z1, *[h[2] for h in holes], *[h[3] for h in holes]})
+        inner = pg.contains(Polygon([(ax + ux * ln * .4 - uy * .05, ay + uy * ln * .4 + ux * .05), (ax + ux * ln * .6 - uy * .05, ay + uy * ln * .6 + ux * .05),
+                                     (ax + ux * ln * .5 - uy * .09, ay + uy * ln * .5 + ux * .09)]))
+        nx, ny = (-uy, ux) if inner else (uy, -ux)       # towards the inside of the room
+        if ln < 1.2:                                     # pieces of a round corner read as one smooth face
+            round_g = mesh.new_group() if round_g is None else round_g
+            g = round_g
+        else:
+            g, round_g = mesh.new_group(), None
+        p = lambda u, z, d=0.0: (ax + ux * u + nx * d, ay + uy * u + ny * d, z)  # noqa: E731
+        for ua, ub in zip(us, us[1:]):
+            for za, zb in zip(zs, zs[1:]):
+                if any(h[0] < (ua + ub) / 2 < h[1] and h[2] < (za + zb) / 2 < h[3] for h in holes):
+                    continue
+                mesh.tri(p(ua, za), p(ua, zb), p(ub, zb), c_, alpha, group=g)
+                mesh.tri(p(ua, za), p(ub, zb), p(ub, za), c_, alpha, group=g)
+        for (ha, hb, hz0, hz1) in holes:
+            for p_, q_ in (((ha, hz0), (ha, hz1)), ((hb, hz0), (hb, hz1)), ((ha, hz0), (hb, hz0)), ((ha, hz1), (hb, hz1))):
+                mesh.quad(p(*p_), p(*q_), p(*q_, REVEAL_FT), p(*p_, REVEAL_FT), c_ * 0.94)
+
+
 def _plot_poly(layout: Dict[str, Any], W: float, L: float):
     """The plot polygon of a triangle / tapered / drawn plot, or None for a plain rectangle."""
     sc = layout.get("site_context") or {}
@@ -792,6 +872,21 @@ def build_scene_mesh(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = N
                 mesh.cylinder(px_, py_, z1, z1 + 1.2, 0.55, "#A4573A", seg=10)
                 mesh.crown(px_, py_, z1 + 1.95, 0.85, "#5B7F43", rz=0.95, n=60, leaf=0.26, seed=int(px_ * 7 + py_))
                 mesh.cur = PAVING
+        if s.get("poly") and _poly is None or s.get("poly") and r not in ("lawn", "paving", "water"):
+            if r == "rail":
+                mesh.cur = PLAIN
+                _outline_solid(mesh, s, "#A9D6EE", alpha=0.38)
+                continue
+            straight = [o for o in s.get("open", []) if o["face"] != "slant"]
+            on_face = [o for o in straight if _ARCH["on"] and o.get("kind") in ("window", "main")]    # arches stay on the wall face
+            _outline_solid(mesh, dict(s, open=[o for o in s.get("open", []) if o not in on_face]), col,
+                           "#C9C2B6" if r == "terrace_floor" else top)
+            if straight:
+                _openings(mesh, dict(s, open=straight), frame_c)
+            for o in s.get("open", []):
+                if o["face"] == "slant":
+                    _slant_opening(mesh, o, frame_c)
+            continue
         if r == "terrace_floor":   # tiles: base plus a joint grid every 2 ft
             tile = s.get("color") or ("#C08A62" if "spanish" in str(style or layout.get("style") or "").lower()
                                       else "#C9C2B6")

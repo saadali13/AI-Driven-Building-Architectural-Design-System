@@ -28,7 +28,7 @@ from generation import program_solver as ps
 EPS = 0.05
 OPEN_CATS = {"outdoor", "lawn", "open", "void", "ots", "pool", "terrace", "garden", "porch"}
 _KEEP_KEYS = ("id", "name", "type", "x_ft", "y_ft", "w_ft", "l_ft", "level", "door_from", "arch_to", "open_plan",
-              "part_of", "gate", "cars", "max_windows",
+              "part_of", "gate", "cuts", "cars", "max_windows",
               "keep_clear", "door_clear_full")
 _LEVEL_WORDS = {"ground": 0, "first": 1, "upper": 1, "upstairs": 1, "second": 2, "third": 3, "roof": None}
 
@@ -73,6 +73,29 @@ def programme_of(layout: Dict[str, Any]) -> ps.Programme:
 
 
 def reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> Dict[str, Any]:
+    """`_reanalyse`; when an edit no longer works with the slanted corners, the same edit with straight ones."""
+    lay = _reanalyse(layout, prog)
+    if not lay["success"] and any(r.get("cuts") for f in layout["floors"] for r in f["rooms"]):
+        plain = _reanalyse(straight(layout), prog)
+        if plain["success"]:
+            plain.setdefault("assumptions", []).append("The slanted corners were made straight, because this change does not fit with them.")
+            return plain
+    return lay
+
+
+def straight(layout: Dict[str, Any]) -> Dict[str, Any]:
+    """The same plan with every corner square."""
+    out = copy.deepcopy(layout)
+    out.pop("angles", None)
+    out["assumptions"] = [a for a in out.get("assumptions") or [] if not str(a).startswith(("Slanted walls:", "Curved walls:"))]
+    for f in out["floors"]:
+        for r in f["rooms"]:
+            for k in ("cuts", "adds", "poly"):
+                r.pop(k, None)
+    return out
+
+
+def _reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> Dict[str, Any]:
     """Re-runs the full engine on an edited layout (rooms only - doors, windows and furniture are re-derived)."""
     prog = prog or programme_of(layout)
     W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
@@ -105,7 +128,7 @@ def reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> Di
     ps._merge_requirements(lay, prog, site, site_req)
     lay["program"] = prog.__dict__
     lay["requirements_report"] = ps.requirement_report(lay, prog) + ps._site_report(lay, site, site_req)
-    for k in ("site_constraints", "variant", "clarifications", "stair_kind", "authority_switched", "program_override", "front_variation"):
+    for k in ("site_constraints", "variant", "clarifications", "stair_kind", "authority_switched", "program_override", "front_variation", "angles", "concept"):
         if k in layout:
             lay[k] = copy.deepcopy(layout[k])
     lay["site_plan"] = dict(layout.get("site_plan") or {}, measured=ps.measure_site(lay), bylaw=site.bylaw)
@@ -1004,12 +1027,46 @@ def interpret(message: str, layout: Dict[str, Any]) -> Dict[str, Any]:
     return {"op": None}
 
 
+def corners_request(layout: Dict[str, Any], message: str) -> Optional[Dict[str, Any]]:
+    """"make the corners slanted", "round front corner", "straight walls only"."""
+    from generation import angle_planner
+    want = angle_planner.wish(message)
+    if want is None or re.search(r"\bstairs?\b", message.lower()):
+        return None
+    if want == "straight":
+        if not angle_planner.has_cuts(layout):
+            return {"status": "APPLIED", "layout": copy.deepcopy(layout), "summary": "This plan already has straight walls only", "result": "same plan"}
+        lay = dict(copy.deepcopy(layout), **{k: v for k, v in _reanalyse(straight(layout)).items() if k in ("floors", "validation", "requirements_report")})
+        lay["floors"], lay["angles"] = lay["floors"], None
+        lay["assumptions"] = straight(layout)["assumptions"]
+        return {"status": "APPLIED", "layout": lay, "summary": "All walls are straight now; the rooms keep their places", "result": "straight walls"}
+    lay = angle_planner.apply(dict(straight(layout), success=True), want)
+    if not angle_planner.has_cuts(lay):
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "corners", "options": [], "question":
+                "No corner of this plan can be slanted without losing a door, a window or furniture. Ask for a new layout with slanted walls, or make a room larger first."}]}
+    return {"status": "APPLIED", "layout": lay, "summary": (lay["angles"]["text"] or "Corners changed").rstrip("."), "result": "slanted corners"}
+
+
 def edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
+    """`_edit`; a house with slanted corners keeps that character when a change makes a new plan of it."""
+    res = _edit(layout, message)
+    new = res.get("layout")
+    if res.get("status") == "APPLIED" and layout.get("angles") and isinstance(new, dict) and "angles" not in new:
+        from generation import angle_planner
+        if not angle_planner.has_cuts(new):
+            res["layout"] = angle_planner.apply(new, layout["angles"].get("mode") or "angle")
+    return res
+
+
+def _edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
     """Main entry. Returns {status: APPLIED, layout, summary} | {status: NEEDS_USER_CHOICE, questions}
     | {status: NOT_AN_EDIT}."""
     new_auth = authority_request(message)
     if new_auth:
         return change_authority(layout, new_auth)
+    corners = corners_request(layout, message)
+    if corners is not None:
+        return corners
     st = style_request(message, layout)
     if st:
         lay = copy.deepcopy(layout)

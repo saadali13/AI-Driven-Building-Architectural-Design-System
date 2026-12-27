@@ -25,7 +25,7 @@ STAGES = (("site", "Plot and rules"), ("people", "Family"), ("rooms", "Rooms"), 
 STAGE_OF = {"plot": "site", "plot_shape": "site", "plot_sides": "site", "place": "site", "phase": "site", "open_space": "site", "house_size": "site",
             "facing": "site", "family": "people", "ground_bed": "people", "portion_entry": "people", "tight": "rooms", "tight2": "rooms", "trouble": "people", "rent": "people", "guests": "people",
             "guest_stay": "people", "cars": "outside", "cars_fit": "outside", "bikes": "outside", "garden": "outside", "courtyard": "outside",
-            "style": "look", "budget": "look"}
+            "walls": "look", "style": "look", "budget": "look"}
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
        "aik": 1, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chay": 6, "chhe": 6,
        "saat": 7, "aath": 8, "single": 1, "double": 2, "a": 1, "couple": 2}
@@ -172,6 +172,8 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
     f["small_rooms"] = _said(low, r"\b(small|tiny|cramped|chota|choti|tang)\b[^.]{0,18}(room|kitchen|lounge|bath|house)|(room|kitchen|lounge|bath)s?[^.]{0,14}\b(small|tiny|cramped|chota|choti)\b") or None
     f["noise"] = _said(low, r"\b(noise|noisy|traffic|shor)\b") or None
     f["later_floor"] = _said(low, r"(another|third|extra|add).{0,16}(floor|storey|portion).{0,12}(later|future|baad)|later.{0,20}(floor|storey)") or None
+    from generation.angle_planner import wish as _corner_wish
+    f["walls"] = _corner_wish(ans.get("walls", "")) or _corner_wish(low)
     style = _style(ans.get("style", "")) or _style(low)
     f["style"] = style
     b = re.search(r"(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac|million)\b", low)
@@ -498,6 +500,10 @@ def candidates(f: Dict[str, Any]) -> List[Dict[str, Any]]:
     if f["rent"] is None and (f["storeys"] or 0) >= 2 and not f["joint"] and w * l_ >= 1500:
         add(44, "rent", "Might you rent out a floor one day, or will the family use the whole house?", "If it is likely, I place the stairs so that a floor can be separated later.",
             _opt(("We may rent it", "Yes, we may rent the upper floor"), ("Only family", "No, only family")))
+    if f["walls"] is None and "walls" not in f["answers"] and f["beds"] and w >= 25:
+        add(42, "walls", "Should all the walls be straight, or do you like slanted corners, with an angled entrance and windows that look two ways?",
+            "Slanted corners make the lounge and the front more open. They also cost a little more to build, and cupboards fit them less easily.",
+            _opt(("Slanted corners", "slanted corners"), ("Straight walls only", "straight walls only"), ("Curved corners", "curved corners outside"), ("You decide", "You decide")))
     if f["style"] is None:
         lean = "calm and plain" if _said(f["text"], r"simple|clean|easy to (maintain|clean)") else None
         add(41, "style", ("Last, the front. " if out == [] or max(c["score"] for c in out) < 45 or len(f["asked"]) >= 9 else "Now the front. ") + "Which of these feels like your house" + (f"? You sound like someone who likes it {lean}." if lean else "?"),
@@ -598,6 +604,8 @@ def reflect(f: Dict[str, Any], turns: List[Dict[str, str]]) -> str:
         return "I will keep that ground open." if f["garden"] else "Then I use the ground for rooms, up to what the rules allow."
     if qid == "help":
         return "A room with its own bath, out of the family's way." if f["servant"] else "Good, one room less to build."
+    if qid == "walls":
+        return {"angle": "Slanted corners then, wherever a door and a window still fit well.", "round": "Curved outside corners then.", "straight": "Straight walls: simple to build and easy to furnish."}.get(f["walls"], "Then I look at the plan first and choose.")
     if qid == "style":
         return "Good choice, I have what I need for the front."
     return "Noted."
@@ -652,6 +660,8 @@ def final_brief(f: Dict[str, Any]) -> str:
         parts.append(re.sub(r",?\s*smaller house with lawns", "", f["open_space"]))
     if f["house_size"]:
         parts.append(f"build only a {f['house_size']} house on it and keep the rest as back lawn")
+    if f["walls"]:
+        parts.append({"angle": "slanted walls", "round": "curved walls outside", "straight": "straight walls only"}[f["walls"]])
     parts.append(f"{f['style'] or 'modern box frame'} style")
     return ", ".join(parts) + "."
 
@@ -687,6 +697,7 @@ def summary(f: Dict[str, Any]) -> List[Dict[str, str]]:
                                            ("garden", "lawn"), ("courtyard", "courtyard"), ("separate_entry", "separate upstairs entrance")) if f[k]])),
             ("Open space", _join([x for x in (f["open_space"], f"{f['house_size']} house, rest lawn" if f["house_size"] else "") if x])),
             ("Stairs", {"round": "round", "winder": "turning steps", "dog_leg": "half landing"}.get(f["stair"] or "", "")),
+            ("Walls", {"angle": "slanted corners", "round": "curved corners", "straight": "straight"}.get(f["walls"] or "", "")),
             ("Budget", f["budget"] or f["answers"].get("budget", "")), ("Style", f["style"] or "")]
     return [{"label": a, "value": b} for a, b in rows if b]
 

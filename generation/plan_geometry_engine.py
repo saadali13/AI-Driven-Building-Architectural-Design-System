@@ -42,6 +42,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import networkx as nx
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+from generation import angled
 from generation.engineering_defaults import (
     DEFAULT_MIN_DINING_AREA_SQFT,
     DEFAULT_MIN_DINING_WIDTH_FT,
@@ -146,7 +147,8 @@ def _rect(room: Dict[str, Any]) -> Tuple[float, float, float, float]:
 
 
 def _box(room: Dict[str, Any]) -> Polygon:
-    return box(*_rect(room))
+    """The room's outline: a rectangle, or its polygon when it has slanted or round corners."""
+    return angled.shape(room) if room.get("poly") else box(*_rect(room))
 
 
 def _pt(orient: str, along: float, across: float) -> Tuple[float, float]:
@@ -279,6 +281,16 @@ def _resolve_ref(ref: Any, rooms: List[Dict[str, Any]]) -> Optional[Dict[str, An
 
 def shared_edge(a: Dict[str, Any], b: Dict[str, Any]) -> Optional[Tuple[str, float, float, float]]:
     """Returns (orient, coord, lo, hi) of the wall segment shared by rooms a and b, if any."""
+    e = _shared_line(a, b)
+    if e is None or not (a.get("cuts") or b.get("cuts")):
+        return e
+    lo, hi = e[2], e[3]
+    for r in (a, b):
+        lo, hi = angled.trim(r, e[0], e[1], lo, hi)
+    return (e[0], e[1], lo, hi) if hi - lo > EPS else None
+
+
+def _shared_line(a: Dict[str, Any], b: Dict[str, Any]) -> Optional[Tuple[str, float, float, float]]:
     ax1, ay1, ax2, ay2 = _rect(a)
     bx1, by1, bx2, by2 = _rect(b)
     for xa, xb in ((ax2, bx1), (ax1, bx2)):
@@ -365,12 +377,16 @@ def door_swing_polygon(d: Dict[str, Any]) -> Polygon:
         leaves = [(hinge_along, 1.0 if d["hinge"] == "s" else -1.0, w)]
     polys = []
     for h_along, dirn, radius in leaves:
-        pts = [_pt(o, h_along, face)]
+        pts = [angled.at(d, h_along, face)]
         for i in range(0, 13):
             t = (math.pi / 2.0) * i / 12.0
-            pts.append(_pt(o, h_along + dirn * radius * math.cos(t), face + into * radius * math.sin(t)))
+            pts.append(angled.at(d, h_along + dirn * radius * math.cos(t), face + into * radius * math.sin(t)))
         polys.append(Polygon(pts))
     return unary_union(polys)
+
+
+def _quad(op: Dict[str, Any], s: float, e: float, a: float, b: float) -> Polygon:
+    return Polygon([angled.at(op, s, a), angled.at(op, e, a), angled.at(op, e, b), angled.at(op, s, b)])
 
 
 def door_approach_zones(d: Dict[str, Any], depth: float = APPROACH_DEPTH) -> List[Polygon]:
@@ -382,6 +398,9 @@ def door_approach_zones(d: Dict[str, Any], depth: float = APPROACH_DEPTH) -> Lis
         start = hi if side > 0 else lo
         end = start + side * depth
         a, b = sorted((start, end))
+        if o == "d":
+            zones.append(_quad(d, d["s"], d["e"], a, b))
+            continue
         p1 = _pt(o, d["s"], a)
         p2 = _pt(o, d["e"], b)
         zones.append(box(min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1])))
@@ -391,6 +410,8 @@ def door_approach_zones(d: Dict[str, Any], depth: float = APPROACH_DEPTH) -> Lis
 def opening_polygon(op: Dict[str, Any]) -> Polygon:
     """Rectangle that cuts the wall solid for a door / window opening."""
     lo, hi = op["band"]
+    if op["orient"] == "d":
+        return _quad(op, op["s"], op["e"], lo - 0.03, hi + 0.03)
     p1 = _pt(op["orient"], op["s"], lo - 0.03)
     p2 = _pt(op["orient"], op["e"], hi + 0.03)
     return box(min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1]))
@@ -414,6 +435,9 @@ def _plan_door(a: Dict[str, Any], b: Dict[str, Any], rooms: List[Dict[str, Any]]
     Hosts a door on the wall shared by rooms ``a`` (the room entered - the leaf swings into it)
     and ``b``. Returns (door, problem_message).
     """
+    slanted = angled.cut_between(a, b) if kind != "arch" else None
+    if slanted is not None:
+        return _slanted_door(a, b, slanted, kind, existing)
     edge = shared_edge(a, b)
     if edge is None:
         return None, f"{a['id']} ({a['name']}) and {b['id']} ({b['name']}) do not share a wall"
@@ -488,6 +512,30 @@ def _plan_door(a: Dict[str, Any], b: Dict[str, Any], rooms: List[Dict[str, Any]]
     if chosen.pop("_clash", False):
         problem = f"door into {a['id']} ({a['name']}) collides with another door swing"
     return chosen, problem
+
+
+def _slanted_wall(giver: Dict[str, Any], into_giver: bool, inside_wall: bool) -> Tuple[float, float]:
+    """The wall across a slanted line, along the normal into the room that owns the opening."""
+    if inside_wall:
+        return -INT_WALL / 2.0, INT_WALL / 2.0
+    return 0.0, EXT_WALL                                 # an outside wall stands on the side of the built room
+
+
+def _slanted_door(a: Dict[str, Any], b: Dict[str, Any], slanted, kind: str, existing) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    giver, cut = slanted
+    want = _door_width(a["category"], kind)
+    ln = angled.face(giver, cut, giver is a)["len"]
+    w = min(want, ln - 1.2)
+    if w < 2.5:
+        return None, f"slanted wall between {a['id']} and {b['id']} is too short for a door"
+    d = angled.opening(giver, cut, giver is a, w, _slanted_wall(giver, giver is a, is_enclosed(a["category"]) and is_enclosed(b["category"])),
+                       kind="main_double" if kind.startswith("main") and w >= 3.9 else ("main" if kind.startswith("main") else kind),
+                       room_id=a["id"], from_id=b["id"], level=a.get("level", 0), hinge="s")
+    problem = None
+    for od in (o for o in existing if o.get("level") == a.get("level")):
+        if door_swing_polygon(d).intersection(unary_union([door_swing_polygon(od), opening_polygon(od)])).area > 0.05:
+            problem = f"door into {a['id']} ({a['name']}) collides with another door swing"
+    return d, problem
 
 
 _FALLBACK_PRIORITY = {
@@ -710,6 +758,8 @@ def compute_doors(rooms: List[Dict[str, Any]], plot_w: float, plot_l: float, lev
 
 
 def _on_plot_boundary(op: Dict[str, Any], plot_w: float, plot_l: float) -> bool:
+    if op["orient"] == "d":
+        return False
     c = op["coord"]
     return (op["orient"] == "v" and (abs(c) < EPS or abs(c - plot_w) < EPS)) or \
            (op["orient"] == "h" and (abs(c) < EPS or abs(c - plot_l) < EPS))
@@ -791,6 +841,21 @@ def compute_windows(rooms: List[Dict[str, Any]], doors: List[Dict[str, Any]], pl
                 "kind": "ventilator" if cat == "bath" else "window",
             })
             used_lines.add((orient, coord))
+    by_id = {r["id"]: r for r in rooms}
+    for g in rooms:                                      # a window in every slanted outside wall
+        for cut in g.get("cuts") or []:
+            t = by_id.get(str(cut["to"]))
+            if t is None or cut.get("kind") == "round" or cut.get("door") or is_enclosed(g["category"]) == is_enclosed(t["category"]):
+                continue
+            own = g if is_enclosed(g["category"]) else t
+            if own["category"] in ("bath", "stair", "dressing"):
+                continue
+            w = min(5.0, angled.face(g, cut, own is g)["len"] - 1.7)
+            if w < 2.0:
+                continue
+            windows.append(angled.opening(g, cut, own is g, w, _slanted_wall(g, own is g, False),
+                                          id=f"W{level}_{len(windows) + 1:02d}", room_id=own["id"], level=level, kind="window",
+                                          faces=(t if own is g else g)["name"], faces_category=(t if own is g else g)["category"]))
     return windows
 
 
@@ -802,6 +867,7 @@ def build_wall_geometry(rooms: List[Dict[str, Any]], doors: List[Dict[str, Any]]
                         windows: List[Dict[str, Any]]) -> Dict[str, Any]:
     for r in rooms:
         r.setdefault("category", classify_room(r))
+    rooms = angled.sync(rooms) if any(r.get("cuts") and not r.get("poly") for r in rooms) else rooms
     enclosed = [_box(r) for r in rooms if is_enclosed(r["category"]) and float(r["w_ft"]) > 0.5 and float(r["l_ft"]) > 0.5]
     if not enclosed:
         return {"building": Polygon(), "solid": Polygon(), "walls": Polygon()}
@@ -1007,6 +1073,8 @@ def _sides_of(room, ops) -> List[str]:
     x1, y1, x2, y2 = _rect(room)
     out = []
     for o in ops:
+        if o["orient"] == "d":
+            continue
         c = o["coord"]
         if o["orient"] == "h":
             if abs(c - y1) < EPS:
@@ -1026,6 +1094,8 @@ def _window_zone(w: Dict[str, Any], depth=1.5) -> Polygon:
     start = hi if w["into"] > 0 else lo
     end = start + w["into"] * depth
     a, b = sorted((start, end))
+    if w["orient"] == "d":
+        return _quad(w, w["s"], w["e"], a, b)
     p1 = _pt(w["orient"], w["s"], a)
     p2 = _pt(w["orient"], w["e"], b)
     return box(min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1]))
@@ -1056,7 +1126,7 @@ def furnish_room(room: Dict[str, Any], building, doors: List[Dict[str, Any]],
         return [], []
     rid = room["id"]
     my_doors = [d for d in doors if d["room_id"] == rid or d["from_id"] == rid]
-    hard = []
+    hard = [angled.removed(room, c).buffer(EXT_WALL) for c in room.get("cuts") or []]
     rbox = _box(room)
     for d in my_doors:
         if d["room_id"] == rid:
@@ -2207,7 +2277,7 @@ def validate_floor(rooms, doors, windows, furniture, plot_w, plot_l, front_sb, r
         l_ = round(y2 - y1, 2)
         dim_min = min(w_, l_)
         dim_max = max(w_, l_)
-        area = round(w_ * l_, 1)
+        area = round(min(w_ * l_, angled.area(r)), 1)          # a cut corner is not counted
 
         # 1. Habitable rooms (Bedrooms): Statutory minimum from bylaw context (LDA Clause 5.2.2(a)(i), p.34; CDA Sched-2, p.55)
         if cat == "bedroom" or "BED" in name:
@@ -3082,6 +3152,7 @@ def analyse_layout(layout: Dict[str, Any], plot_w: float, plot_l: float, front_s
                 r["level"] = level
             fl["geometry_source"] = "llm_coordinates"
         _normalise_ids(rooms, level)
+        rooms = angled.sync(rooms)
         rooms, env_fixes = clip_to_buildable_envelope(rooms, plot_w, plot_l, front_sb, rear_sb, effective_side_sb, level, bylaw_context=effective_bylaw)
         fixes.extend(env_fixes)
         doors, door_issues, door_fixes = compute_doors(rooms, plot_w, plot_l, level)

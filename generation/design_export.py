@@ -260,6 +260,20 @@ class _Obj:
         f += [(b, b + 3, b + 2, b + 1), (b + 4, b + 5, b + 6, b + 7), (b, b + 1, b + 5, b + 4),
               (b + 1, b + 2, b + 6, b + 5), (b + 2, b + 3, b + 7, b + 6), (b + 3, b, b + 4, b + 7)]
 
+    def prism(self, mat: str, pts, z0, z1) -> None:
+        """An upright piece with any convex outline: slanted walls, corner slabs, panes set at an angle."""
+        n = len(pts)
+        if n < 3 or z1 - z0 < 1e-3:
+            return
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, list(pts[1:]) + [pts[0]])) < 0:
+            pts = list(reversed(pts))
+        b = len(self.v) + 1
+        for z in (z0, z1):
+            self.v += [(x * FT, z * FT, -y * FT) for x, y in pts]
+        f = self.groups.setdefault(mat, [])
+        f += [tuple(b + i for i in reversed(range(n))), tuple(b + n + i for i in range(n))]
+        f += [(b + i, b + (i + 1) % n, b + n + (i + 1) % n, b + n + i) for i in range(n)]
+
     def text(self, name: str) -> str:
         out = ["# ArchiCraft AI design - units metres, Y up", f"mtllib {name}.mtl", f"o {name}"]
         out += [f"v {x:.4f} {y:.4f} {z:.4f}" for x, y, z in self.v]
@@ -281,7 +295,7 @@ def _mtl() -> str:
     return "\n".join(out)
 
 
-def _rects(poly) -> List[Tuple[float, float, float, float]]:
+def _rects(poly, sloped: Optional[List] = None) -> List[Tuple[float, float, float, float]]:
     """Axis-aligned rectangles covering an (orthogonal) shapely polygon: vertical strips between the vertex xs."""
     from shapely.geometry import box as _box
     out = []
@@ -303,9 +317,19 @@ def _rects(poly) -> List[Tuple[float, float, float, float]]:
                     x0, y0, x1, y1 = s.bounds
                     if abs(s.area - (x1 - x0) * (y1 - y0)) < 1e-3:
                         out.append((x0, y0, x1, y1))
-                    else:   # sloped piece (rare): its bounding box
+                    elif sloped is not None:         # a piece of a slanted wall
+                        sloped.append(list(s.exterior.coords)[:-1])
+                    else:
                         out.append((x0, y0, x1, y1))
     return out
+
+
+def _slab_of(op: Dict[str, Any], a: float, b: float) -> List[Tuple[float, float]]:
+    """The piece of a slanted wall an opening takes, between the distances a and b across it."""
+    (x0, y0), (x1, y1) = op["p0"], op["p1"]
+    ln = math.hypot(x1 - x0, y1 - y0) or 1.0
+    nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
+    return [(x0 + nx * a, y0 + ny * a), (x1 + nx * a, y1 + ny * a), (x1 + nx * b, y1 + ny * b), (x0 + nx * b, y0 + ny * b)]
 
 
 def build_obj(scene: Dict[str, Any], name: str = "design") -> Tuple[str, str]:
@@ -328,11 +352,17 @@ def build_obj(scene: Dict[str, Any], name: str = "design") -> Tuple[str, str]:
             for op in mine:
                 if float(op.get("sill", 0)) <= mid <= float(op.get("head", 7)):
                     s, e, t0, t1 = float(op["s"]), float(op["e"]), float(op["t0"]), float(op["t1"])
+                    if op.get("orient") == "d":
+                        holes.append(Polygon(_slab_of(op, t0 - 0.05, t1 + 0.05)))
+                        continue
                     rect = _box(s, t0 - 0.05, e, t1 + 0.05) if op.get("orient") == "h" else _box(t0 - 0.05, s, t1 + 0.05, e)
                     holes.append(rect)
             piece = poly.difference(unary_union(holes)) if holes else poly
-            for (x0, y0, x1, y1) in _rects(piece):
+            slanted: List = []
+            for (x0, y0, x1, y1) in _rects(piece, slanted):
                 o.box("wall", x0, y0, x1, y1, z0 + a, z0 + b)
+            for pts in slanted:
+                o.prism("wall", pts, z0 + a, z0 + b)
         for op in mine:   # glass panes and door leaves in the openings
             s, e, t0, t1 = float(op["s"]), float(op["e"]), float(op["t0"]), float(op["t1"])
             mid_t = (t0 + t1) / 2.0
@@ -341,12 +371,17 @@ def build_obj(scene: Dict[str, Any], name: str = "design") -> Tuple[str, str]:
             zz0, zz1 = z0 + float(op.get("sill", 0)), z0 + float(op.get("head", 7))
             if mat == "door":
                 continue    # doors drawn open: leave the opening clear
-            if op.get("orient") == "h":
+            if op.get("orient") == "d":
+                o.prism(mat, _slab_of(op, mid_t - th / 2, mid_t + th / 2), zz0, zz1)
+            elif op.get("orient") == "h":
                 o.box(mat, s, mid_t - th / 2, e, mid_t + th / 2, zz0, zz1)
             else:
                 o.box(mat, mid_t - th / 2, s, mid_t + th / 2, e, zz0, zz1)
     for sl in scene.get("slabs") or []:
         z, t = float(sl.get("z", 0)), float(sl.get("t", 0.5))
+        if sl.get("poly"):
+            o.prism("slab", sl["poly"], z - t, z)
+            continue
         o.box("slab", float(sl["x0"]), float(sl["y0"]), float(sl["x1"]), float(sl["y1"]), z - t, z)
     for c in scene.get("columns") or []:
         hw = float(c.get("w", 1.0)) / 2
