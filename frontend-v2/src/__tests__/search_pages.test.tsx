@@ -22,6 +22,16 @@ describe('pages for search engines', () => {
     expect(ten.html).toContain(crore(SIZE_PAGES.find((s) => s.slug === '10-marla')!.houses[0].cost.total));
   });
 
+  it('answers the common searches with a page of its own, linked from the others', () => {
+    for (const path of ['/house-map', '/3d-house-design', '/corner-house-design', '/single-storey-house-design', '/house-design/3-marla', '/house-design/12-marla']) {
+      const page = pages.find((p) => p.meta.path === path)!;
+      expect(page.html.length, path).toBeGreaterThan(4000);
+      expect(page.images.length, path).toBeGreaterThan(0);
+      expect(pages.find((p) => p.meta.path === '/house-design')!.html, path).toContain(`href="${path}"`);
+    }
+    expect(pages.find((p) => p.meta.path === '/single-storey-house-design')!.html).not.toContain('First floor');
+  });
+
   it('keeps private and unknown addresses out of search', () => {
     for (const p of ['/app/homeowner', '/admin', '/reset-password', '/no-such-page']) expect(pageMeta(p).index, p).toBe(false);
     expect(pageMeta('/gallery/').index).not.toBe(false);

@@ -14,6 +14,9 @@ export interface PageMeta {
   index?: boolean;
 }
 
+/** Houses with a page of their own that is not a plot size. */
+export const SPECIAL: Record<string, string> = { '10mc': '/corner-house-design', '10ms': '/single-storey-house-design' };
+
 export type House = (typeof facts.houses)[number];
 export const HOUSES: House[] = facts.houses;
 /** Rs 70 lakh, Rs 1.40 crore */
@@ -21,10 +24,12 @@ export const crore = (n: number) => (n < 9_950_000 ? `Rs ${Math.round(n / 100_00
 
 /** One page per plot size that has a real, finished design in the gallery. */
 export const SIZE_PAGES = [
+  { slug: '3-marla', plot: '3 Marla', keys: ['3m'] },
   { slug: '5-marla', plot: '5 Marla', keys: ['5m'] },
   { slug: '7-marla', plot: '7 Marla', keys: ['7m'] },
   { slug: '8-marla', plot: '8 Marla', keys: ['8m'] },
   { slug: '10-marla', plot: '10 Marla', keys: ['10m'] },
+  { slug: '12-marla', plot: '12 Marla', keys: ['12m'] },
   { slug: '1-kanal', plot: '1 Kanal', keys: ['1k', '1kc'] },
   { slug: '2-kanal', plot: '2 Kanal', keys: ['2k'] },
 ].map((p) => ({ ...p, path: `/house-design/${p.slug}`, houses: p.keys.map((k) => HOUSES.find((h) => h.key === k)!) }));
@@ -38,8 +43,12 @@ const sizeMeta: PageMeta[] = SIZE_PAGES.map(({ path, plot, houses: [h] }) => ({
 
 export const PUBLIC_PAGES: PageMeta[] = [
   { path: '/', title: 'House Design & Naksha for Pakistan | ArchiCraft AI', description: 'Make a house design for your plot in Pakistan: floor plan (naksha), front elevation, 3D view and construction cost in PKR, checked against LDA, CDA, DHA and Bahria Town setbacks.' },
-  { path: '/house-design', title: 'House Designs in Pakistan: 5 Marla to 2 Kanal', description: 'House designs for 5, 7, 8 and 10 Marla, 1 Kanal and 2 Kanal plots, each with floor plans, front elevation, 3D view, room sizes and a cost estimate.' },
+  { path: '/house-design', title: 'House Designs in Pakistan: 3 Marla to 2 Kanal', description: 'House designs for 3, 5, 7, 8, 10 and 12 Marla, 1 Kanal and 2 Kanal plots, each with floor plans, front elevation, 3D view, room sizes and a cost estimate.' },
   ...sizeMeta,
+  { path: '/house-map', title: 'House Map Online: AI Floor Plan Generator for Pakistan', description: 'Make a house map for your plot online. Write the plot size and rooms and get a floor plan with room sizes. See 3, 5, 7, 10 Marla and 1 Kanal house maps.' },
+  { path: '/3d-house-design', title: '3D House Design in Pakistan: 3 Marla to 2 Kanal', description: '3D house designs for Pakistani plots from two corners of the street, each built from its own floor plan, with porch, roof, stairs and boundary wall.', image: '/gallery/2k/3d_front_right.webp' },
+  { path: '/corner-house-design', title: 'Corner Plot House Design 35x65: Plan and Elevation', description: 'A 10 Marla corner house design with the link road on one side: floor plan with room sizes, front elevation, 3D view, setbacks and cost.', image: '/gallery/10mc/3d_front_right.webp' },
+  { path: '/single-storey-house-design', title: 'Single Storey House Design 35x65: Plan, 3D, Cost', description: 'A single storey 10 Marla house design with 2 bedrooms: floor plan with room sizes, front elevation, 3D view and a construction cost estimate.', image: '/gallery/10ms/3d_front_right.webp' },
   { path: '/front-elevation-design', title: 'Front Elevation Design for Houses in Pakistan', description: 'House front elevation designs in modern, Spanish, classical, brick and tropical styles, each drawn from a real floor plan for a Pakistani plot.' },
   { path: '/house-construction-cost', title: 'House Construction Cost in Pakistan by Marla', description: 'What a 5 Marla to 2 Kanal house costs to build in Pakistan: estimates from real plans, and grey structure and turnkey rates per sq ft printed by named builders.' },
   { path: '/building-bylaws', title: 'House Setback Rules: LDA, DHA Lahore, DHA Islamabad', description: 'Front, rear and side setbacks, covered area and height for houses under LDA, DHA Lahore and DHA Islamabad rules, with the clause and page of each document.' },

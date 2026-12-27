@@ -2,6 +2,83 @@
  "made": "2026-12-27",
  "houses": [
   {
+   "key": "3m",
+   "id": "3_marla",
+   "plot": "3 Marla",
+   "marla": 3,
+   "w": 20,
+   "l": 35,
+   "style": "Modern Minimal White",
+   "place": "Lahore (LDA)",
+   "beds": 2,
+   "setbacks": {
+    "front": 5.0,
+    "rear": 5.0,
+    "side": 0.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 12.5,
+      "l": 10.0
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 10.0
+     },
+     {
+      "name": "Verandah",
+      "w": 8.75,
+      "l": 6.0
+     },
+     {
+      "name": "Kitchen",
+      "w": 11.25,
+      "l": 6.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 12.5,
+      "l": 9.0
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 9.0
+     }
+    ],
+    [
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 10.0
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 9.0
+     },
+     {
+      "name": "Bath 2",
+      "w": 7.0,
+      "l": 9.0
+     }
+    ]
+   ],
+   "covered_sqft": 946,
+   "cost": {
+    "city": "Lahore",
+    "total": 5478732,
+    "grey": 1903614,
+    "labour": 455026,
+    "finishing": 2859200,
+    "other": 260892,
+    "per_sqft": 5791
+   }
+  },
+  {
    "key": "5m",
    "id": "5_marla",
    "plot": "5 Marla",
@@ -478,15 +555,142 @@
      }
     ]
    ],
-   "covered_sqft": 2631,
+   "covered_sqft": 2611,
    "cost": {
     "city": "Islamabad",
-    "total": 13993972,
-    "grey": 4651617,
-    "labour": 1265415,
-    "finishing": 7410560,
-    "other": 666380,
-    "per_sqft": 5319
+    "total": 13853455,
+    "grey": 4591412,
+    "labour": 1255795,
+    "finishing": 7346560,
+    "other": 659688,
+    "per_sqft": 5306
+   }
+  },
+  {
+   "key": "12m",
+   "id": "12_marla",
+   "plot": "12 Marla",
+   "marla": 12,
+   "w": 35,
+   "l": 70,
+   "style": "Modern Stone & Wood Contemporary",
+   "place": "Bahria Town",
+   "beds": 4,
+   "setbacks": {
+    "front": 15.0,
+    "rear": 10.0,
+    "side": 5.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 13.5,
+      "l": 12.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Kitchen",
+      "w": 9.0,
+      "l": 12.5
+     },
+     {
+      "name": "Drawing Room",
+      "w": 11.875,
+      "l": 17.5
+     },
+     {
+      "name": "Car Porch",
+      "w": 18.125,
+      "l": 17.5
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.25,
+      "l": 15.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 9.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.25,
+      "l": 5.5
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 5.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 13.5,
+      "l": 12.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 7.5,
+      "l": 12.5
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 12.5,
+      "l": 13.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.0,
+      "l": 6.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 6.5
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 11.25,
+      "l": 15.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bath 4",
+      "w": 6.25,
+      "l": 7.5
+     }
+    ]
+   ],
+   "covered_sqft": 2222,
+   "cost": {
+    "city": "Rawalpindi",
+    "total": 11810087,
+    "grey": 4082456,
+    "labour": 1068926,
+    "finishing": 6096320,
+    "other": 562385,
+    "per_sqft": 5314
    }
   },
   {
@@ -882,47 +1086,47 @@
      },
      {
       "name": "Bedroom 1",
-      "w": 11.125,
-      "l": 13.0
+      "w": 12.0,
+      "l": 17.0
      },
      {
       "name": "Dressing",
-      "w": 6.25,
-      "l": 6.5
+      "w": 6.75,
+      "l": 8.5
      },
      {
       "name": "Bath 1",
-      "w": 6.25,
-      "l": 6.5
+      "w": 6.75,
+      "l": 8.5
      },
      {
       "name": "Bedroom 2",
-      "w": 11.125,
-      "l": 13.0
+      "w": 12.0,
+      "l": 17.0
      },
      {
       "name": "Dressing",
-      "w": 6.25,
-      "l": 6.5
+      "w": 6.75,
+      "l": 8.5
      },
      {
       "name": "Bath 2",
-      "w": 6.25,
-      "l": 6.5
+      "w": 6.75,
+      "l": 8.5
      },
      {
       "name": "Bedroom 3",
-      "w": 11.0,
-      "l": 13.0
+      "w": 9.25,
+      "l": 12.0
      },
      {
       "name": "Dressing",
-      "w": 6.25,
-      "l": 6.5
+      "w": 5.25,
+      "l": 5.5
      },
      {
       "name": "Bath 3",
-      "w": 6.25,
+      "w": 5.25,
       "l": 6.5
      }
     ],
@@ -974,45 +1178,252 @@
      },
      {
       "name": "Bedroom 5",
-      "w": 11.125,
+      "w": 12.0,
       "l": 17.0
      },
      {
       "name": "Dressing",
-      "w": 6.25,
+      "w": 6.75,
       "l": 8.5
      },
      {
       "name": "Bath 5",
-      "w": 6.25,
+      "w": 6.75,
       "l": 8.5
      },
      {
       "name": "Bedroom 6",
-      "w": 11.125,
+      "w": 12.0,
       "l": 17.0
      },
      {
       "name": "Dressing",
-      "w": 6.25,
+      "w": 6.75,
       "l": 8.5
      },
      {
       "name": "Bath 6",
-      "w": 6.25,
+      "w": 6.75,
       "l": 8.5
      }
     ]
    ],
-   "covered_sqft": 4779,
+   "covered_sqft": 4898,
    "cost": {
     "city": "Lahore",
-    "total": 24863987,
-    "grey": 7887385,
-    "labour": 2298843,
-    "finishing": 13493760,
-    "other": 1183999,
-    "per_sqft": 5202
+    "total": 25513169,
+    "grey": 8066878,
+    "labour": 2356178,
+    "finishing": 13875200,
+    "other": 1214913,
+    "per_sqft": 5208
+   }
+  },
+  {
+   "key": "10mc",
+   "id": "10_marla_corner",
+   "plot": "10 Marla corner",
+   "marla": 10,
+   "w": 35,
+   "l": 65,
+   "style": "Modern Stone & Wood Contemporary",
+   "place": "Lahore (LDA)",
+   "beds": 4,
+   "setbacks": {
+    "front": 10.0,
+    "rear": 7.0,
+    "side": 0.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 14.5,
+      "l": 16.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 14.5,
+      "l": 19.5
+     },
+     {
+      "name": "Drawing Room",
+      "w": 15.5,
+      "l": 19.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 11.5,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Kitchen",
+      "w": 14.5,
+      "l": 12.5
+     }
+    ],
+    [
+     {
+      "name": "Upper Lounge",
+      "w": 14.5,
+      "l": 10.5
+     },
+     {
+      "name": "Stairwell",
+      "w": 11.5,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 15.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Bedroom 3",
+      "w": 11.5,
+      "l": 13.5
+     },
+     {
+      "name": "Bath 3",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 4.5,
+      "l": 6.0
+     },
+     {
+      "name": "Bedroom 4",
+      "w": 14.5,
+      "l": 12.0
+     },
+     {
+      "name": "Bath 4",
+      "w": 7.0,
+      "l": 6.0
+     },
+     {
+      "name": "Dressing",
+      "w": 7.5,
+      "l": 6.0
+     }
+    ]
+   ],
+   "covered_sqft": 2649,
+   "cost": {
+    "city": "Lahore",
+    "total": 13943613,
+    "grey": 4433622,
+    "labour": 1274169,
+    "finishing": 7571840,
+    "other": 663982,
+    "per_sqft": 5264
+   }
+  },
+  {
+   "key": "10ms",
+   "id": "10_marla_single",
+   "plot": "10 Marla single storey",
+   "marla": 10,
+   "w": 35,
+   "l": 65,
+   "style": "Modern Box-Frame",
+   "place": "Lahore (LDA)",
+   "beds": 2,
+   "setbacks": {
+    "front": 10.0,
+    "rear": 7.0,
+    "side": 5.0
+   },
+   "floors": [
+    [
+     {
+      "name": "TV Lounge",
+      "w": 21.0,
+      "l": 15.0
+     },
+     {
+      "name": "Kitchen",
+      "w": 9.0,
+      "l": 15.0
+     },
+     {
+      "name": "Drawing Room",
+      "w": 12.25,
+      "l": 18.0
+     },
+     {
+      "name": "Car Porch",
+      "w": 17.75,
+      "l": 18.0
+     },
+     {
+      "name": "Bedroom 1",
+      "w": 11.25,
+      "l": 15.0
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bath 1",
+      "w": 6.25,
+      "l": 7.5
+     },
+     {
+      "name": "Bedroom 2",
+      "w": 12.5,
+      "l": 9.5
+     },
+     {
+      "name": "Bath 2",
+      "w": 6.25,
+      "l": 5.5
+     },
+     {
+      "name": "Dressing",
+      "w": 6.25,
+      "l": 5.5
+     }
+    ]
+   ],
+   "covered_sqft": 1440,
+   "cost": {
+    "city": "Lahore",
+    "total": 7267183,
+    "grey": 2642887,
+    "labour": 692640,
+    "finishing": 3585600,
+    "other": 346056,
+    "per_sqft": 5047
    }
   }
  ],

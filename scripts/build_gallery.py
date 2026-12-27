@@ -19,6 +19,9 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 
 ITEMS = [
+    ("3m", "3 Marla", "3_marla", 20, 35, "LDA", "modern minimal white", "Modern Minimal White",
+     "A 3 marla (20x35 ft) house, 2 storeys, 2 bedrooms with attached baths, TV lounge, kitchen, no car porch, "
+     "modern minimal white style, in LDA Lahore", "Lahore (LDA) · 2 storey · 2 bed"),
     ("5m", "5 Marla", "5_marla", 25, 45, "CDA", "modern minimal white", "Modern Minimal White",
      "A 5 marla (25x45 ft) house, 2 storeys, 3 bedrooms with attached baths, TV lounge, kitchen, 1-car porch, "
      "modern minimal white style, in CDA Islamabad", "Islamabad (CDA) · 2 storey · 3 bed"),
@@ -45,6 +48,12 @@ ITEMS = [
      "A 2 kanal (75x120 ft) house, 2 storeys, 6 bedrooms with attached baths, drawing room, dining room, family "
      "lounge, kitchen, home office, gym, 3-car porch, servant quarter, tropical modern style, in DHA Lahore",
      "DHA Lahore · 2 storey · 6 bed"),
+    ("10mc", "10 Marla corner", "10_marla_corner", 35, 65, "LDA", "modern stone and wood", "Modern Stone & Wood",
+     "A 10 marla (35x65 ft) corner plot house, link road on the left side, 2 storeys, 4 bedrooms with attached baths, drawing room, "
+     "TV lounge, kitchen, 1-car porch, modern stone and wood style, in LDA Lahore", "Lahore (LDA) · corner plot · 4 bed"),
+    ("10ms", "10 Marla single storey", "10_marla_single", 35, 65, "LDA", "modern box frame", "Modern Box-Frame",
+     "A 10 marla (35x65 ft) house, single storey, 2 bedrooms with attached baths, drawing room, TV lounge, kitchen, "
+     "1-car porch, modern style, in LDA Lahore", "Lahore (LDA) · single storey · 2 bed"),
 ]
 
 

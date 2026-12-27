@@ -6,7 +6,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import facts from './facts.json';
-import { HOUSES, SIZE_PAGES, crore, type House } from './pages';
+import { HOUSES, SIZE_PAGES, SPECIAL, crore, type House } from './pages';
 
 const WRAP = 'max-w-[1200px] mx-auto px-4 sm:px-6';
 const PRIMARY =
@@ -23,7 +23,8 @@ const feet = (n: number) => {
 const ft = (n?: number) => (n === undefined ? 'not in our table' : n === 0 ? 'none' : `${n} ft`);
 const plotRange = (lo: number, hi: number) => (lo && hi ? `${lo} to ${hi} Marla` : hi ? `up to ${hi} Marla` : lo ? `${lo} Marla and above` : 'any');
 const madeOn = new Date(`${facts.made}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const pageOf = (h: House) => SIZE_PAGES.find((p) => p.keys.includes(h.key))!;
+const pageOf = (h: House) => ({ path: SPECIAL[h.key] ?? SIZE_PAGES.find((p) => p.keys.includes(h.key))!.path });
+const house = (key: string) => HOUSES.find((h) => h.key === key)!;
 
 type Rule = {
   authority: string; band: string; document: string; sources: string[]; marla: Array<number | null>; sqyd: Array<number | null>;
@@ -95,7 +96,7 @@ const Start: React.FC<{ text: string; button?: string }> = ({ text, button = 'St
 
 const OtherPages: React.FC<{ not?: string }> = ({ not }) => (
   <nav aria-label="More house designs" className={`${WRAP} pb-6 flex flex-wrap gap-x-6 gap-y-3 text-sm`}>
-    {[...SIZE_PAGES.map((p) => [p.path, `${p.plot} house design`]), ['/front-elevation-design', 'Front elevation design'], ['/house-construction-cost', 'House construction cost'], ['/building-bylaws', 'Setback rules'], ['/ghar-ka-naksha', 'Ghar ka naksha']]
+    {[...SIZE_PAGES.map((p) => [p.path, `${p.plot} house design`]), ['/house-map', 'House map online'], ['/3d-house-design', '3D house design'], ['/corner-house-design', 'Corner house design'], ['/single-storey-house-design', 'Single storey house'], ['/front-elevation-design', 'Front elevation design'], ['/house-construction-cost', 'House construction cost'], ['/building-bylaws', 'Setback rules'], ['/ghar-ka-naksha', 'Ghar ka naksha']]
       .filter(([path]) => path !== not)
       .map(([path, label]) => <Link key={path} to={path} className={`${LINK} inline-flex min-h-6 items-center`}>{label}</Link>)}
   </nav>
@@ -129,10 +130,12 @@ const HouseBlock: React.FC<{ house: House; first: boolean }> = ({ house: h, firs
           <Picture src={`${g}/3d_front_right.webp`} alt={`3D view of a ${who}`} caption="3D view" first={first} />
           <Picture src={`${g}/elevation.webp`} alt={`Front elevation of a ${who}`} caption="Front elevation" paper />
           <Picture src={`${g}/plan.webp`} alt={`Ground floor plan of a ${h.w} x ${h.l} ft ${who}`} caption="Ground floor plan" paper tall />
-          <Picture src={`${g}/plan_first.webp`} alt={`First floor plan of a ${h.w} x ${h.l} ft ${who}`} caption="First floor plan" paper tall />
+          {h.floors.length > 1
+            ? <Picture src={`${g}/plan_first.webp`} alt={`First floor plan of a ${h.w} x ${h.l} ft ${who}`} caption="First floor plan" paper tall />
+            : <Picture src={`${g}/3d_front_left.webp`} alt={`The same ${who} from the other corner`} caption="From the other corner" />}
         </div>
       </section>
-      <Section title="Rooms and sizes" intro={`${h.beds} bedrooms and ${h.covered_sqft.toLocaleString('en-US')} sq ft of covered area on two floors.`}>
+      <Section title="Rooms and sizes" intro={`${h.beds} bedrooms and ${h.covered_sqft.toLocaleString('en-US')} sq ft of covered area on ${h.floors.length > 1 ? 'two floors' : 'one floor'}.`}>
         <RoomTable house={h} />
       </Section>
       <Section title="What it costs to build" intro={<>About {crore(h.cost.total)}, or {pkr(h.cost.per_sqft)} per sq ft, with a standard finish. We measured this plan and used the {h.cost.city} prices in our table on {madeOn}. It is an estimate, not a quotation.</>}>
@@ -225,6 +228,121 @@ export const FrontElevationPage: React.FC = () => (
   </article>
 );
 
+/** A house map is what most people in Pakistan call a floor plan; the page answers that search with real ones. */
+export const HouseMapPage: React.FC = () => (
+  <article>
+    <Hero title="House map for your plot, made online">
+      <p>Write your plot size, your society and the rooms you need. ArchiCraft's AI reads it, and a planning engine draws the house map with room sizes, doors, windows and furniture.</p>
+    </Hero>
+    <Section title="House maps by plot size" intro="Ground floor maps from finished designs. Open one for all the room sizes, the first floor and the cost.">
+      <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {SIZE_PAGES.map((p, i) => (
+          <Link key={p.path} to={p.path} className="group space-y-3 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span className="flex h-80 items-center justify-center rounded-[10px] bg-white p-2">
+              <img src={`/gallery/${p.houses[0].key}/plan.webp`} alt={`${p.plot} house map, ${p.houses[0].w} x ${p.houses[0].l} ft, ground floor`} loading={i < 2 ? 'eager' : 'lazy'} className="max-h-full max-w-full object-contain" />
+            </span>
+            <h3 className="text-xl font-medium text-ink-900 group-hover:underline underline-offset-4">{p.plot} house map</h3>
+            <p className="text-sm text-slate-500">{p.houses[0].w} x {p.houses[0].l} ft, {p.houses[0].beds} bedrooms, {p.houses[0].covered_sqft.toLocaleString('en-US')} sq ft covered</p>
+          </Link>
+        ))}
+      </div>
+    </Section>
+    <Section title="What you can tell it">
+      <ul className="max-w-2xl list-disc space-y-3 pl-5 leading-relaxed text-slate-500">
+        <li>Any plot size, with one, two or three storeys. Corner plots, plots with unequal sides, L-shaped and triangular plots too.</li>
+        <li>Your own open space, such as 15 ft in front and 10 ft on the sides, when it is more than the rule asks.</li>
+        <li>A small house on a large plot, with the rest kept as lawn.</li>
+        <li>What you want in English or Roman Urdu, in one message or question by question in the interview.</li>
+      </ul>
+    </Section>
+    <Section title="What comes with the map">
+      <ul className="max-w-2xl list-disc space-y-3 pl-5 leading-relaxed text-slate-500">
+        <li>The <Link to="/building-bylaws" className={LINK}>setback rules</Link> it was checked against.</li>
+        <li>A <Link to="/front-elevation-design" className={LINK}>front elevation</Link> and a <Link to="/3d-house-design" className={LINK}>3D house</Link> that match the rooms.</li>
+        <li>A <Link to="/house-construction-cost" className={LINK}>cost estimate</Link> in rupees, and a DXF drawing your architect can open.</li>
+      </ul>
+    </Section>
+    <Start text="Make the map for your own plot" />
+    <OtherPages not="/house-map" />
+    <Stamp />
+  </article>
+);
+
+export const House3dPage: React.FC = () => (
+  <article>
+    <Hero title="3D house design">
+      <p>See the house from the street before you build it. Each model is built from its floor plan, so the porch, windows, stairs and roof are where the plan puts them.</p>
+    </Hero>
+    {HOUSES.map((h, i) => (
+      <section key={h.key} className={`${WRAP} py-6 space-y-4`}>
+        <h2 className="font-display text-3xl text-ink-900">{h.plot}, {h.style}</h2>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Picture src={`/gallery/${h.key}/3d_front_right.webp`} alt={`3D ${h.plot} house design in ${h.style} style`} caption={`${h.w} x ${h.l} ft plot, ${h.place}`} first={i === 0} />
+          <Picture src={`/gallery/${h.key}/3d_front_left.webp`} alt={`The same ${h.plot} house in 3D from the other corner`} caption="From the other corner" />
+        </div>
+        <p className="text-sm"><Link to={pageOf(h).path} className={LINK}>See the plan and cost of this house</Link></p>
+      </section>
+    ))}
+    <Start text="Walk around your own house in 3D" />
+    <OtherPages not="/3d-house-design" />
+    <Stamp />
+  </article>
+);
+
+export const CornerHousePage: React.FC = () => {
+  const h = house('10mc');
+  return (
+    <article>
+      <Hero title="Corner plot house design">
+        <p>A {h.w} x {h.l} ft corner house with the link road on the left. That side stays open along its whole length, so the rooms on it get light and air.</p>
+      </Hero>
+      <HouseBlock house={h} first />
+      <Section title="What changes on a corner plot">
+        <ul className="max-w-2xl list-disc space-y-3 pl-5 leading-relaxed text-slate-500">
+          <li>Two sides of the house face a road. This design keeps {ft(h.setbacks.front)} open in front and leaves the link-road side open as well.</li>
+          <li>The open side can carry windows, a side gate or a second entrance.</li>
+          <li>Ask your society for its corner-plot rule before you submit. Some have a separate figure for the second road.</li>
+        </ul>
+      </Section>
+      <Section title="Setbacks for this plot size" intro="The general figures for the plot size. A corner plot can have its own.">
+        <RuleTable rows={rulesFor(h.marla, h.w, h.l)} />
+      </Section>
+      <Start text="Design a house for your corner plot" />
+      <OtherPages not="/corner-house-design" />
+      <Stamp />
+    </article>
+  );
+};
+
+export const SingleStoreyPage: React.FC = () => {
+  const h = house('10ms');
+  const two = house('10m');
+  return (
+    <article>
+      <Hero title="Single storey house design">
+        <p>A {h.w} x {h.l} ft house with every room on the ground floor: {h.beds} bedrooms, lounge, drawing room, kitchen and car porch, and no stairs inside.</p>
+      </Hero>
+      <HouseBlock house={h} first />
+      <Section title="One storey or two?" intro="Both houses are on a 35 x 65 ft plot. The prices are for different cities, so compare them only roughly.">
+        <Table label="One storey and two storeys compared" head={['House', 'Bedrooms', 'Covered area', 'Prices from', 'Estimate']}>
+          {[h, two].map((x) => (
+            <tr key={x.key}>
+              <td className={TD}><Link to={pageOf(x).path} className={LINK}>{x.floors.length > 1 ? 'Two storeys' : 'Single storey'}</Link></td>
+              <td className={TD}>{x.beds}</td>
+              <td className={`${TD} whitespace-nowrap`}>{x.covered_sqft.toLocaleString('en-US')} sq ft</td>
+              <td className={TD}>{x.cost.city}</td>
+              <td className={`${TD} whitespace-nowrap`}>{crore(x.cost.total)}</td>
+            </tr>
+          ))}
+        </Table>
+      </Section>
+      <Start text="Plan your own single storey house" />
+      <OtherPages not="/single-storey-house-design" />
+      <Stamp />
+    </article>
+  );
+};
+
 const SCOPE: Record<string, string> = { grey: 'Grey structure', turnkey: 'Complete house', finishing: 'Finishing only', labour: 'Labour only' };
 
 export const ConstructionCostPage: React.FC = () => {
@@ -234,7 +352,7 @@ export const ConstructionCostPage: React.FC = () => {
       <Hero title="House construction cost in Pakistan">
         <p>Two ways to judge a price: estimates measured from finished plans, and rates that builders print on their own websites.</p>
       </Hero>
-      <Section title="Estimates from finished plans" intro={`Two-storey houses with a standard finish, priced on ${madeOn}.`}>
+      <Section title="Estimates from finished plans" intro={`Houses with a standard finish, priced on ${madeOn}.`}>
         <Table label="Cost of finished designs" head={['House', 'Covered area', 'Prices from', 'Grey structure and labour', 'Total', 'Per sq ft']}>
           {HOUSES.map((h) => (
             <tr key={h.key}>

@@ -1,14 +1,18 @@
 /** Run by the build (vite.config.ts): the text and links of each public page as plain HTML, for search engines and link previews. */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { HOUSES, PUBLIC_PAGES, SITE_NAME, SITE_URL, SIZE_PAGES, type PageMeta } from './pages';
-import { BylawsPage, ConstructionCostPage, FrontElevationPage, HouseDesignIndexPage, HouseSizePage, NakshaPage } from './SearchPages';
+import { HOUSES, PUBLIC_PAGES, SITE_NAME, SITE_URL, SIZE_PAGES, SPECIAL, type PageMeta } from './pages';
+import { BylawsPage, ConstructionCostPage, CornerHousePage, FrontElevationPage, House3dPage, HouseDesignIndexPage, HouseMapPage, HouseSizePage, NakshaPage, SingleStoreyPage } from './SearchPages';
 import type { BuiltPage } from './vitePlugin';
 import { HeroPoster } from '../features/landing/HeroPoster';
 import { BrandMark } from '../components/BrandMark';
 
 const FULL: Record<string, React.ReactNode> = {
   '/house-design': <HouseDesignIndexPage />,
+  '/house-map': <HouseMapPage />,
+  '/3d-house-design': <House3dPage />,
+  '/corner-house-design': <CornerHousePage />,
+  '/single-storey-house-design': <SingleStoreyPage />,
   '/front-elevation-design': <FrontElevationPage />,
   '/house-construction-cost': <ConstructionCostPage />,
   '/building-bylaws': <BylawsPage />,
@@ -63,7 +67,7 @@ function data(page: PageMeta): object[] {
 
 export function build(): BuiltPage[] {
   return PUBLIC_PAGES.map((meta) => {
-    const keys = SIZE_PAGES.find((p) => p.path === meta.path)?.keys ?? (['/gallery', '/front-elevation-design'].includes(meta.path) ? HOUSES.map((h) => h.key) : []);
+    const keys = SIZE_PAGES.find((p) => p.path === meta.path)?.keys ?? (['/gallery', '/front-elevation-design', '/house-map', '/3d-house-design'].includes(meta.path) ? HOUSES.map((h) => h.key) : Object.keys(SPECIAL).filter((k) => SPECIAL[k] === meta.path));
     return {
       meta,
       html: renderToStaticMarkup(<MemoryRouter initialEntries={[meta.path]}><Shell>{meta.path === '/' ? <Home page={meta} /> : FULL[meta.path] ?? <Short page={meta} />}</Shell></MemoryRouter>),

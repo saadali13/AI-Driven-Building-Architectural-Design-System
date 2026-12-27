@@ -34,6 +34,10 @@ const HouseSizePage = lazy(() => SearchPages().then((m) => ({ default: m.HouseSi
 const FrontElevationPage = lazy(() => SearchPages().then((m) => ({ default: m.FrontElevationPage })));
 const ConstructionCostPage = lazy(() => SearchPages().then((m) => ({ default: m.ConstructionCostPage })));
 const BylawsPage = lazy(() => SearchPages().then((m) => ({ default: m.BylawsPage })));
+const HouseMapPage = lazy(() => SearchPages().then((m) => ({ default: m.HouseMapPage })));
+const House3dPage = lazy(() => SearchPages().then((m) => ({ default: m.House3dPage })));
+const CornerHousePage = lazy(() => SearchPages().then((m) => ({ default: m.CornerHousePage })));
+const SingleStoreyPage = lazy(() => SearchPages().then((m) => ({ default: m.SingleStoreyPage })));
 const NakshaPage = lazy(() => SearchPages().then((m) => ({ default: m.NakshaPage })));
 const LandingPage = lazy(() => import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const CoreFeaturesSection = lazy(() => import('./features/landing/CoreFeaturesSection').then((m) => ({ default: m.CoreFeaturesSection })));
@@ -178,6 +182,10 @@ const AppRoutes: React.FC = () => {
               <Route path="/house-construction-cost" element={<ConstructionCostPage />} />
               <Route path="/building-bylaws" element={<BylawsPage />} />
               <Route path="/ghar-ka-naksha" element={<NakshaPage />} />
+              <Route path="/house-map" element={<HouseMapPage />} />
+              <Route path="/3d-house-design" element={<House3dPage />} />
+              <Route path="/corner-house-design" element={<CornerHousePage />} />
+              <Route path="/single-storey-house-design" element={<SingleStoreyPage />} />
               <Route path="/templates" element={<PublicTemplatesPage />} />
               <Route path="/professionals" element={<ProfessionalsPage />} />
               <Route path="/pricing" element={BILLING_ENABLED ? <PricingPage /> : <Navigate to="/" replace />} />

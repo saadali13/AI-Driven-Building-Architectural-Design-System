@@ -20,7 +20,7 @@ os.chdir(ROOT)
 os.environ.setdefault("ARCHAI_LLM_OFF", "1")
 
 SKIP = {"outdoor", "circulation", "void", "open"}
-SIZES = {"5m": 5, "7m": 7, "8m": 8, "10m": 10, "1k": 20, "1kc": 20, "2k": 40}      # marla of 225 sq ft
+SIZES = {"3m": 3, "5m": 5, "7m": 7, "8m": 8, "10m": 10, "10mc": 10, "10ms": 10, "12m": 12, "1k": 20, "1kc": 20, "2k": 40}      # marla of 225 sq ft
 PARAMS = {"front_setback_ft": "front", "rear_setback_ft": "rear", "side_setback_ft": "side",
           "max_ground_coverage_pct": "coverage", "max_storeys_excl_basement": "storeys", "max_height_ft": "height"}
 NAMES = {"LDA": "LDA Lahore", "DHA_LAHORE": "DHA Lahore", "DHA_ISB_RWP": "DHA Islamabad and Rawalpindi"}

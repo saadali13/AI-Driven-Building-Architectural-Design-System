@@ -70,6 +70,8 @@ const FOOTER_GROUPS = [
       { label: 'Front elevations', to: '/front-elevation-design' },
       { label: 'Construction cost', to: '/house-construction-cost' },
       { label: 'Setback rules', to: '/building-bylaws' },
+      { label: 'House map', to: '/house-map' },
+      { label: '3D house design', to: '/3d-house-design' },
       { label: 'Ghar ka naksha', to: '/ghar-ka-naksha' },
     ],
   },

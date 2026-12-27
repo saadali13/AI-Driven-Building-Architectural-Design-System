@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "3_marla",
+      "plot": "3 Marla",
+      "size": "20' x 35'",
+      "style": "Modern Minimal White",
+      "summary": "Lahore (LDA) \u00b7 2 storey \u00b7 2 bed",
+      "source_project": "gallery_3m",
+      "plan": "/gallery/3m/plan.webp",
+      "plan_first": "/gallery/3m/plan_first.webp",
+      "elevation": "/gallery/3m/elevation.webp",
+      "view3d": "/gallery/3m/3d_front_right.webp",
+      "view3d_alt": "/gallery/3m/3d_front_left.webp",
+      "built": "2026-12-27"
+    },
+    {
       "plot": "5 Marla",
       "id": "5_marla",
       "size": "25' x 45'",
@@ -110,6 +124,34 @@
       "elevation": "/gallery/2k/elevation.webp",
       "view3d": "/gallery/2k/3d_front_right.webp",
       "view3d_alt": "/gallery/2k/3d_front_left.webp",
+      "built": "2026-12-27"
+    },
+    {
+      "id": "10_marla_corner",
+      "plot": "10 Marla corner",
+      "size": "35' x 65'",
+      "style": "Modern Stone & Wood Contemporary",
+      "summary": "Lahore (LDA) \u00b7 corner plot \u00b7 4 bed",
+      "source_project": "gallery_10mc",
+      "plan": "/gallery/10mc/plan.webp",
+      "plan_first": "/gallery/10mc/plan_first.webp",
+      "elevation": "/gallery/10mc/elevation.webp",
+      "view3d": "/gallery/10mc/3d_front_right.webp",
+      "view3d_alt": "/gallery/10mc/3d_front_left.webp",
+      "built": "2026-12-27"
+    },
+    {
+      "id": "10_marla_single",
+      "plot": "10 Marla single storey",
+      "size": "35' x 65'",
+      "style": "Modern Box-Frame",
+      "summary": "Lahore (LDA) \u00b7 single storey \u00b7 2 bed",
+      "source_project": "gallery_10ms",
+      "plan": "/gallery/10ms/plan.webp",
+      "plan_first": "/gallery/10ms/plan_first.webp",
+      "elevation": "/gallery/10ms/elevation.webp",
+      "view3d": "/gallery/10ms/3d_front_right.webp",
+      "view3d_alt": "/gallery/10ms/3d_front_left.webp",
       "built": "2026-12-27"
     }
   ]
