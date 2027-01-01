@@ -1,0 +1,72 @@
+{
+ "about": "Measured quantities of one real design (25 x 45 ft, 5 marla, two storeys, 3 bedrooms). Used to show an administrator how far an approved price moves an estimate.",
+ "quantities": {
+  "per_floor": [
+   {
+    "level": 0,
+    "label": "GROUND FLOOR",
+    "covered_sqft": 454.8,
+    "porch_sqft": 261.0,
+    "wall_len_ft": 78.9,
+    "brick_cft": 670.0,
+    "roof_block": false
+   },
+   {
+    "level": 1,
+    "label": "FIRST FLOOR",
+    "covered_sqft": 569.8,
+    "porch_sqft": 0,
+    "wall_len_ft": 99.3,
+    "brick_cft": 842.7,
+    "roof_block": false
+   },
+   {
+    "level": 2,
+    "label": "ROOF",
+    "covered_sqft": 75.0,
+    "porch_sqft": 0,
+    "wall_len_ft": 26.0,
+    "brick_cft": 179.3,
+    "roof_block": true
+   }
+  ],
+  "finish_sqft": {
+   "marble": 220.0,
+   "stone": 120.0,
+   "tile": 65.0,
+   "paving": 261.0,
+   "wood": 377.4,
+   "bath_tile": 212.0,
+   "terrace_tile": 640.8
+  },
+  "doors": 14,
+  "main_doors": 0,
+  "arches": 0,
+  "windows": 10,
+  "ventilators": 3,
+  "fixtures": {
+   "kitchen_counter": 1,
+   "kitchen_sink": 1,
+   "cooking_hob": 1,
+   "shower": 3,
+   "water_closet": 3,
+   "wash_basin": 3
+  },
+  "covered_sqft": 1099.6,
+  "porch_sqft": 261.0,
+  "brick_masonry_cft": 1692.0,
+  "wall_length_ft": 204.2,
+  "plaster_sqft": 2901.7,
+  "ceiling_sqft": 1187.2,
+  "slab_concrete_cft": 593.6,
+  "stair_concrete_cft": 80.9,
+  "plinth_sqft": 454.8,
+  "plinth_masonry_cft": 29.6,
+  "foundation_cft": 473.2,
+  "floor_pcc_cft": 236.2,
+  "boundary_wall_cft": 541.1,
+  "boundary_wall_sqft_face": 1443.0,
+  "paving_sqft": 57.8,
+  "storeys": 2
+ }
+}

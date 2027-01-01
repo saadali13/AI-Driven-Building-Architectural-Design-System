@@ -80,9 +80,14 @@ def _pick(rows, item_words: Tuple[str, ...], unit_words: Tuple[str, ...], city: 
     if not cands:
         return None
 
+    # a price a verified contractor proposed and an administrator approved: used first in its own city, never elsewhere
+    cands = [r for r in cands if not r.get("contractor_approved") or str(r.get("city", "")).lower() == city.lower()]
+    if not cands:
+        return None
+
     def score(r):
         c = str(r.get("city", "")).lower()
-        s = 0
+        s = 10 if r.get("contractor_approved") and (not tier or str(r.get("quality_tier", "")).lower() in (tier, "varies", "unknown")) else 0
         if c == city.lower():
             s += 4
         elif "pakistan" in c:
@@ -295,7 +300,7 @@ def measure(layout: Dict[str, Any], front: Optional[Dict[str, Any]] = None) -> D
 
 
 def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "standard",
-             front: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+             front: Optional[Dict[str, Any]] = None, quantities: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     rows = _load_costs()
     auth = str(layout.get("authority") or "LDA").upper()
     city = city or CITY_OF_AUTH.get(auth, CITY_OF_AUTH.get(auth.split("_")[0], "Lahore"))
@@ -304,7 +309,7 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
             "luxury": "premium", "mid": "standard", "medium": "standard"}.get(tier, tier)
     if tier not in ("economy", "standard", "premium"):
         tier = "standard"
-    q = measure(layout, front=front)
+    q = quantities or measure(layout, front=front)
     boq: List[Dict[str, Any]] = []
 
     def line(group, item, qty, unit, row, rate_scale=1.0, basis="measured from the design"):
@@ -312,8 +317,14 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
         amt = round(qty * rate) if rate is not None else None
         boq.append({"group": group, "item": item, "quantity": round(qty, 2), "unit": unit,
                     "rate_pkr": round(rate, 2) if rate is not None else None, "amount_pkr": amt,
-                    "rate_source": _src(row), "quantity_basis": basis})
+                    "rate_source": _src(row), "quantity_basis": basis,
+                    **({"contractor": row.get("contractor_name") or "Verified contractor", "approved_on": row.get("approved_on")}
+                       if row and row.get("contractor_approved") else {})})
         return amt or 0
+
+    def newer(a, b):
+        """The approved contractor price of the two, when only one is (bricks per brick / per 1000, steel per kg / ton)."""
+        return b if b and (not a or (b.get("contractor_approved") and not a.get("contractor_approved"))) else a
 
     cem = _pick(rows, ("cement",), ("bag",), city)
     steel_kg = _pick(rows, ("steel",), ("kg",), city)
@@ -351,12 +362,12 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
     steel = concrete * RATIO["slab_steel_kg_per_cft"]
     basis = f"measured quantities x standard ratios ({UNVERIFIED})"
     grey = 0
-    if brick_1:
+    if brick_1 and newer(brick_1, brick_k) is brick_1:
         grey += line("Grey structure materials", "Bricks (first class)", bricks, "nos", brick_1, basis=basis)
     else:
         grey += line("Grey structure materials", "Bricks (A-grade)", bricks, "nos", brick_k, 1 / 1000.0, basis=basis)
     grey += line("Grey structure materials", "Cement OPC 50 kg", cement_bags, "bags", cem, basis=basis)
-    if steel_kg:
+    if steel_kg and newer(steel_kg, steel_t) is steel_kg:
         grey += line("Grey structure materials", "Steel Grade 60", steel, "kg", steel_kg, basis=basis)
     else:
         grey += line("Grey structure materials", "Steel Grade 60", steel / 1000.0, "ton", steel_t, basis=basis)
@@ -425,6 +436,8 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
     # that source's published rate, so the client sees each website's figure by name
     by_src: Dict[str, Dict[str, Any]] = {}
     for r_ in rows:
+        if r_.get("contractor_approved") and str(r_.get("city", "")).lower() != city.lower():
+            continue
         if "turnkey" not in r_["item_en"].lower() or "sq ft" not in r_["unit"].lower():
             continue
         name_ = (r_.get("source") or {}).get("document", "").split(",")[0].strip() or r_["cost_id"]
@@ -449,6 +462,9 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
     unpriced = [b_["item"] for b_ in boq if b_["amount_pkr"] is None and not b_["group"].startswith("Finishing (")]
     return {
         "method": "design_quantities",
+        "price_stamp": _price_stamp(),
+        "contractor_prices": [{"item": b_["item"], "rate_pkr": b_["rate_pkr"], "unit": b_["unit"], "contractor": b_["contractor"],
+                               "approved_on": b_["approved_on"]} for b_ in boq if b_.get("contractor")],
         "city": city, "tier": tier, "currency": "PKR",
         "quantities": q,
         "boq": boq,
@@ -483,6 +499,37 @@ def estimate(layout: Dict[str, Any], city: Optional[str] = None, tier: str = "st
                   "Prices are from the sourced cost table (cost_id, source, date on every line); items without a "
                   "verified unit price are listed but not priced."],
     }
+
+
+def _price_stamp() -> float:
+    try:
+        from store import knowledge as _k
+        return _k.stamp("cost")
+    except Exception:
+        return 0.0
+
+
+def reprice(design: Dict[str, Any]) -> Dict[str, Any]:
+    """A saved design with today's price list: the same measured quantities, priced again when an administrator has
+    approved a price since the estimate was made. The saved file is not changed."""
+    old = design.get("design_cost") if isinstance(design, dict) else None
+    if not isinstance(old, dict) or not isinstance(old.get("quantities"), dict) or not old.get("summary"):
+        return design
+    now = _price_stamp()
+    if not now or now <= float(old.get("price_stamp") or 0):
+        return design
+    try:
+        new = estimate({"basement_floor": {"area_sqft": old["summary"].get("basement_sqft") or 0}}, city=old.get("city"),
+                       tier=old.get("tier") or "standard", quantities=old["quantities"])
+    except Exception as e:
+        print(f"[cost] saved estimate kept: {type(e).__name__}: {e}")
+        return design
+    was, total = old["summary"].get("grand_total_pkr"), new["summary"]["grand_total_pkr"]
+    if was and was != total:
+        new["previous_total_pkr"] = was
+    out = dict(design, design_cost=new)
+    sync_cost_headline(out)
+    return out
 
 
 def sync_cost_headline(design: Dict[str, Any]) -> None:

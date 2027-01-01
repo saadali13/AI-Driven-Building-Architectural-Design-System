@@ -112,7 +112,7 @@ def test_builder_rates_have_a_source_and_blank_cities_stay_blank():
             assert r["status"] == "needs_source" and not r["low_pkr_sqft"]
     lhr = bq.published("Lahore", 2000, 10, "standard")
     assert lhr["items"] and all(i["total_low"] == round(i["low"] * 2000) for i in lhr["items"])
-    assert bq.published("Multan", 2000)["status"] == "needs_source"
+    assert bq.published("Quetta", 2000)["status"] == "needs_source"
 
 
 @pytest.mark.parametrize("text,low,high", [("Rs 3,200 per sq ft", 3200, 3200), ("PKR 2,800 - 3,400/sqft", 2800, 3400), ("Rs. 450/- per square foot", 450, 450)])
@@ -185,3 +185,11 @@ def test_setup_script_keeps_the_other_lines_and_never_prints_the_password(tmp_pa
     raw = (tmp_path / ".env").read_bytes()
     assert raw.startswith(b"A=1\r\nARCHAI_SMTP_PORT=587\r\nKEY=zz\r\n") and b"ARCHAI_SMTP_PASSWORD=abcdefghijklmnop\r\n" in raw
     assert "abcd" not in capsys.readouterr().out
+
+
+def test_not_sure_is_not_written_down_as_an_answer():
+    from generation.architect_interview import architect_notes, read_facts
+    turns = [{"id": k, "q": "", "a": "Not sure, you decide"} for k in ("trouble", "priority", "budget")]
+    f = read_facts("10 marla 35x65, LDA Lahore, 2 storey, 4 bedrooms", turns)
+    assert not f["trouble"] and not f["priority"] and not f["budget"]
+    assert not any("you decide" in n for n in architect_notes(f))

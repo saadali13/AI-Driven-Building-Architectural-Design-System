@@ -240,9 +240,11 @@ export const communityApi = {
         item_key: string;
         label: string;
         category: 'material' | 'labour';
+        kind: 'material' | 'labour' | 'rate';
         unit: string;
         current_rate_pkr: number | null;
         city: string;
+        rates: Record<string, { rate_pkr: number; date?: string | null; approved?: boolean }>;
       }>;
       verified: boolean;
     }>('/api/contractor/prices'),

@@ -281,6 +281,8 @@ def _style_of(d: Dict[str, Any]) -> Optional[str]:
 
 
 def _summary_from(p, d: Dict[str, Any]) -> Dict[str, Any]:
+    from generation.design_cost import reprice
+    d = reprice(d)
     root_id = p["root_id"]
     plot = d.get("plot") if isinstance(d.get("plot"), dict) else {}
     return {

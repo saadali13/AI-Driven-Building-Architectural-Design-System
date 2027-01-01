@@ -1521,25 +1521,27 @@ def rv_summary(user, q, p):
 
 
 def _price_catalog() -> List[Dict[str, Any]]:
+    """What a contractor can price: one line per item, unit and finish, with the rate in use in each city."""
     from . import admin_api_b2 as B2
-    seen = set()
-    out = []
+    out: Dict[str, Dict[str, Any]] = {}
     for r in B2._costs():
         cid = str(r.get("cost_id") or "").strip()
-        if not cid or cid in seen:
+        if not cid or not r.get("rate_pkr"):
             continue
-        seen.add(cid)
-        raw_cat = str(r.get("category") or "").lower()
-        cat = "labour" if "lab" in raw_cat else "material"
-        out.append({
-            "item_key": cid,
-            "label": r.get("item_en") or cid,
-            "category": cat,
-            "unit": r.get("unit") or "",
-            "current_rate_pkr": r.get("rate_pkr"),
-            "city": r.get("city") or "",
-        })
-    return out
+        g = B2.price_group(r)
+        raw_cat, unit = str(r.get("category") or "").lower(), str(r.get("unit") or "")
+        tier = str(r.get("quality_tier") or "").lower()
+        label = str(r.get("item_en") or cid) + (f", {tier} finish" if tier in ("economy", "standard", "premium") else "")
+        it = out.setdefault(g, {
+            "group": g, "item_key": cid, "label": label, "category": "labour" if "lab" in raw_cat else "material",
+            "kind": "labour" if "lab" in raw_cat else "rate" if "composite" in raw_cat else "material",
+            "unit": unit, "current_rate_pkr": r.get("rate_pkr"), "city": r.get("city") or "", "rates": {}})
+        c = str(r.get("city") or "")
+        cur = it["rates"].get(c)
+        new = {"rate_pkr": r.get("rate_pkr"), "date": r.get("rate_date"), "approved": bool(r.get("contractor_approved"))}
+        if not cur or (new["approved"], str(new["date"] or "")) > (cur["approved"], str(cur["date"] or "")):
+            it["rates"][c] = new
+    return list(out.values())
 
 
 def cp_list(user, q, p):
@@ -1562,10 +1564,11 @@ def cp_save(user, q, p):
         if cat not in ("material", "labour"):
             raise UserError(422, "Category must be material or labour.", field_errors={"category": "material or labour"})
         item_key = str(p.get("item_key") or "").strip()[:80]
-        catalog = {c["item_key"]: c for c in _price_catalog()}
-        if not item_key or item_key not in catalog:
-            raise UserError(422, "Pick an item from the cost configuration list.", field_errors={"item_key": "required"})
-        cat_item = catalog[item_key]
+        from . import admin_api_b2 as B2
+        base = next((r for r in B2._costs() if r.get("cost_id") == item_key), None) if item_key else None
+        cat_item = next((c for c in _price_catalog() if base and c["group"] == B2.price_group(base)), None)
+        if not cat_item:
+            raise UserError(422, "Pick an item from the price list.", field_errors={"item_key": "required"})
         try:
             rate = float(p.get("rate_pkr"))
         except (TypeError, ValueError):

@@ -1250,7 +1250,7 @@ def cost_impact(user, query, payload, ip):
     return 200, {"id": r["cost_id"], "item": r.get("item_en"), "unit": r.get("unit"), "old_rate_pkr": old,
                  "new_rate_pkr": new, "change_pct": round(100 * (new - old) / old, 1) if old else None,
                  "note": "Estimates that use this item change by this percentage for that item's share of the total. "
-                         "Saved projects keep their estimate until re-costed."}, JSON
+                         "Saved projects are priced again the next time they are opened."}, JSON
 
 
 def _cost_patch(payload: Dict[str, Any], row: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -1331,15 +1331,66 @@ def costs_bulk_upload(user, query, payload, ip):
     return 202, {"rows": results, "pending_change_id": pc, "status": "pending_approval"}, JSON
 
 
-def _match_cost_row(item_key: str, city: str = "") -> Optional[Dict[str, Any]]:
+def price_group(r: Dict[str, Any]) -> str:
+    """One thing a builder can price: the item, its unit and its finish. The same group has a row per city and source."""
+    tier = str(r.get("quality_tier") or "").lower()
+    return "|".join([str(r.get("item_en") or "").strip().lower(), str(r.get("unit") or "").strip().lower(),
+                     tier if tier in ("economy", "standard", "premium") else ""])
+
+
+def _match_cost_row(item_key: str, city: str = "", rows: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    """The rate in use now for this item in this city: an approved contractor price, else the newest sourced row of the
+    city, else the country-wide row. None when the city has no rate of its own and there is no country-wide one."""
+    rows = _costs() if rows is None else rows
+    base = next((r for r in rows if r.get("cost_id") == item_key), None)
+    if not base:
+        return None
+    same = [r for r in rows if price_group(r) == price_group(base)]
+    want = city.strip().lower()
+    here = [r for r in same if str(r.get("city") or "").lower() == want] if want else [base]
+    if not here:
+        here = [r for r in same if "pakistan" in str(r.get("city") or "").lower()]
+    if not here:
+        return None
+    return max(here, key=lambda r: (bool(r.get("contractor_approved")), r.get("cost_id") == item_key, str(r.get("rate_date") or "")))
+
+
+def _approved_key(base: Dict[str, Any], city: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{price_group(base)}-{city}".lower()).strip("-")
+    return f"contractor-{slug}"[:120]
+
+
+def _put_live(r: Dict[str, Any], uid: int, reason: str) -> str:
+    """An approved contractor price becomes its own row of the price list (item + city). The sourced website rows stay
+    as they are, so a price from Karachi never replaces the price of Lahore and the change can be taken back."""
     rows = _costs()
-    for r in rows:
-        if r.get("cost_id") == item_key and (not city or str(r.get("city") or "").lower() == city.lower()):
-            return r
-    for r in rows:
-        if r.get("cost_id") == item_key:
-            return r
-    return None
+    base = next((x for x in rows if x.get("cost_id") == r["item_key"]), None)
+    if not base:
+        raise A.ApiError(409, "This item is no longer in the price list.")
+    day = r["effective_from"] or time.strftime("%Y-%m-%d")
+    who = r["contractor_name"] or "Contractor"
+    key = _approved_key(base, r["city"])
+    patch = {k: base.get(k) for k in ("category", "item_en", "unit", "quality_tier", "item_ur", "includes") if base.get(k) is not None}
+    patch.update({"cost_id": key, "rate_pkr": float(r["rate_pkr"]), "rate_date": day, "city": r["city"], "changed_by_admin": True,
+                  "contractor_approved": True, "contractor_name": who, "approved_on": time.strftime("%Y-%m-%d"), "submission_id": r["id"],
+                  "withdrawn": False, "status": knowledge.SOURCED_COST, "notes": r["notes"] or "",
+                  "source": {"document": f"{who}, verified contractor on ArchiCraft", "type": "quotation", "date": day, "url": None},
+                  "source_doc": f"Contractor price: {r['notes'] or who}"[:300]})
+    vid = knowledge.create_version("cost", key, patch, uid, reason)
+    knowledge.decide([vid], True)
+    return vid
+
+
+def _sample_total(city: str) -> Optional[int]:
+    """What the quick estimate says for the same sample house (the measured plan of a real design), to show an
+    administrator how far a price moves it."""
+    try:
+        from generation.design_cost import estimate
+        with open(os.path.join(ROOT, "data", "costs", "sample_quantities.json"), encoding="utf-8") as f:
+            q = json.load(f)
+        return estimate({}, city=city, tier="standard", quantities=q["quantities"])["summary"]["grand_total_pkr"]
+    except Exception:
+        return None
 
 
 def costs_submissions(user, query, payload, ip):
@@ -1354,13 +1405,13 @@ def costs_submissions(user, query, payload, ip):
         ).fetchall()
         from . import community as C
         badges = C._badges(con, [r["user_id"] for r in rows])
-    items = []
+    items, price_rows = [], _costs()
     for r in rows:
         if status_f and r["status"] != status_f:
             continue
         if city_f and (r["city"] or "").lower() != city_f:
             continue
-        cur = _match_cost_row(r["item_key"], r["city"])
+        cur = _match_cost_row(r["item_key"], r["city"], price_rows)
         cur_rate = float(cur["rate_pkr"]) if cur and cur.get("rate_pkr") else None
         sub_rate = float(r["rate_pkr"])
         diff_pct = round(100.0 * (sub_rate - cur_rate) / cur_rate, 1) if cur_rate else None
@@ -1368,6 +1419,8 @@ def costs_submissions(user, query, payload, ip):
             **dict(r),
             "contractor_verified": bool(badges.get(r["user_id"])),
             "current_rate_pkr": cur_rate,
+            "current_city": (cur or {}).get("city"),
+            "current_source": ((cur or {}).get("source") or {}).get("document"),
             "diff_pct": diff_pct,
             "flagged": diff_pct is not None and abs(diff_pct) > 20.0,
         })
@@ -1375,6 +1428,7 @@ def costs_submissions(user, query, payload, ip):
 
 
 def costs_submission_decide(user, query, payload, ip):
+    """Approve puts the price in use at once: every estimate of that city, new and saved, is worked out with it."""
     scope = A._need(user, "data_steward")
     sid = str(payload.get("id") or "").strip()
     decision = str(payload.get("decision") or "").strip().lower()
@@ -1382,16 +1436,24 @@ def costs_submission_decide(user, query, payload, ip):
     if decision not in ("approve", "reject"):
         raise A.ApiError(422, "Decision must be approve or reject.", field_errors={"decision": "approve or reject"})
     with connect() as con:
-        r = con.execute("SELECT * FROM price_submissions WHERE id=?", (sid,)).fetchone()
-        if not r:
-            raise A.ApiError(404, "Price submission not found.")
-        if r["status"] != "pending":
-            raise A.ApiError(409, f"Submission is already {r['status']}.")
-        new_status = "approved" if decision == "approve" else "rejected"
-        con.execute(
-            "UPDATE price_submissions SET status=?, admin_note=?, reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?",
-            (new_status, reason, user["id"], time.time(), time.time(), sid),
-        )
+        r = con.execute("SELECT p.*, u.name AS contractor_name FROM price_submissions p LEFT JOIN users u ON u.id=p.user_id "
+                        "WHERE p.id=?", (sid,)).fetchone()
+    if not r:
+        raise A.ApiError(404, "Price submission not found.")
+    if r["status"] != "pending":
+        raise A.ApiError(409, f"Submission is already {r['status']}.")
+    now = time.time()
+    new_status = "approved" if decision == "approve" else "rejected"
+    with connect() as con:          # the WHERE keeps two administrators from deciding the same row
+        n = con.execute("UPDATE price_submissions SET status=?, admin_note=?, reviewed_by=?, reviewed_at=?, updated_at=? "
+                        "WHERE id=? AND status='pending'", (new_status, reason, user["id"], now, now, sid)).rowcount
+    if not n:
+        raise A.ApiError(409, "Another administrator has just decided this price.")
+    before = after = None
+    if decision == "approve":
+        before = _sample_total(r["city"])
+        _apply_rows([r], user, reason, now)
+        after = _sample_total(r["city"])
     A.audit(user, f"costs.submission_{new_status}", "price_submission", sid, reason, scope,
             details={"item_key": r["item_key"], "city": r["city"], "rate_pkr": r["rate_pkr"]}, ip=ip)
     try:
@@ -1399,13 +1461,99 @@ def costs_submission_decide(user, query, payload, ip):
         C.notify(
             r["user_id"],
             "cost_submission",
-            f"Price submission {new_status}: {r['item_label'] or r['item_key']}",
-            f"PKR {r['rate_pkr']:,.0f} in {r['city']} — {reason}",
+            f"Price {new_status}: {r['item_label'] or r['item_key']}",
+            f"PKR {r['rate_pkr']:,.0f} in {r['city']}. " + ("It is now used in cost estimates. " if decision == "approve" else "") + reason,
             "/app/contractor/prices",
         )
     except Exception:
         pass
-    return 200, {"id": sid, "status": new_status}, JSON
+    return 200, {"id": sid, "status": new_status, "in_use": decision == "approve", "sample_before_pkr": before, "sample_after_pkr": after}, JSON
+
+
+def _apply_rows(rows, user, reason: str, now: float) -> List[str]:
+    vids = []
+    for r in rows:
+        vids.append(_put_live(r, user["id"], reason))
+        with connect() as con:
+            con.execute("UPDATE price_submissions SET status='superseded', updated_at=? WHERE item_key=? AND lower(city)=lower(?) "
+                        "AND status='approved' AND applied_at IS NOT NULL AND id<>?", (now, r["item_key"], r["city"], r["id"]))
+            con.execute("UPDATE price_submissions SET applied_at=?, updated_at=? WHERE id=?", (now, now, r["id"]))
+    return vids
+
+
+def costs_submission_withdraw(user, query, payload, ip):
+    """Takes an approved contractor price out of use; the estimates go back to the sourced rate."""
+    scope = A._need(user, "data_steward")
+    reason = A._reason(payload)
+    sid = str(payload.get("id") or "").strip()
+    with connect() as con:
+        r = con.execute("SELECT * FROM price_submissions WHERE id=?", (sid,)).fetchone()
+    live = next((x for x in _costs() if x.get("submission_id") == sid), None)
+    if not r or not live:
+        raise A.ApiError(409, "This price is not in use.")
+    vid = knowledge.create_version("cost", live["cost_id"], {"withdrawn": True}, user["id"], reason)
+    knowledge.decide([vid], True)
+    with connect() as con:
+        con.execute("UPDATE price_submissions SET status='superseded', admin_note=?, updated_at=? WHERE id=?", (reason, time.time(), sid))
+    A.audit(user, "costs.submission_withdrawn", "price_submission", sid, reason, scope, details={"cost_id": live["cost_id"]}, ip=ip)
+    return 200, {"id": sid, "status": "superseded"}, JSON
+
+
+# ------------------------------------------------------------------------------------------- builders' own websites
+def costs_market(user, query, payload, ip):
+    A._need(user, "data_steward", "analyst")
+    from generation import builder_quotes as bq
+    return 200, bq.admin_list(), JSON
+
+
+def costs_market_check(user, query, payload, ip):
+    scope = A._need(user, "data_steward")
+    from generation import builder_quotes as bq
+    started = bq.check_in_background()
+    A.audit(user, "costs.market_check", "builder_rates", "all", "Check every builder's page now", scope, ip=ip)
+    return 202, {"started": started}, JSON
+
+
+def costs_market_save(user, query, payload, ip):
+    """A new figure read on a builder's page (or a new builder), or `remove`: shown to clients once an administrator saves it."""
+    scope = A._need(user, "data_steward")
+    reason = A._reason(payload)
+    from generation import builder_quotes as bq
+    rid = str(payload.get("id") or "").strip()
+    old = next((r for r in bq.rows() if r["rate_id"] == rid), None) if rid else None
+    if rid and not old:
+        raise A.ApiError(404, "Builder rate not found.")
+    if payload.get("remove"):
+        if not old:
+            raise A.ApiError(422, "Choose the rate to remove.")
+        patch = {"status": "removed"}
+    else:
+        low, high = _num(payload.get("low"), "low", 100, 40_000), _num(payload.get("high") or payload.get("low"), "high", 100, 40_000)
+        if high < low:
+            raise A.ApiError(422, "The high rate must not be below the low rate.", field_errors={"high": "too low"})
+        patch = {"low_pkr_sqft": f"{low:g}", "high_pkr_sqft": f"{high:g}", "read_on": time.strftime("%Y-%m-%d"), "read_at": time.time(), "status": "published",
+                 "source_date": _date(payload.get("page_date") or time.strftime("%Y-%m-%d"), "page_date")}
+        if not old:
+            name, city, url = (str(payload.get(k) or "").strip() for k in ("builder", "city", "url"))
+            sc = str(payload.get("scope") or "")
+            errs = {k: "required" for k, v in (("builder", name), ("city", city)) if not v}
+            if not re.match(r"^https://[^\s/]+\.[^\s]+$", url):
+                errs["url"] = "https address of the page"
+            if sc not in bq.SCOPES:
+                errs["scope"] = "grey, finishing, turnkey or labour"
+            if errs:
+                raise A.ApiError(422, "Fill the builder's name, city, scope and the https address of the page.", field_errors=errs)
+            tier = str(payload.get("tier") or "")
+            rid = "br_a" + uuid.uuid4().hex[:6]
+            patch.update({"rate_id": rid, "builder": name[:120], "city": city[:60], "url": url[:400], "scope": sc,
+                          "tier": tier if tier in ("economy", "standard", "premium") else "", "min_marla": "0", "max_marla": "0",
+                          "includes": str(payload.get("includes") or "")[:300], "excludes": str(payload.get("excludes") or "")[:300],
+                          "office": str(payload.get("office") or "")[:200], "phone": "", "note": ""})
+    vid = knowledge.create_version("builder", rid, patch, user["id"], reason)
+    knowledge.decide([vid], True)
+    A.audit(user, "costs.market_remove" if payload.get("remove") else "costs.market_save", "builder_rate", rid, reason, scope,
+            details={"patch": patch, "old": {k: (old or {}).get(k) for k in ("low_pkr_sqft", "high_pkr_sqft")}}, ip=ip)
+    return 200, {"id": rid}, JSON
 
 
 def costs_apply_preview(user, query, payload, ip):
@@ -1449,35 +1597,8 @@ def costs_apply_approved(user, query, payload, ip):
         ).fetchall()
     if not rows:
         raise A.ApiError(409, "No approved unapplied price submissions to apply.")
-    applied_ids = []
-    vids = []
-    for r in rows:
-        patch = {
-            "rate_pkr": float(r["rate_pkr"]),
-            "rate_date": r["effective_from"] or time.strftime("%Y-%m-%d"),
-            "city": r["city"],
-            "changed_by_admin": True,
-            "status": knowledge.SOURCED_COST,
-            "source": {
-                "document": f"Verified contractor submission ({r['contractor_name'] or 'Contractor'})",
-                "type": "quotation",
-                "date": r["effective_from"] or time.strftime("%Y-%m-%d"),
-            },
-            "source_doc": f"Contractor quote: {r['notes'] or r['contractor_name'] or r['id']}"[:300],
-        }
-        vid = knowledge.create_version("cost", r["item_key"], patch, user["id"], reason)
-        vids.append(vid)
-        applied_ids.append(r["id"])
-    if vids:
-        knowledge.decide(vids, True)
-    with connect() as con:
-        for r in rows:
-            con.execute(
-                "UPDATE price_submissions SET status='superseded', updated_at=? "
-                "WHERE item_key=? AND lower(city)=lower(?) AND status='approved' AND applied_at IS NOT NULL AND id<>?",
-                (now, r["item_key"], r["city"], r["id"]),
-            )
-            con.execute("UPDATE price_submissions SET applied_at=?, updated_at=? WHERE id=?", (now, now, r["id"]))
+    vids = _apply_rows(rows, user, reason, now)
+    applied_ids = [r["id"] for r in rows]
     A.audit(user, "costs.apply_approved", "price_submission", ",".join(applied_ids), reason, scope,
             details={"count": len(applied_ids), "versions": vids}, ip=ip)
     return 200, {"applied": len(applied_ids), "versions": vids}, JSON
@@ -1773,6 +1894,10 @@ A.ROUTES.update({
     ("POST", "costs/bulk-upload"): costs_bulk_upload,
     ("GET", "costs/submissions"): costs_submissions,
     ("POST", "costs/submission/decide"): costs_submission_decide,
+    ("POST", "costs/submission/withdraw"): costs_submission_withdraw,
+    ("GET", "costs/market"): costs_market,
+    ("POST", "costs/market/check"): costs_market_check,
+    ("POST", "costs/market/save"): costs_market_save,
     ("GET", "costs/apply-preview"): costs_apply_preview,
     ("POST", "costs/apply-approved"): costs_apply_approved,
     ("GET", "ai"): ai_get,

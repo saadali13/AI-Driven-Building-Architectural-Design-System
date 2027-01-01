@@ -13,6 +13,7 @@ import { ConfirmActionModal } from '../components/ConfirmActionModal';
 import { PendingApprovalBanner } from '../components/PendingApprovalBanner';
 import { DetailDrawer } from '../components/DetailDrawer';
 import { LineChart } from '../components/AdminCharts';
+import { MarketRatesTab } from '../components/MarketRatesTab';
 import { formatNumber } from '../components/formatters';
 
 const AdminCostsContent: React.FC = () => {
@@ -57,7 +58,7 @@ const AdminCostsContent: React.FC = () => {
   const [detail, setDetail] = useState<Record<string, any> | null>(null);
   const [proposeCost, setProposeCost] = useState<Record<string, any> | null>(null);
   const [impact, setImpact] = useState<Record<string, any> | null>(null);
-  const [decideSub, setDecideSub] = useState<{ row: Record<string, any>; decision: 'approve' | 'reject' } | null>(null);
+  const [decideSub, setDecideSub] = useState<{ row: Record<string, any>; decision: 'approve' | 'reject' | 'withdraw' } | null>(null);
   const [applyPreview, setApplyPreview] = useState<Array<Record<string, any>> | null>(null);
   const [bulkCsvText, setBulkCsvText] = useState<string | null>(null);
   const [bulkResult, setBulkResult] = useState<Array<{ row: number; ok: boolean; errors?: string[] }> | null>(null);
@@ -175,7 +176,8 @@ const AdminCostsContent: React.FC = () => {
         onChange={(tab) => setValues({ tab, page: '1' })}
         items={[
           { id: 'rates', label: 'Material & Labour Rates' },
-          { id: 'submissions', label: 'Price submissions' },
+          { id: 'submissions', label: 'Contractor prices' },
+          { id: 'market', label: 'Builders\' websites' },
           { id: 'factors', label: 'Quantity Factors' },
           { id: 'allowances', label: 'Front Works Allowances' },
           { id: 'cities', label: 'City Multipliers' },
@@ -250,6 +252,7 @@ const AdminCostsContent: React.FC = () => {
                 className="h-9 px-3 rounded-[8px] border border-[var(--border)] text-xs bg-white"
               />
             </div>
+            {(submissionsQuery.data?.items || []).some((r: any) => r.status === 'approved' && !r.applied_at) && (
             <Button
               variant="primary"
               size="sm"
@@ -268,6 +271,7 @@ const AdminCostsContent: React.FC = () => {
             >
               Apply approved rates
             </Button>
+            )}
           </div>
 
           <AdminStateGate query={submissionsQuery} skeletonRows={4}>
@@ -293,7 +297,7 @@ const AdminCostsContent: React.FC = () => {
                       <div>
                         <p className="font-medium text-ink-900">{String(r.item_label || r.item_key)}</p>
                         <p className="text-[10px] text-[var(--text-2)] capitalize">
-                          {String(r.category)} · {String(r.unit)}
+                          {String(r.unit)}
                         </p>
                       </div>
                     ),
@@ -314,7 +318,10 @@ const AdminCostsContent: React.FC = () => {
                     align: 'right',
                     render: (r: any) => (
                       <span className="font-mono text-xs text-[var(--text-2)]">
-                        {r.current_rate_pkr != null ? `PKR ${formatNumber(Number(r.current_rate_pkr))}` : '—'}
+                        {r.current_rate_pkr != null ? `PKR ${formatNumber(Number(r.current_rate_pkr))}` : 'No rate yet'}
+                        {r.current_rate_pkr != null && String(r.current_city || '').toLowerCase() !== String(r.city || '').toLowerCase() && (
+                          <span className="block text-[11px]">{String(r.current_city)}</span>
+                        )}
                       </span>
                     ),
                   },
@@ -403,7 +410,20 @@ const AdminCostsContent: React.FC = () => {
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[var(--text-2)]">{r.applied_at ? 'Applied' : '—'}</span>
+                        r.status === 'approved' && r.applied_at ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDecideSub({ row: r, decision: 'withdraw' });
+                            }}
+                          >
+                            Take out of use
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] text-[var(--text-2)]">—</span>
+                        )
                       ),
                   },
                 ]}
@@ -419,6 +439,8 @@ const AdminCostsContent: React.FC = () => {
           </AdminStateGate>
         </div>
       )}
+
+      {values.tab === 'market' && <MarketRatesTab onMessage={setToast} />}
 
       {values.tab === 'factors' && (
         <AdminStateGate query={factorsQuery} skeletonRows={3}>
@@ -611,27 +633,40 @@ const AdminCostsContent: React.FC = () => {
       <ConfirmActionModal
         open={!!decideSub}
         onClose={() => setDecideSub(null)}
-        title={decideSub?.decision === 'approve' ? 'Approve contractor rate' : 'Reject contractor rate'}
+        title={decideSub?.decision === 'approve' ? 'Approve this price and use it' : decideSub?.decision === 'withdraw' ? 'Take this price out of use' : 'Reject this price'}
         description={
           decideSub
-            ? `${decideSub.row.contractor_name || 'Contractor'} submitted PKR ${formatNumber(
-                Number(decideSub.row.rate_pkr)
-              )} for ${decideSub.row.item_label || decideSub.row.item_key} in ${decideSub.row.city}. Approving keeps estimates unchanged until you click Apply approved rates.`
+            ? `${decideSub.row.contractor_name || 'Contractor'}: PKR ${formatNumber(Number(decideSub.row.rate_pkr))} ${decideSub.row.unit || ''} for ${
+                decideSub.row.item_label || decideSub.row.item_key
+              } in ${decideSub.row.city}. ${
+                decideSub.decision === 'approve'
+                  ? `${decideSub.row.current_rate_pkr != null ? `It replaces PKR ${formatNumber(Number(decideSub.row.current_rate_pkr))}. ` : ''}Every estimate in ${decideSub.row.city} changes at once, new and saved.`
+                  : decideSub.decision === 'withdraw'
+                  ? 'Estimates go back to the sourced rate.'
+                  : 'Estimates do not change. The contractor sees your reason.'
+              }`
             : ''
         }
-        confirmLabel={decideSub?.decision === 'approve' ? 'Approve' : 'Reject'}
-        destructive={decideSub?.decision === 'reject'}
+        confirmLabel={decideSub?.decision === 'approve' ? 'Approve and use' : decideSub?.decision === 'withdraw' ? 'Take out of use' : 'Reject'}
+        destructive={decideSub?.decision !== 'approve'}
         onConfirm={async (reason) => {
           if (!decideSub) return;
-          await adminApi.decideCostSubmission({
-            id: String(decideSub.row.id),
-            decision: decideSub.decision,
-            reason,
-          });
-          setToast({
-            type: 'success',
-            msg: decideSub.decision === 'approve' ? 'Rate approved (ready to apply).' : 'Rate rejected.',
-          });
+          const { row, decision } = decideSub;
+          if (decision === 'withdraw') {
+            await adminApi.withdrawCostSubmission(String(row.id), reason);
+            setToast({ type: 'success', msg: 'The price is out of use.' });
+          } else {
+            const res = await adminApi.decideCostSubmission({ id: String(row.id), decision, reason });
+            const moved = res.sample_before_pkr && res.sample_after_pkr && res.sample_before_pkr !== res.sample_after_pkr;
+            setToast({
+              type: 'success',
+              msg:
+                decision === 'reject'
+                  ? 'Price rejected.'
+                  : `Price in use in ${row.city}.${moved ? ` A 5 marla sample house goes from PKR ${formatNumber(Number(res.sample_before_pkr))} to PKR ${formatNumber(Number(res.sample_after_pkr))}.` : ''}`,
+            });
+          }
+          ratesQuery.refetch();
           submissionsQuery.refetch();
         }}
       />

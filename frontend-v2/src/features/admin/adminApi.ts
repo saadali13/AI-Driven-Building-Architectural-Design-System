@@ -385,6 +385,13 @@ function postJson<T>(path: string, payload: unknown): Promise<T> {
   });
 }
 
+export interface MarketRate {
+  id: string; builder: string; city: string; scope: string; scope_label: string; tier: string;
+  low: number | null; high: number | null; url: string; office: string; page_date: string; read_on: string;
+  state: 'same' | 'changed' | 'no_page' | 'not_checked' | 'no_builder'; checked_on?: string; found: { low: number; high: number }[]; note: string;
+}
+export interface MarketRates { items: MarketRate[]; total: number; last_check: string | null; running: boolean; changed: number }
+
 export const adminApi = {
   // Core (D0, D2)
   getOverview: () => adminRequest<AdminOverviewResponse>('/api/admin/overview'),
@@ -583,7 +590,12 @@ export const adminApi = {
   getCostSubmissions: (params?: { status?: string; city?: string; page?: number; page_size?: number }) =>
     adminRequest<PaginatedResponse<Record<string, unknown>>>(`/api/admin/costs/submissions${buildQuery(params || {})}`),
   decideCostSubmission: (payload: { id: string; decision: 'approve' | 'reject'; reason: string }) =>
-    postJson<{ id: string; status: string }>('/api/admin/costs/submission/decide', payload),
+    postJson<{ id: string; status: string; in_use?: boolean; sample_before_pkr?: number | null; sample_after_pkr?: number | null }>('/api/admin/costs/submission/decide', payload),
+  withdrawCostSubmission: (id: string, reason: string) =>
+    postJson<{ id: string; status: string }>('/api/admin/costs/submission/withdraw', { id, reason }),
+  getMarketRates: () => adminRequest<MarketRates>('/api/admin/costs/market'),
+  checkMarketRates: () => postJson<{ started: boolean }>('/api/admin/costs/market/check', {}),
+  saveMarketRate: (payload: Record<string, unknown>) => postJson<{ id: string }>('/api/admin/costs/market/save', payload),
   getCostApplyPreview: () =>
     adminRequest<{ items: Array<Record<string, unknown>>; total: number }>('/api/admin/costs/apply-preview'),
   applyApprovedCosts: (reason: string) =>

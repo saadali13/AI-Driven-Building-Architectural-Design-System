@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiService, type BuilderRate, type BuilderRatesReply } from '../../services/apiService';
 
@@ -18,6 +18,7 @@ function day(s?: string) {
   if (/^\d{4}$/.test(s)) return `${s}, no exact date`;
   const q = /^(\d{4})-Q(\d)$/.exec(s);
   if (q) return `quarter ${q[2]} of ${q[1]}`;
+  if (/^\d{4}-\d{2}$/.test(s)) return new Date(`${s}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const d = new Date(`${s}T00:00:00`);
   return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
@@ -36,6 +37,13 @@ const Row: React.FC<{ r: BuilderRate; here?: boolean }> = ({ r, here }) => {
             </a>
           ) : here ? <Link to="/marketplace" className="underline decoration-[var(--border)] underline-offset-4 hover:text-accent">{r.builder}</Link> : r.builder}
         </p>
+        {(r.office || url) && (
+          <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-[var(--text-2)]">
+            {r.office && <span className="inline-flex items-baseline gap-1"><MapPin className="h-3.5 w-3.5 shrink-0 translate-y-0.5" aria-hidden="true" />{r.office}</span>}
+            {r.phone && <a href={`tel:${r.phone.replace(/[^+\d]/g, '')}`} className="underline decoration-[var(--border)] underline-offset-4">{r.phone}</a>}
+            {url && <span className="break-all">{new URL(url).hostname.replace(/^www\./, '')}</span>}
+          </p>
+        )}
         {r.includes && <p className="text-sm text-[var(--text-2)]">With: {r.includes}</p>}
         {r.excludes && <p className="text-sm text-[var(--text-2)]">Not in it: {r.excludes}</p>}
         {r.note && <p className="text-sm text-[var(--muted)]">{r.note}</p>}
@@ -84,13 +92,14 @@ export const BuilderRates: React.FC<Props> = ({ city, sqft, marla, tier = 'stand
   const now = scopes.some(([s]) => s === scope) ? scope : scopes[0]?.[0] || '';
   const shown = items.filter((i) => i.scope === now);
   const listed = data?.listed || [];
+  const m = data?.published?.market?.[now];
 
   return (
     <section className="overflow-hidden rounded-[12px] border border-line bg-surface" aria-labelledby="builder-rates-h">
       <header className="space-y-1 border-b border-line px-4 py-4 sm:px-5">
         <h3 id="builder-rates-h" className="text-lg font-semibold text-ink-900">What builders ask for this house</h3>
         <p className="text-sm text-[var(--text-2)]">
-          {Math.round(sqft).toLocaleString('en-PK')} sq ft in {city}, at the rates named companies print on their own websites. Not a quotation: ask for a written BOQ.
+          {Math.round(sqft).toLocaleString('en-PK')} sq ft in {city}, at the rates named companies print on their own websites. {data?.published?.checked_on ? `Pages last checked on ${day(data.published.checked_on)}.` : ''} Not a quotation: ask for a written BOQ.
         </p>
       </header>
 
@@ -108,6 +117,17 @@ export const BuilderRates: React.FC<Props> = ({ city, sqft, marla, tier = 'stand
                 </button>
               ))}
             </div>
+          )}
+          {m && (
+            <dl className="mx-4 mt-4 grid grid-cols-3 gap-3 rounded-[10px] border border-line bg-[var(--surface-2)] p-4 sm:mx-5">
+              {([['Lowest', m.low, m.total_low], [m.builders > 1 ? `Middle of ${m.builders} builders` : 'Middle', m.middle, m.total_middle], ['Highest', m.high, m.total_high]] as const).map(([k, rate, total]) => (
+                <div key={k} className="min-w-0">
+                  <dt className="text-sm text-[var(--text-2)]">{k}</dt>
+                  <dd className="text-base font-semibold tabular-nums text-ink-900">PKR {money(total)}</dd>
+                  <dd className="text-sm tabular-nums text-[var(--text-2)]">{plain(rate)} per sq ft</dd>
+                </div>
+              ))}
+            </dl>
           )}
           {shown.length > 0 ? (
             <ul className="divide-y divide-[var(--border)]">{shown.map((r) => <Row key={r.id} r={r} />)}</ul>

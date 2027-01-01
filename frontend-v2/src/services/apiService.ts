@@ -86,6 +86,8 @@ export interface BuilderRate {
   excludes?: string;
   page_date?: string;
   read_on?: string;
+  office?: string;
+  phone?: string;
   url?: string;
   note?: string;
   changed?: boolean;
@@ -97,7 +99,10 @@ export interface BuilderRate {
 
 export interface BuilderRatesReply {
   success: boolean;
-  published: { items: BuilderRate[]; status: string; note?: string | null };
+  published: {
+    items: BuilderRate[]; status: string; note?: string | null; checked_on?: string | null;
+    market?: Record<string, { builders: number; low: number; middle: number; high: number; total_low: number; total_middle: number; total_high: number }>;
+  };
   listed: BuilderRate[];
 }
 

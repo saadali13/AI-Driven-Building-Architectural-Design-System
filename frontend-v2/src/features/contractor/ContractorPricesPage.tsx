@@ -7,7 +7,21 @@ import { CommunityApiError, communityApi } from '../../services/communityApi';
 type PriceRow = Awaited<ReturnType<typeof communityApi.getContractorPrices>>['items'][number];
 type CatalogItem = Awaited<ReturnType<typeof communityApi.getContractorPrices>>['catalog'][number];
 
-const CITIES = ['Lahore', 'Islamabad', 'Rawalpindi', 'Karachi', 'Faisalabad', 'Multan', 'Peshawar', 'Sialkot', 'Gujranwala'];
+type Kind = CatalogItem['kind'];
+
+const CITIES = ['Lahore', 'Islamabad', 'Rawalpindi', 'Karachi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Sialkot', 'Gujranwala'];
+
+/** The price our estimates use now for this item in this city, and how far the proposed one is from it. */
+function inUse(c: CatalogItem, city: string, proposed: number): string {
+  const hit = Object.entries(c.rates || {}).find(([k]) => k.toLowerCase() === city.trim().toLowerCase());
+  const any = hit || Object.entries(c.rates || {}).find(([k]) => /pakistan/i.test(k));
+  if (!any) return `We have no price for this in ${city || 'this city'} yet. Yours would be the first.`;
+  const now = Number(any[1].rate_pkr);
+  const d = proposed > 0 ? Math.round(((proposed - now) / now) * 1000) / 10 : null;
+  return `In use now${hit ? ` in ${hit[0]}` : ' (country-wide)'}: PKR ${now.toLocaleString('en-PK')} ${c.unit}${any[1].date ? `, dated ${any[1].date}` : ''}.${
+    d == null ? '' : d === 0 ? ' Your price is the same.' : ` Yours is ${Math.abs(d)}% ${d > 0 ? 'higher' : 'lower'}.${Math.abs(d) > 20 ? ' Add a bill or quotation in the notes, as the difference is large.' : ''}`
+  }`;
+}
 
 export const ContractorPricesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -17,7 +31,7 @@ export const ContractorPricesPage: React.FC = () => {
   const [verified, setVerified] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [category, setCategory] = useState<'material' | 'labour'>('material');
+  const [category, setCategory] = useState<Kind>('material');
   const [itemKey, setItemKey] = useState('');
   const [ratePkr, setRatePkr] = useState('');
   const [city, setCity] = useState('Lahore');
@@ -35,9 +49,9 @@ export const ContractorPricesPage: React.FC = () => {
       setCatalog(res.catalog || []);
       setVerified(Boolean(res.verified));
       if (!itemKey && res.catalog?.length) {
-        const first = res.catalog.find((c) => c.category === 'material') || res.catalog[0];
+        const first = res.catalog.find((c) => c.kind === 'material') || res.catalog[0];
         if (first) {
-          setCategory(first.category);
+          setCategory(first.kind);
           setItemKey(first.item_key);
         }
       }
@@ -53,7 +67,7 @@ export const ContractorPricesPage: React.FC = () => {
   }, [load]);
 
   const filteredCatalog = useMemo(
-    () => catalog.filter((c) => c.category === category),
+    () => catalog.filter((c) => c.kind === category),
     [catalog, category]
   );
 
@@ -62,15 +76,16 @@ export const ContractorPricesPage: React.FC = () => {
     [catalog, itemKey]
   );
 
-  const handleCategoryChange = (nextCat: 'material' | 'labour') => {
+  const handleCategoryChange = (nextCat: Kind) => {
     setCategory(nextCat);
-    const first = catalog.find((c) => c.category === nextCat);
+    const first = catalog.find((c) => c.kind === nextCat);
     if (first) setItemKey(first.item_key);
   };
 
   const startEdit = (row: PriceRow) => {
     setEditingId(row.id);
-    setCategory(row.category);
+    const known = catalog.find((c) => c.item_key === row.item_key);
+    setCategory(known?.kind || row.category);
     setItemKey(row.item_key);
     setRatePkr(String(row.rate_pkr));
     setCity(row.city);
@@ -95,7 +110,7 @@ export const ContractorPricesPage: React.FC = () => {
     try {
       await communityApi.saveContractorPrice({
         ...(editingId ? { id: editingId } : {}),
-        category,
+        category: category === 'labour' ? 'labour' : 'material',
         item_key: itemKey,
         rate_pkr: numericRate,
         city: city.trim(),
@@ -104,7 +119,7 @@ export const ContractorPricesPage: React.FC = () => {
       });
       setToast({
         type: 'success',
-        msg: editingId ? 'Pending rate updated.' : 'Rate submitted for admin review (pending).',
+        msg: editingId ? 'Pending rate updated.' : 'Sent. You will get a message when an administrator has decided.',
       });
       resetForm();
       await load();
@@ -130,7 +145,7 @@ export const ContractorPricesPage: React.FC = () => {
 
       <PageHeader
         title="My Prices"
-        description="Maintain your current city material and labour rates. Verified contractor submissions are reviewed by admins before updating estimates."
+        description="Tell us when a price changes in your city. An administrator checks it, and once approved every estimate in that city uses it."
       />
 
       {!loading && !verified && (
@@ -156,7 +171,7 @@ export const ContractorPricesPage: React.FC = () => {
       <Card padding="md" className="bg-[var(--surface-1)] border-[var(--border)] space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--ink)]">
-            {editingId ? 'Edit pending rate submission' : 'Submit a material or labour rate'}
+            {editingId ? 'Edit pending rate submission' : 'Propose a new price'}
           </h2>
           {editingId && (
             <Button variant="ghost" size="sm" onClick={resetForm}>
@@ -174,11 +189,12 @@ export const ContractorPricesPage: React.FC = () => {
               id="cp-category"
               value={category}
               disabled={!verified}
-              onChange={(e) => handleCategoryChange(e.target.value as 'material' | 'labour')}
+              onChange={(e) => handleCategoryChange(e.target.value as Kind)}
               className="min-h-[44px] sm:min-h-[40px] w-full px-3 rounded-[8px] border border-[var(--border)] text-xs bg-[var(--surface-2)] text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <option value="material">Material</option>
               <option value="labour">Labour</option>
+              <option value="rate">Your rate per sq ft</option>
             </select>
           </div>
 
@@ -196,7 +212,6 @@ export const ContractorPricesPage: React.FC = () => {
               {filteredCatalog.map((c) => (
                 <option key={c.item_key} value={c.item_key}>
                   {c.label} ({c.unit})
-                  {c.current_rate_pkr ? ` · ref PKR ${Number(c.current_rate_pkr).toLocaleString('en-IN')}` : ''}
                 </option>
               ))}
             </select>
@@ -272,6 +287,10 @@ export const ContractorPricesPage: React.FC = () => {
             />
           </div>
 
+          {selectedCatalogItem && (
+            <p className="text-sm text-[var(--text-2)] sm:col-span-2 lg:col-span-6" aria-live="polite">{inUse(selectedCatalogItem, city, Number(ratePkr))}</p>
+          )}
+
           <div className="flex justify-end">
             <Button
               type="submit"
@@ -305,7 +324,7 @@ export const ContractorPricesPage: React.FC = () => {
           <EmptyState
             icon={<Wallet className="h-5 w-5" />}
             title="No price submissions yet"
-            description="Submit current city material or labour rates above. Each submission stays pending until an admin reviews it."
+            description="Propose a material, labour or per sq ft price above. It waits until an administrator has checked it."
           />
         ) : (
           <div className="overflow-x-auto">

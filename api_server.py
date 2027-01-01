@@ -1784,7 +1784,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             ro = not store_projects.can_access(self._user(), root, REQUIRE_AUTH, write=True)
             s_info = store_projects.share_info(root, (self._user() or {}).get("id")) if ro else None
             card = store_projects.summary(root) or {}
-            design = dict(design, saved_title=card.get("title"))      # the name on the project card, also after a rename
+            from generation.design_cost import reprice
+            design = dict(reprice(design), saved_title=card.get("title"))      # the name on the project card, also after a rename
             self._send_json({"success": True, "project": card or None, "versions": versions,
                              "version": want, "design": design, "front_choice": store_projects.load_front_choice(root),
                              "read_only": ro, "share_info": s_info})
@@ -1925,6 +1926,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 here = _bq.listed(_cm.mk_listings(self._user(), {"category": "contractors", "page_size": "200"}, {})[1].get("items") or [], city, sqft)
             except Exception as e_l:
                 print(f"[builders] listings not read: {type(e_l).__name__}")
+            here = _bq.approved(city, sqft, tier) + here
             self._send_json({"success": True, "city": city, "tier": tier, "sqft": sqft,
                              "published": _bq.published(city, sqft, _num_q("marla", 1, 200), tier), "listed": here})
             return
@@ -3995,6 +3997,8 @@ def start_server(port: int = 8000):
     except Exception as e_warm:
         print(f"[db] warm-up skipped: {e_warm}")
     try:
+        from generation.builder_quotes import start_daily_check
+        start_daily_check()          # the builders' pages are opened once a day to see whether their rates changed
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nServer shutting down gracefully.")

@@ -15,13 +15,14 @@ from typing import Any, Dict, List, Optional
 
 from .db import connect
 
-KINDS = ("rule", "cost")
+KINDS = ("rule", "cost", "builder")
 UNVERIFIED = "engineering_default_unverified"
 VERIFIED_RULE = "verified_quote"
 SOURCED_COST = "sourced_admin_update"
 
 _CACHE: Dict[str, Dict[str, Dict[str, Any]]] = {}
 _CACHE_AT = 0.0
+_STAMPS: Dict[str, float] = {}     # kind -> time of the newest published change
 _LOCK = threading.Lock()
 _TTL = 10.0
 
@@ -34,22 +35,30 @@ def invalidate() -> None:
 
 def _published() -> Dict[str, Dict[str, Dict[str, Any]]]:
     """{kind: {item_key: merged patch of all published versions in order}}"""
-    global _CACHE, _CACHE_AT
+    global _CACHE, _CACHE_AT, _STAMPS
     with _LOCK:
         if time.time() - _CACHE_AT < _TTL:
             return _CACHE
     out: Dict[str, Dict[str, Dict[str, Any]]] = {k: {} for k in KINDS}
+    stamps: Dict[str, float] = {}
     try:
         with connect() as con:
-            rows = con.execute("SELECT kind, item_key, patch FROM knowledge_versions WHERE status='published' "
+            rows = con.execute("SELECT kind, item_key, patch, published_at FROM knowledge_versions WHERE status='published' "
                                "ORDER BY published_at").fetchall()
         for r in rows:
             out.setdefault(r["kind"], {}).setdefault(r["item_key"], {}).update(json.loads(r["patch"]))
+            stamps[r["kind"]] = max(stamps.get(r["kind"], 0.0), float(r["published_at"] or 0))
     except Exception:
         pass   # the knowledge layer must never break design generation
     with _LOCK:
-        _CACHE, _CACHE_AT = out, time.time()
+        _CACHE, _CACHE_AT, _STAMPS = out, time.time(), stamps
     return out
+
+
+def stamp(kind: str) -> float:
+    """When the newest published change of this kind went live (0 when there is none)."""
+    _published()
+    return _STAMPS.get(kind, 0.0)
 
 
 def _overlay(rows: List[Dict[str, Any]], kind: str, id_field: str) -> List[Dict[str, Any]]:
@@ -74,7 +83,11 @@ def overlay_rules(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def overlay_costs(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    return _overlay(rows, "cost", "cost_id")
+    return [r for r in _overlay(rows, "cost", "cost_id") if not r.get("withdrawn")]
+
+
+def overlay_builders(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return _overlay(rows, "builder", "rate_id")
 
 
 def create_version(kind: str, item_key: str, patch: Dict[str, Any], created_by: Optional[int], reason: str,

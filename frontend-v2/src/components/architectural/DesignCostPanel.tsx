@@ -11,6 +11,7 @@ import { ExternalLink } from 'lucide-react';
 interface BoqLine {
   group: string; item: string; quantity: number; unit: string;
   rate_pkr: number | null; amount_pkr: number | null; rate_source: string; quantity_basis: string;
+  contractor?: string; approved_on?: string;
 }
 export interface MarketSource {
   source: string; url?: string | null; cost_id?: string; city?: string | null; tier?: string | null;
@@ -29,6 +30,8 @@ interface DesignCost {
     materials_difference_pct?: number | null; why_lower?: string;
     sources?: MarketSource[]; range_pkr?: [number, number] | null; median_pkr?: number | null; sources_note?: string };
   notes: string[];
+  previous_total_pkr?: number;
+  contractor_prices?: { item: string; rate_pkr: number; unit: string; contractor: string; approved_on?: string }[];
 }
 
 const pkr = (v: number | null | undefined) =>
@@ -58,7 +61,7 @@ function BoqRow({ b }: { b: BoqLine }) {
       <td className="p-2 text-right font-mono text-ink-700">{num(b.quantity)} {b.unit}</td>
       <td className="p-2 text-right font-mono text-ink-700">{b.rate_pkr == null ? '-' : b.rate_pkr.toLocaleString()}</td>
       <td className="p-2 text-right font-mono text-ink-900">{b.amount_pkr == null ? '-' : b.amount_pkr.toLocaleString()}</td>
-      <td className={`p-2 text-[10px] ${b.amount_pkr == null ? 'text-warning' : 'text-slate-500'}`}>{b.rate_source}</td>
+      <td className={`p-2 text-[10px] ${b.amount_pkr == null ? 'text-warning' : 'text-slate-500'}`}>{b.contractor ? `${b.contractor}, verified contractor. Approved on ${b.approved_on || '-'}` : b.rate_source}</td>
     </tr>
   );
 }
@@ -140,6 +143,13 @@ export default function DesignCostPanel({ cost }: { cost: DesignCost }) {
         <Card label="Finishing" value={pkr(s.finishing_pkr)} sub="tiles, doors, windows, sanitary, kitchen, electrical, paint" />
         {hasBasement && <Card label="Basement" value={pkr(s.basement_pkr)} sub={`${num(s.basement_sqft || 0)} sq ft, structure + finishing`} />}
       </div>
+      {(cost.contractor_prices?.length || 0) > 0 && (
+        <div className="p-3 rounded-xl border border-line bg-accent-soft space-y-1 text-ink-900" role="status">
+          <p className="font-bold">{cost.contractor_prices!.length === 1 ? '1 price' : `${cost.contractor_prices!.length} prices`} in {cost.city} updated by verified contractors</p>
+          <p>{cost.contractor_prices!.map((c) => `${c.item.split(':')[0]}: PKR ${c.rate_pkr.toLocaleString()} (${c.contractor}, approved ${c.approved_on || '-'})`).join('. ')}.</p>
+          {cost.previous_total_pkr != null && <p>The total was {pkr(cost.previous_total_pkr)} before this change.</p>}
+        </div>
+      )}
       <div className="p-3 rounded-xl border border-line bg-surface space-y-1">
         <p className="font-bold text-ink-900">Cross-check with the market rate</p>
         <p className="text-ink-700">
