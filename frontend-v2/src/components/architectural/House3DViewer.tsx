@@ -1,3 +1,4 @@
+import { buildStreet } from './streetScene';
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { addFitout } from './houseFitout';
@@ -1133,6 +1134,14 @@ export function buildHouse(
     }
     mergeStaticGroup(surroundGroup);
   }
+  // The homes, lights and trees of the street: shown from the street only, so the other views keep the open ground
+  const streetGroup = buildStreet({
+    W, L, roadY0: frontRoadY0, link: linkRoad ? { side: linkRoad.side === 'left' ? 'left' : 'right', width: linkW } : undefined, gate: [g0, g1],
+    mat, box: boxMesh, tree: (x, y, trunk, rad, seed) => buildRealisticTree('broadleaf', x, y, trunk, rad, seed, mat),
+  });
+  mergeStaticGroup(streetGroup);
+  streetGroup.visible = false;
+  surroundGroup.add(streetGroup);
 
   const plotPoly = scCtx?.plot_polygon && scCtx.plot_polygon.length >= 3 ? scCtx.plot_polygon : null;
   // irregular plot: things laid out on the rectangle around the plot but standing outside it are left out
@@ -2050,12 +2059,12 @@ export function buildHouse(
   applyWorldUVs(root);
   addFitout(sc, lvl, ceil, mergeStaticGroup);
 
-  return { root, glassM, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves, vehiclesReady: Promise.all(vehicles) };
+  return { root, glassM, byLevel, ceilings, wallsByLevel, walkable, horizonMat, horizonTex, surroundGroup, streetGroup, ground, plainGround, edgeLineMat, carPaints, extLeaves, vehiclesReady: Promise.all(vehicles) };
 }
 
 export type ViewName = 'corner' | 'street' | 'left' | 'aerial' | 'rear' | 'top';
 const VIEW_LABEL: Record<ViewName, string> = {
-  corner: 'Corner', street: 'Street front', left: 'Other corner', aerial: 'Aerial', rear: 'Rear', top: 'Top',
+  corner: 'Corner', street: 'Street view', left: 'Other corner', aerial: 'Aerial', rear: 'Rear', top: 'Top',
 };
 /** Where the link road of a corner plot runs. The first view looks from the road junction, so both street fronts show. */
 export const linkSide = (sc: Pick<Scene3D, 'site_context'>) =>
@@ -2067,14 +2076,14 @@ export function homeView(W: number, L: number, aspect: number, asked: ViewName =
   const hfov = 2 * Math.atan(Math.tan(fov / 2) * Math.max(0.5, aspect));
   // [azimuth from the street, elevation] in degrees, how much of the depth shows across the frame, target height
   const [az, elv, depth, ty] = {
-    corner: [34, 17, 0.42, 10], left: [-34, 17, 0.42, 10], street: [0, 5, 0, 13], aerial: [32, 38, 0.62, 5],
+    corner: [34, 17, 0.42, 10], left: [-34, 17, 0.42, 10], street: [link === 'left' ? -7 : link === 'right' ? 7 : -15, 2.6, 0, 12.5], aerial: [32, 38, 0.62, 5],
     rear: [150, 24, 0.6, 9], top: [0.01, 88, 0, 0],
   }[view];
   const a = (az * Math.PI) / 180, e = (elv * Math.PI) / 180;
   const across = Math.abs(Math.cos(a)) * W + Math.abs(Math.sin(a)) * L * (0.45 + depth * 0.5) + 6;
   const near = view === 'corner' || view === 'left';
   const up = (near ? 37 : 40) * Math.cos(e) + L * Math.sin(e) * (near ? 0.72 : 1) + 2;
-  const dist = Math.max(across / 2 / Math.tan(hfov / 2), up / 2 / Math.tan(fov / 2)) + (view === 'top' ? 10 : Math.abs(Math.cos(a)) * L * 0.2);
+  const dist = Math.max(across / 2 / Math.tan(hfov / 2), up / 2 / Math.tan(fov / 2)) + (view === 'top' ? 10 : view === 'street' ? (link ? 26 : 14) + L * 0.2 : Math.abs(Math.cos(a)) * L * 0.2);
   const target = new THREE.Vector3(W / 2, ty, view === 'street' ? -L * 0.25 : view === 'top' || view === 'aerial' || view === 'rear' ? -L / 2 : -L * 0.36);
   const pos = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(dist).add(target);
   pos.y = Math.max(6, pos.y);
@@ -2567,6 +2576,7 @@ export default function House3DViewer({
     const el = mountRef.current;
     if (!st.cam || !st.orbit || !el) return;
     const v = homeView(st.W, st.L, el.clientWidth / Math.max(1, el.clientHeight || height), view, scene ? linkSide(scene) : undefined);
+    if (st.house) st.house.streetGroup.visible = view === 'street';
     st.cam.fov = OUT_FOV;
     st.cam.near = 0.5;
     st.cam.updateProjectionMatrix();
@@ -2677,6 +2687,7 @@ export default function House3DViewer({
     st.mode = mode;
     st.way = null;
     const indoors = mode === 'walk';
+    if (st.house) st.house.streetGroup.visible = indoors;       // through the gate and the windows the street is seen
     for (const lf of st.house?.extLeaves || []) lf.visible = !indoors;
     // from inside, a window is something to look through; from the street it mirrors the sky
     const gl = st.house?.glassM as THREE.MeshStandardMaterial | undefined;
