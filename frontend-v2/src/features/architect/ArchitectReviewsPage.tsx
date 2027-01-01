@@ -144,7 +144,7 @@ export const ArchitectReviewsPage: React.FC = () => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {sortedItems.map((item) => {
             const proj = item.project || {};
-            const thumb = proj.plan_image || proj.thumbnail;
+            const thumb = proj.plan_image || proj.images?.ground || proj.thumbnail;
             const w = proj.plot?.width_ft;
             const l = proj.plot?.length_ft;
             const marla = proj.plot?.marla || (w && l ? `${sqFtToMarla(w * l).toFixed(1)} Marla` : '');

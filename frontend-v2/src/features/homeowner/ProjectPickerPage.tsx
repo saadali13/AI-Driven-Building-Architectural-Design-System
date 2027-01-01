@@ -45,7 +45,7 @@ export const ProjectPickerPage: React.FC<ProjectPickerPageProps> = ({
         project_id: s.project_id || s.project?.project_id || s.project?.id || '',
         id: s.project_id || s.project?.id || '',
         title: s.project_title || s.project?.title || s.project?.name || s.project_id,
-        style: s.project?.style || s.owner_name ? `Shared by ${s.owner_name}` : undefined,
+        style: s.owner?.name || s.owner_name ? `Shared by ${s.owner?.name || s.owner_name}` : s.project?.style,
         updated_at: s.updated_at || s.created_at || s.project?.updated_at,
         read_only: true,
       })) as BackendProjectItem[];

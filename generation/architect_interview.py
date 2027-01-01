@@ -201,6 +201,10 @@ def read_facts(brief: str, turns: List[Dict[str, str]]) -> Dict[str, Any]:
                 if re.search(rf"\b(no|drop the)\b[^.;,(]*\b{r.replace('_', ' ')}", t):
                     f[r] = False
     f["env"] = envelope(f)
+    # "Not sure, you decide" answers no question: it must not be written down as a trouble, a priority or a budget
+    for k in ("trouble", "priority", "budget"):
+        if _UNSURE.search(str(f.get(k) or "")):
+            f[k] = ""
     return f
 
 
@@ -752,7 +756,7 @@ def summary(f: Dict[str, Any]) -> List[Dict[str, str]]:
             ("Open space", _join([x for x in (f["open_space"], f"{f['house_size']} house, rest lawn" if f["house_size"] else "") if x])),
             ("Stairs", {"round": "round", "winder": "turning steps", "dog_leg": "half landing"}.get(f["stair"] or "", "")),
             ("Walls", {"angle": "slanted corners", "round": "curved corners", "straight": "straight"}.get(f["walls"] or "", "")),
-            ("Budget", f["budget"] or f["answers"].get("budget", "")), ("Style", f["style"] or "")]
+            ("Budget", f["budget"] or ("" if _UNSURE.search(f["answers"].get("budget", "")) else f["answers"].get("budget", ""))), ("Style", f["style"] or "")]
     return [{"label": a, "value": b} for a, b in rows if b]
 
 

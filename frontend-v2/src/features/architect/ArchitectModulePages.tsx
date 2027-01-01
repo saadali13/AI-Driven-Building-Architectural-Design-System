@@ -304,10 +304,14 @@ export const ArchitectRegulationsPage: React.FC = () => {
   const loadProjects = useCallback(() => {
     setLoading(true);
     setError(null);
+    // the designs homeowners sent to this studio, not the architect's own projects
     apiService
-      .getProjects()
-      .then((res: any) => {
-        const list = Array.isArray(res?.projects) ? res.projects : Array.isArray(res) ? res : [];
+      .getSharesWithMe()
+      .then((shares: any) => {
+        const list = (Array.isArray(shares) ? shares : []).map((s: any) => ({
+          project_id: String(s.project_id || s.project?.project_id || s.id || ''),
+          title: [s.project?.title || s.title, s.owner?.name || s.owner_name].filter(Boolean).join(' · '),
+        }));
         setProjects(list);
         if (list.length > 0 && !selectedId) {
           setSelectedId(String(list[0].project_id || list[0].id || ''));

@@ -318,6 +318,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               {onNewVariation && (
                 <Button
                   variant="secondary"
+                  className="!text-white !border-white/25 hover:!bg-white/10"
                   size="sm"
                   onClick={onNewVariation}
                   disabled={refineBusy}
@@ -329,6 +330,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               {onShare && (
                 <Button
                   variant="secondary"
+                  className="!text-white !border-white/25 hover:!bg-white/10"
                   size="sm"
                   onClick={onShare}
                   leftIcon={<Share2 className="h-3.5 w-3.5" />}

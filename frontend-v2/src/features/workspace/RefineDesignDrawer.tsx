@@ -131,7 +131,7 @@ const DesignChangeDialog: React.FC<DialogProps> = ({
       if (error) {
         setSession((s) => [...s, { key: `s${Date.now()}`, user: pending.text, reply: error, tone: 'error', kind: pending.kind, at: Date.now() / 1000 }]);
       } else if (questions && questions.length) {
-        setSession((s) => [...s, { key: `s${Date.now()}`, user: pending.text, reply: 'I need one decision before I can apply this — choose an option below.', tone: 'info', kind: pending.kind, at: Date.now() / 1000 }]);
+        setSession((s) => [...s, { key: `s${Date.now()}`, user: pending.text, reply: questions.some((x) => x.options?.length) ? 'I need one decision before I can apply this. Choose an option below.' : 'I did not change the design. The reason is below; ask for it another way, or for one change at a time.', tone: 'info', kind: pending.kind, at: Date.now() / 1000 }]);
       }
       setPending(null);
       void loadHistory();
