@@ -1,6 +1,6 @@
 # Task: website-2 — Pricing, legal pages and real role dashboards (for the demo)
 
-Owner: Antigravity. Supervisor: Claude. Read `docs/handoff/ANTIGRAVITY_START_HERE.md` and `AGENTS.md` first.
+Owner: Antigravity. Supervisor: Claude. Read `docs/handoff/START_HERE.md` and `AGENTS.md` first.
 Rules: no commits, pushes or deletes; do not touch `generation/`, `data/`, `output/`; keep CRLF files CRLF;
 no new npm packages without asking Saad; Night Studio colours only (#0E1113 bg, #ECE7DD text, #C6F35E lime, #7A8B91 steel);
 test only against local SQLite demo accounts, never the live Neon DB.

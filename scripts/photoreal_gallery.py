@@ -1,7 +1,7 @@
 """Makes the AI visualisation (photo-like 3D and elevation) for every website gallery design.
     python scripts/photoreal_gallery.py [5m 7m ...] [--force]   (--force makes new pictures even if cached)
 Needs GEMINI_API_KEY in .env and internet. Uses the designs that scripts/build_gallery.py drew in
-_backup_6dec/gallery_build/gallery_<key>/. Writes frontend-v2/public/gallery/<key>/photo_3d.webp and
+_backup_archive/2026-12-06_gallery/gallery_build/gallery_<key>/. Writes frontend-v2/public/gallery/<key>/photo_3d.webp and
 photo_elevation.webp and adds "photo3d" / "photo_elevation" to manifest.json. Prints no key."""
 import json
 import os
@@ -25,7 +25,7 @@ by_id = {it["id"]: it for it in man["items"]}
 for key, plot, iid, W, L, auth, style, *_ in ITEMS:
     if only and key not in only:
         continue
-    d = os.path.join(ROOT, "_backup_6dec", "gallery_build", f"gallery_{key}")
+    d = os.path.join(ROOT, "_backup_archive", "2026-12-06_gallery", "gallery_build", f"gallery_{key}")
     if not os.path.isdir(d):
         print(key, "not built yet: run scripts/build_gallery.py first")
         continue

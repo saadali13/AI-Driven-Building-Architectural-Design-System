@@ -1,7 +1,7 @@
 # Interview v3 — Strategy 3 Report
 
 - **Branch:** `feature/interview-v3` (no commit, no push)
-- **Question bank file:** [`docs/handoff/INTERVIEW_V3.question_bank.md`](INTERVIEW_V3.question_bank.md) (`60` questions with rewritten homeowner-friendly `user_why`)
+- **Question bank file:** [`docs/handoff/interview-v3-question-bank.md`](interview-v3-question-bank.md) (`60` questions with rewritten homeowner-friendly `user_why`)
 
 ---
 

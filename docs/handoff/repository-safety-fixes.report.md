@@ -1,7 +1,7 @@
 # Repo Safety Fixes Report — ArchiCraft AI
 
 **Date:** 2026-12-22  
-**Actions taken:** Applied working-tree fixes from `docs/handoff/REPO_SAFETY.report.md`. Did **not** commit, push, or delete any file. No key values were printed.
+**Actions taken:** Applied working-tree fixes from `docs/handoff/repository-safety-audit.report.md`. Did **not** commit, push, or delete any file. No key values were printed.
 
 ---
 

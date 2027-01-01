@@ -6,7 +6,7 @@ Each task has: the prompt to paste, what "done" means, and the checks Saad runs 
 ## Ground rules (paste once at the start of every Antigravity chat)
 
 ```
-Read AGENTS.md, docs/handoff/ANTIGRAVITY_START_HERE.md and docs/handoff/FRONTEND_MASTER_PLAN.md.
+Read AGENTS.md, docs/handoff/START_HERE.md and docs/handoff/frontend-master-plan.md.
 Rules: never commit, push, delete or restore files; never open .env or print keys; do not edit generation/,
 data/ or output/; keep CRLF files CRLF (list in AGENTS.md); no new npm/pip packages without asking Saad;
 Night Studio colours only; test with local SQLite demo accounts, never the live Neon database.
@@ -51,7 +51,7 @@ Backend changes already made by Claude that the viewer must use:
 - Terraces (`floors` with terrace/balcony use) get paving tiles, not grass. Lawns get grass.
 Prompt:
 ```
-Read docs/handoff/2026-12-08_3d-1.md and section F2 of docs/handoff/FRONTEND_MASTER_PLAN.md. Do steps 1-8.
+Read docs/handoff/2026-12-08_3d-1.md and section F2 of docs/handoff/frontend-master-plan.md. Do steps 1-8.
 Ask Saad before adding any package (three-stdlib and @react-three/* are already allowed if present in package.json).
 Report: docs/handoff/2026-12-08_3d-1.report.md with before/after screenshots from the same 3 cameras. Stop.
 ```
@@ -66,12 +66,12 @@ Uses Gemini image model (Nano Banana). Takes 10–40 s the first time, instant a
 Prompt:
 ```
 Add an "AI visualisation" button on the Front elevation tab and the 3D tab of the design workspace.
-It calls POST /api/design/photoreal (see section F3 of docs/handoff/FRONTEND_MASTER_PLAN.md) with the CSRF header
+It calls POST /api/design/photoreal (see section F3 of docs/handoff/frontend-master-plan.md) with the CSRF header
 like the other POST calls. While waiting show a skeleton with "Creating a realistic picture, 10-40 seconds".
 Call it AUTOMATICALLY the first time a user opens the 3D tab or the Elevation tab of a design (once per design; the server caches it), and also on the button. Show the result next to the drawing with a before/after slider, a permanent chip "AI visualisation - for ideas only;
 the drawings are the design", Download and "Try again" (regenerate:true). Show the error text from the server.
 If key_problem is true, show "AI pictures are not available right now" to users (admins see the real message).
-Tests: one vitest for the button states. Report: docs/handoff/F3_ai_visualisation.report.md. Stop.
+Tests: one vitest for the button states. Report: docs/handoff/ai-visualisation-button.report.md. Stop.
 ```
 
 ## F4 — Progress screen + Flip plan
@@ -81,9 +81,9 @@ Prompt:
 1. New design page: while a design generates show the stages in order (Reading brief, Checking bylaws, Planning
    layouts, Drawing plans, Elevation and 3D, Cost) from /api/generate_status, with elapsed time, instead of one spinner.
 2. Do NOT build a "Flip plan" button yet: the backend endpoint does not exist. (A CSS mirror of the image is not
-   acceptable: the text would be mirrored too.) If docs/handoff/CLAUDE_BACKEND_QUEUE.md later lists
+   acceptable: the text would be mirrored too.) If docs/handoff/backend-queue.md later lists
    POST /api/design/flip as done, add the button then.
-Report: docs/handoff/F4_progress.report.md. Stop.
+Report: docs/handoff/design-progress-screen.report.md. Stop.
 ```
 
 ## F5, F6, F7
@@ -125,5 +125,5 @@ If not: reply with a numbered fix list, e.g. "Fix: 1. pricing toggle does not ch
 
 ## If Antigravity gets stuck
 - Same error twice: tell it "Stop. Explain the error in 3 lines and propose 2 options." Pick one.
-- It wants to change generation/ or data/: say no; write the need in `docs/handoff/BACKEND_REQUESTS.md` instead.
+- It wants to change generation/ or data/: say no; write the need in `docs/handoff/backend-requests.md` instead.
 - Gemini key errors: stop, paste a new key with `setx GEMINI_API_KEY "<key>"` in a new terminal, restart server.

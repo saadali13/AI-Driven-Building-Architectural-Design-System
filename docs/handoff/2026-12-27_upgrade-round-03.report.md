@@ -17,7 +17,7 @@
 
 ## Tests
 Website: 116 of 116 pass. Python: 845 pass; the failures left are the same ones as before this work (missing index files and
-old fixtures), listed in `docs/handoff/UPGRADE_DEC27_R3.tests.txt`.
+old fixtures), listed in `docs/handoff/2026-12-27_upgrade-round-03.tests.txt`.
 
 ## Open
 - Diagonal walls are not possible.

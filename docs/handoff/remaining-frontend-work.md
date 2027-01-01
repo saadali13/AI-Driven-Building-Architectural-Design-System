@@ -6,7 +6,7 @@ commits, then starts the next task. Order (one at a time):
 R11e -> R13 -> R17 -> R18 -> R19 (theme colours) -> R20 (commercial in UI) -> R14 -> R15
 
 Every task's full text is in `docs/handoff/2026-12-12_frontend-plan.md` (R11e points to
-`docs/handoff/2026-12-07_frontend-remaining.md`). Ground rules are in `docs/handoff/FRONTEND_MASTER_PLAN.md`.
+`docs/handoff/2026-12-07_frontend-remaining.md`). Ground rules are in `docs/handoff/frontend-master-plan.md`.
 
 ## Rules (always)
 - Work only in `frontend-v2/`. Never touch `generation/`, `data/`, `output/`, `store/`, `api_server.py`, `.env`.
@@ -31,9 +31,9 @@ All must pass (oxlint: no new errors). Then write `docs/handoff/<Task>.report.md
 
 ## Prompt to paste (change only the task name)
 ```
-Read docs/handoff/ANTIGRAVITY_NEXT.md, docs/handoff/FRONTEND_MASTER_PLAN.md (Ground rules) and
+Read docs/handoff/remaining-frontend-work.md, docs/handoff/frontend-master-plan.md (Ground rules) and
 docs/handoff/2026-12-12_frontend-plan.md. Do task R11e only (start with its step 0 if it has one).
-Run the four checks in ANTIGRAVITY_NEXT.md, write the report and the screenshots named in the task, then STOP.
+Run the four checks in remaining-frontend-work.md, write the report and the screenshots named in the task, then STOP.
 Do not commit.
 ```
 

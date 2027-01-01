@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **Task:** R2 from `docs/handoff/2026-12-07_frontend-remaining.md`
-**Report:** `docs/handoff/2026-12-07_R2_live-polish.report.md`
+**Report:** `docs/handoff/2026-12-07_live-data-polish.report.md`
 **Screenshots:** `docs/handoff/R2_live-polish/`
 
 ## What Changed

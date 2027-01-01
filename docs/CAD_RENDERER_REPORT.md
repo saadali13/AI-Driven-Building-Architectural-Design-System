@@ -50,7 +50,7 @@ This milestone transforms ArchiCraft AI's floor plan drafting from rudimentary b
   - **Evidence**: `C:\Python314\python.exe -m pytest tests/test_structural_gate_continuity.py` -> **6/6 PASSED (100%)**.
 
 ### (c) Runtime Retrieval Documentation
-- Updated `docs/RAG_DESIGN.md` and `docs/VERIFICATION_REPORT.md` to state clearly that active runtime retrieval executes via `data/rag_db/bm25.json` postings and `data/rules/rules_table.jsonl`, while SQLite FTS5 in `data/db/archicraft.sqlite` is an offline asset.
+- Updated `docs/RAG_DESIGN.md` and `docs/SYSTEM_VERIFICATION_REPORT_2026-11-20.md` to state clearly that active runtime retrieval executes via `data/rag_db/bm25.json` postings and `data/rules/rules_table.jsonl`, while SQLite FTS5 in `data/db/archicraft.sqlite` is an offline asset.
 
 ---
 

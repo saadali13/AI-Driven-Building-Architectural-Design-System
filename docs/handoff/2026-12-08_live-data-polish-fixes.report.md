@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **Task:** R2b from `docs/handoff/2026-12-07_frontend-remaining.md`
-**Report:** `docs/handoff/2026-12-08_R2b_fixes.report.md`
+**Report:** `docs/handoff/2026-12-08_live-data-polish-fixes.report.md`
 **Screenshots:** `docs/handoff/R2b_fixes/`
 
 ## What Changed

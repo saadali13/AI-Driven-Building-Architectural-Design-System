@@ -297,3 +297,7 @@ data/rag_index/
 *[Pp]assword*.txt
 *[Ss][Mm][Tt][Pp]*.txt
 *secret*.txt
+
+# sample drawings and finished documents stay on this computer
+/sample_drawings/
+/deliverables/

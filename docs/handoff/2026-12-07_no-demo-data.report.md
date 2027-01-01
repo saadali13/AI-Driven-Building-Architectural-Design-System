@@ -14,7 +14,7 @@
    - `frontend-v2/src/features/contractor/ContractorModulePages.tsx`:
      - `ContractorDocumentsPage`: clean empty state + `"Open Approved Drawings"`.
      - `ContractorReportsPage`: wired to real `proWorkApi.myContracts()` + `proWorkApi.listSiteLogs()`, with empty state + `"Open Sites & Progress"`.
-3. **Documented missing endpoints in `docs/handoff/BACKEND_REQUESTS.md`**:
+3. **Documented missing endpoints in `docs/handoff/backend-requests.md`**:
    - `GET /api/pro/validation_reports`, `GET /api/bylaws`, `GET /api/pro/documents`, `GET /api/billing/invoices`.
 4. **Removed `"Demo"` chips** from `frontend-v2/src/layouts/AuthLayout.tsx` (kept legal pages' `"Draft - not yet reviewed by a lawyer"` notice).
 5. **Wired AI gallery pictures (`photo3d` / `photo_elevation` with `view3d` / `elevation` fallback + `"AI visualisation"` label)** across:

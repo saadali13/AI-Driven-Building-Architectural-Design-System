@@ -1,7 +1,7 @@
 # Task: website-3 — Bigger scope for Architects and Contractors (do AFTER website-2 Part C is approved)
 
 Owner: Antigravity. Approver: Saad. Report: `docs/handoff/2026-12-07_website-3-professional-scope.report.md`
-Same rules as FRONTEND_MASTER_PLAN.md. Exception for this task: you MAY add backend code in a NEW file
+Same rules as frontend-master-plan.md. Exception for this task: you MAY add backend code in a NEW file
 `store/pro_work.py` (tables + functions) and route it from `api_server.py` (CRLF!) the same way
 `store/community.py` is routed. Do not change existing tables except by adding new tables. No changes to `generation/`.
 

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07
 **Task:** R1b from `docs/handoff/2026-12-07_frontend-remaining.md`
-**Report:** `docs/handoff/2026-12-07_R1b_fixes.report.md`
+**Report:** `docs/handoff/2026-12-07_professional-work-security-fixes.report.md`
 **Screenshots:** `docs/handoff/R1b_fixes/`
 
 ## What Changed

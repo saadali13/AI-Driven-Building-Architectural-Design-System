@@ -1,9 +1,9 @@
 # Frontend: remaining work (R1-R9)
 
 Written by Claude, 7 Dec 2026. Do these in order, one task per Antigravity chat.
-Paste the "Ground rules" from FRONTEND_MASTER_PLAN.md at the start of every chat.
+Paste the "Ground rules" from frontend-master-plan.md at the start of every chat.
 Each task ends with a report `docs/handoff/<date>_<task>.report.md` and screenshots, then STOP.
-Saad approves with the checklist in FRONTEND_MASTER_PLAN.md ("How Saad approves a report").
+Saad approves with the checklist in frontend-master-plan.md ("How Saad approves a report").
 
 Rules for every task:
 - Never delete, commit, push or restore files. If a file is no longer needed, list it in the report; Saad removes it.
@@ -12,7 +12,7 @@ Rules for every task:
 - No new npm/pip packages without asking Saad.
 - Tests use a temporary local SQLite database. Never run tests against Neon.
 - No fake numbers. Empty states never mention "API", "endpoint" or "backend".
-- Missing backend features go in docs/handoff/BACKEND_REQUESTS.md, not in a mock.
+- Missing backend features go in docs/handoff/backend-requests.md, not in a mock.
 
 ---
 
@@ -39,7 +39,7 @@ Current code still trusts the request body in places. Fix:
 Tests: extend tests/test_pro_work.py: one test per rule above (spoofed consultation, every illegal milestone move,
 data: URI rejected, bid on closed job, owner bids own job, unverified pro bids, accept bid closes job).
 Screenshots: architect + contractor overview, find work (unverified message), milestone page, phone + laptop.
-Report: docs/handoff/2026-12-07_R1_pro-security.report.md
+Report: docs/handoff/2026-12-07_professional-work-security.report.md
 
 ## R1b: small fixes after R1 review  [size S, do before R2]
 1. Milestone "update": only allowed while status is pending or rejected (not submitted, approved or paid), so nobody
@@ -55,7 +55,7 @@ Report: docs/handoff/2026-12-07_R1_pro-security.report.md
    instead of showing the error only after submitting.
 5. Job kind chips show readable words ("Full design", "Design review"), not slugs like full_design.
 Tests: add tests for 1 and 2 in tests/test_pro_work.py. Screenshot: Find Work as unverified, consultations page.
-Report: docs/handoff/2026-12-07_R1b_fixes.report.md
+Report: docs/handoff/2026-12-07_professional-work-security-fixes.report.md
 
 ## R2: Live data polish  [size M]
 1. Contractor "Portfolio" page shows the contractor's own portfolio items (add, edit, hide);
@@ -70,7 +70,7 @@ Report: docs/handoff/2026-12-07_R1b_fixes.report.md
    (check the SQL with the _schema_for_backend() output); do not connect to Neon.
 6. Gallery performance: on the landing page HouseGallery, load the first 2 images eagerly and the rest with
    loading="lazy"; keep the gallery page as it is.
-Report: docs/handoff/2026-12-07_R2_live-polish.report.md
+Report: docs/handoff/2026-12-07_live-data-polish.report.md
 
 ## R2b: small fixes after R2 review  [size S, do before R3]
 1. Server-side client check: when a professional creates a quotation or books a consultation, the client_id must be
@@ -81,7 +81,7 @@ Report: docs/handoff/2026-12-07_R2_live-polish.report.md
 3. Quotation line items: add small column labels above the inputs (Item, Quantity, Unit, Rate (PKR)) on laptop,
    and stacked labels on phone, so the numbers are understandable.
 Tests: one test for 1 (quotation and consultation to a stranger homeowner -> 403) and one for 2.
-Screenshot: quotations page laptop and phone. Report: docs/handoff/2026-12-08_R2b_fixes.report.md
+Screenshot: quotations page laptop and phone. Report: docs/handoff/2026-12-08_live-data-polish-fixes.report.md
 
 ## R3: 3D viewer fixes (F2 follow-up)  [size M]
 1. The 3D report screenshots must use a real generated design (open one from My Projects), not a test scene.
@@ -89,7 +89,7 @@ Screenshot: quotations page laptop and phone. Report: docs/handoff/2026-12-08_R2
 3. Viewer buttons (Orbit, Walk, Floors, Export GLB, Day/Evening) have readable contrast on light and dark sky
    (WCAG AA: 4.5:1), with a solid dark pill behind them.
 4. Windows: glass panes with frames, set back into the wall, with the sill; no flat painted rectangles.
-5. Keep: tiled/pitched roofs only on the top roof outline and mumty (see FRONTEND_MASTER_PLAN.md F2).
+5. Keep: tiled/pitched roofs only on the top roof outline and mumty (see frontend-master-plan.md F2).
 Screenshots: same 3 cameras before/after, on a 7 Marla Spanish and a 10 Marla modern design.
 Report: docs/handoff/2026-12-08_3d-2.report.md
 
@@ -194,7 +194,7 @@ sedan.glb, suv.glb, supercar.glb (read README.md there: metres, front = +X, reco
    it opens in a DXF viewer with doors, windows and furniture (screenshot of the viewer).
 Screenshots: corner plot design (two roads, N arrow), a north-facing and a south-facing design (arrow differs),
 porch close-ups with SUV and sedan, neighbour rows, the brief box, the authority chip on a CDA design.
-Report: docs/handoff/2026-12-08_R3d.report.md
+Report: docs/handoff/2026-12-08_3d-roads-compass-and-cars.report.md
 
 ## R3e: small fixes after R3d review  [size M, do before R5]
 1. Neighbour houses still read as plain boxes (several have no windows at all). Make every neighbour a plot-sized
@@ -209,7 +209,7 @@ Report: docs/handoff/2026-12-08_R3d.report.md
    the 1 Kanal corner design and put the number in the report; target 45+ on High.
 4. suv.glb was re-exported by Claude (cleaner windows, one body colour); just reload it.
 Screenshots: the corner design from 3 angles (neighbour rows visible), compass at two camera angles, the fps
-overlay on each quality level. Report: docs/handoff/2026-12-08_R3e.report.md
+overlay on each quality level. Report: docs/handoff/2026-12-08_3d-neighbours-and-quality-levels.report.md
 
 ## R3f: "House only" view and speed  [size S/M, do before R5]
 1. Add a toggle button "House only" in the 3D toolbar (next to Show floors). When on, hide everything that is
@@ -225,7 +225,7 @@ overlay on each quality level. Report: docs/handoff/2026-12-08_R3e.report.md
    laptop: 30+ fps on Low, 45+ on High with "House only". Put the before/after fps in the report.
 3. Add a one-line note under the viewer when fps stays below 15 for 5 seconds: "Slow graphics: turn on hardware
    acceleration in Chrome settings, or use Quality: Low / House only."
-Screenshots: House only on and off, fps overlay before/after. Report: docs/handoff/2026-12-08_R3f.report.md
+Screenshots: House only on and off, fps overlay before/after. Report: docs/handoff/2026-12-08_3d-house-only-view-and-speed.report.md
 
 ## R3g: admin two-step message, export menu, 500 messages  [size S, do before R5]
 1. Admin pages: when an /api/admin call answers 403 with `two_factor_required: true`, do not show "Access denied".
@@ -241,7 +241,7 @@ Screenshots: House only on and off, fps overlay before/after. Report: docs/hando
    re-check architect and contractor Earnings and Overview on Neon and add the screenshots.
 4. Claude added the route /admin/account (the admin's own SettingsPage: password, two-step sign-in). Add
    "My account & security" to the admin's top-right user menu and to the admin sidebar under SYSTEM, linking there.
-Report: docs/handoff/2026-12-08_R3g.report.md
+Report: docs/handoff/2026-12-08_admin-2fa-and-export-menu.report.md
 
 ## R3h: "Rules applied" on the design page + cross-check links  [size M, do before R5]
 Backend done by Claude: every new design has `rules_applied` in its layout, and for any design (old ones too)
@@ -262,11 +262,11 @@ The PDF drawing set has a "Rules applied" page and the DXF a text block with the
 4. Empty / error states as elsewhere (ErrorBanner with Try again).
 Tests: one vitest for the panel (verified + needs-check + default lines render with the right badges and links).
 Screenshots: a CDA 1 Kanal design (needs-check lines), an LDA 10 Marla design (verified lines), the admin page
-opened from a rule link. Report: docs/handoff/2026-12-08_R3h.report.md
+opened from a rule link. Report: docs/handoff/2026-12-08_rules-applied-panel.report.md
 
 ## R4: Generation progress screen (F4)
-Do F4 in FRONTEND_MASTER_PLAN.md exactly (stages from /api/generate_status, elapsed time, no Flip button).
-Report: docs/handoff/F4_progress.report.md
+Do F4 in frontend-master-plan.md exactly (stages from /api/generate_status, elapsed time, no Flip button).
+Report: docs/handoff/design-progress-screen.report.md
 
 ## R5: Admin console (F5)
 Step 0 - small fixes from the R10d review first (ClientManagementHub.tsx):
@@ -285,8 +285,8 @@ Step 0 - from the R5 review: GET /api/admin/pro_jobs now exists (admin only; fil
    owner_email_masked; plus status_counts). In AdminProjectsPage "Jobs & Bids": use it instead of
    /api/pro/jobs, add status tabs (All / Open / Awarded / Closed with status_counts), and let a row expand to
    show its bids (professional, amount in PKR, days, status). Remove the fallback note from the page.
-Follow F6 in FRONTEND_MASTER_PLAN.md. Sandbox only, keys only from environment variables, webhook signature
-checked on the server. Billing page then shows real invoices; remove /api/billing/invoices from BACKEND_REQUESTS.md
+Follow F6 in frontend-master-plan.md. Sandbox only, keys only from environment variables, webhook signature
+checked on the server. Billing page then shows real invoices; remove /api/billing/invoices from backend-requests.md
 when done. Report: docs/handoff/2026-12-06_website-1.phase5.report.md
 
 ## R9: Finish every "Coming soon" page  [do after R6, before R7; one sub-task per Antigravity chat]
@@ -295,7 +295,7 @@ or a clear empty state with a button to add the first item. No fake numbers, no 
 
 BACKEND IS DONE BY CLAUDE (9 Dec 2026): store/release2.py + routing in api_server.py, tests in
 tests/test_release2.py. R9 is FRONTEND ONLY (designs also return has_drawings since 9 Dec). Do not edit store/, api_server.py, generation/, data/, output/,
-deploy/. If an endpoint is missing or wrong, write it in docs/handoff/BACKEND_REQUESTS.md and stop that part.
+deploy/. If an endpoint is missing or wrong, write it in docs/handoff/backend-requests.md and stop that part.
 Add the calls to apiService.ts (CRLF!). All calls send the session cookie like the other calls.
 
 ### API reference (all need a signed-in user; errors are {success:false, error, field?})
@@ -349,7 +349,7 @@ Both already have a backend (store/community.py: /api/marketplace/*, /api/messag
 2. Fix any frontend bug you find. If a call fails, show the real error message, not "Coming soon".
 3. "Coming soon" stays only when an admin turned the feature off; then the text says
    "Messaging is switched off by the site admin."
-Report: docs/handoff/R9a.report.md with screenshots of both accounts.
+Report: docs/handoff/marketplace-and-messages-check.report.md with screenshots of both accounts.
 
 ### R9b: Homeowner pages  [size L]
 0. Two small fixes from the R9a review first:
@@ -373,7 +373,7 @@ Report: docs/handoff/R9a.report.md with screenshots of both accounts.
    storage used. Second section "Drawings from my designs": PDF / DXF / PNG buttons using the existing export calls.
 4. Remove the 'R2' badges and the comingSoon flag for these three in layouts/HomeownerLayout.tsx.
    Billing & Plans is done by R6; if R6 is not done yet, leave only Billing in "Coming soon".
-Report: docs/handoff/R9b.report.md
+Report: docs/handoff/homeowner-release-2-pages.report.md
 
 ### R9c: Architect pages  [size M]
 1. Validation Reports (/app/architect/validation): table from /api/r2/validation with filter tabs
@@ -385,7 +385,7 @@ Report: docs/handoff/R9b.report.md
    (PDF set, DXF, SVG, PNG, OBJ - existing calls by project_id) and the vault files of that design
    (/api/r2/vault?project_id=) with upload (kind "drawing" by default). The homeowner sees these files in their vault.
 3. Remove comingSoon for these two in layouts/ArchitectLayout.tsx.
-Report: docs/handoff/R9c.report.md
+Report: docs/handoff/architect-reports-and-documents-pages.report.md
 
 ### R9d: Contractor pages  [size M]
 0. Small fixes from the R9c review first:
@@ -403,14 +403,14 @@ Report: docs/handoff/R9c.report.md
    assign to contract from my contracts, active toggle), summary cards (active, daily cost). Equipment: table +
    form (name, kind, owned/rented, status chip, contract when on site, notes), counts per status.
 3. Remove comingSoon in layouts/ContractorLayout.tsx and the "Coming soon" badge in ContractorTeamPage.
-Report: docs/handoff/R9d.report.md
+Report: docs/handoff/contractor-pages.report.md
 
 After R9d: search frontend-v2/src for "Coming soon" and "coming soon". The only places left may be
 Billing (if R6 is not done) and the admin feature-off messages. List every remaining one in the R9d report.
 Also remove the Billing "Coming soon" badge in SettingsPage when R6 is done.
 
 ## R10: React Bits components in the right places  [after R9d, before R7; one sub-task per chat]
-Saad chose 11 components. Their full source (JSX + CSS + props) is in docs/handoff/r10_components/<Name>.md.
+Saad chose 11 components. Their full source (JSX + CSS + props) is in docs/handoff/component-notes/<Name>.md.
 Each one goes in exactly ONE place below - do not sprinkle them anywhere else.
 
 Rules for every R10 task:
@@ -455,7 +455,7 @@ Rules for every R10 task:
    gallery page). Items from useGalleryManifest: 5-6 real designs (5 Marla, 7 Marla, 10 Marla, 1 Kanal,
    2 Kanal...), label like "10 Marla - Modern", link to that design in the gallery. accentColor = accent,
    grayscale on, trigger hover (tap on phones), height 460.
-Report: docs/handoff/R10a.report.md
+Report: docs/handoff/public-site-components.report.md
 
 ### R10b: Sign-in, account and reviews  [size M]
 0. Small fixes from the R10a review first:
@@ -476,7 +476,7 @@ Report: docs/handoff/R10a.report.md
    Contractor). Keep the same click/keyboard selection; selected card uses trigger "always", others "hover";
    colours from the accent; opacity ~0.35 and fade ~0.7 so the text stays readable; size the cards to the
    current layout (not 300x400 fixed).
-Report: docs/handoff/R10b.report.md
+Report: docs/handoff/sign-in-and-account-components.report.md
 
 ### R10c: Design workspace  [size M]
 1. PillNav -> the workspace tab bar in DesignWorkspacePage.tsx (2D Floor Plan, Front Elevation, 3D Model & Walk,
@@ -495,7 +495,7 @@ Report: docs/handoff/R10b.report.md
    the request runs, complete when the image arrives, error with onRetry = the existing "generate" action.
    aspectRatio from the image (16 / 9 default), width = card width. The cached-only first load must still
    NOT spend Gemini credits.
-Report: docs/handoff/R10c.report.md
+Report: docs/handoff/design-workspace-components.report.md
 
 ### R10d: Architect Clients & contracts page  [size M]
 Step 0 - small fixes from the R10c review first:
@@ -507,7 +507,7 @@ Step 0 - small fixes from the R10c review first:
       "Generate AI visualisation" state - not RefineFrame with a "Ready" chip on an empty frame and not the
       error state. RefineFrame only appears once the user clicks Generate (generating) or an image exists.
    c. Check the error state text once with a real failing call: it should keep the server's message.
-ClientManagementHub (from 21st.dev, file docs/handoff/r10_components/ClientManagementHub.md) -> the layout of
+ClientManagementHub (from 21st.dev, file docs/handoff/component-notes/ClientManagementHub.md) -> the layout of
 ArchitectClientsPage (/app/architect/clients), rebuilt with REAL data only:
 - Client list = /api/pro/clients (and contracts from /api/pro/contracts/mine): name, avatar initials, project,
   status, last activity; Message button opens the existing Messages thread; Bookmark only if it can be saved
@@ -516,10 +516,10 @@ ArchitectClientsPage (/app/architect/clients), rebuilt with REAL data only:
 - REMOVE the "Clients source" platform card, all Upwork/Freelancer/Fiverr badges and logos, "Add platform
   integration", the 21st.dev link and all default sample data. If you want a source card, use real sources
   only: Marketplace, Jobs & bids, Shared design - and only if the API gives that field (else leave it out
-  and add a line to BACKEND_REQUESTS.md).
+  and add a line to backend-requests.md).
 - Copilot box: keep only if it sends to the existing AI assistant; otherwise remove it.
 - Empty state when there are no clients yet: "No clients yet" + link to Find work.
-Report: docs/handoff/R10d.report.md
+Report: docs/handoff/architect-clients-and-contracts.report.md
 
 ## R6b: Forgot password + Reset password pages  [size S, after R6, before R7]
 Backend done by Claude (10 Dec 2026): store/web_auth.py, store/accounts.py, tests in tests/test_security_web1.py.
@@ -551,7 +551,7 @@ Report: docs/handoff/2026-12-06_website-1.phase6.report.md
 Hosting is now the Docker setup in deploy/ (see deploy/DEPLOY.md, Oracle or Azure server), not a Cloudflare
 quick tunnel. Write docs/DEMO_RUNBOOK.md: how to check the hosted site is up, demo accounts (no passwords in the
 file), 5 demo prompts (5 Marla, 7 Marla Spanish, 10 Marla, 1 Kanal, 2 Kanal) with expected time, the fallback
-(run locally with start_all.ps1), and what to do if the Gemini quota runs out. Report: docs/handoff/F8_runbook.report.md
+(run locally with start_all.ps1), and what to do if the Gemini quota runs out. Report: docs/handoff/viva-and-demo-runbook.report.md
 
 ## R11: UX laws, motion by frequency of use, solid 3D, side elevation  [size L, after R8; one sub-task per chat]
 Use the skills in .agents/skills (emil-ui-skills for motion, ui-ux-pro-max for the UX rules). No new npm
@@ -659,11 +659,11 @@ In the three.js viewer (design workspace 3D tab and walkthrough):
 - Performance: keep 60 fps on the laptop and >= 30 fps on a phone at default quality.
 Screenshots: r11/solid3d_before.png, r11/solid3d_after.png (same camera), r11/corner_3d.png.
 
-Report: docs/handoff/R11.report.md (one section per sub-task, tests, screenshots in docs/handoff/r11/).
+Report: docs/handoff/corner-plot-side-elevation.report.md (one section per sub-task, tests, screenshots in docs/handoff/r11/).
 
 ## R12: Billing, plans and table rows  [size M, after R11a; one chat]
 STATUS 12 Dec: R12a, R12b, R12c and the R11a title fix were done by Claude (Antigravity was out of quota);
-see docs/handoff/R12.report.md. Still open for Antigravity: the R11a side-elevation screenshot on a real corner
+see docs/handoff/2026-12-12_payments-and-plans.report.md. Still open for Antigravity: the R11a side-elevation screenshot on a real corner
 design, the R11a report, and the R12 screenshots (r12/table_dark.png, table_light.png, billing states).
 Backend changed on 12 Dec (store/payments.py, store/plans.py). No new npm packages. Keep CRLF in apiService.ts.
 Do not touch generation/, data/, output/. Do not commit.
@@ -717,4 +717,4 @@ Page:
 - Marketplace cards and profile dialog: a small "Pro" badge when listing.pro is true (listing order already
   comes from the backend).
 Vitest: billing page states (not configured, plans, returned-paid, returned-pending, cancelled), 402 dialog.
-Report: docs/handoff/R12.report.md, screenshots in docs/handoff/r12/.
+Report: docs/handoff/2026-12-12_payments-and-plans.report.md, screenshots in docs/handoff/r12/.

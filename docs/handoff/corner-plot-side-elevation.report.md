@@ -132,7 +132,7 @@
 ---
 
 ## R11e — Solid Drawing in the 3D Viewer (incl. Step 0)
-- See full details in [R11e.report.md](file:///c:/Users/m/OneDrive/Desktop/New%20folder/docs/handoff/R11e.report.md).
+- See full details in [solid-drawing-in-3d-viewer.report.md](file:///c:/Users/m/OneDrive/Desktop/New%20folder/docs/handoff/solid-drawing-in-3d-viewer.report.md).
 - **Step 0**: Fixed [Counter.tsx](file:///c:/Users/m/OneDrive/Desktop/New%20folder/frontend-v2/src/components/reactbits/Counter/Counter.tsx) and [LayoutPrimitives.tsx](file:///c:/Users/m/OneDrive/Desktop/New%20folder/frontend-v2/src/design-system/LayoutPrimitives.tsx) (`r11/r11d_mobile_390_fixed.png`).
 - **3D Solid Drawing ([House3DViewer.tsx](file:///c:/Users/m/OneDrive/Desktop/New%20folder/frontend-v2/src/components/architectural/House3DViewer.tsx))**: 42° FOV camera (`near: 0.5, far: 2200`), orbit damping & ground/wall clamping, soft contact shadow plane, `SSAOPass` behind `Quality: High` (off on phones), far-zoom `EdgesGeometry` outlines, and verified corner link road (`r11/solid3d_after.png`, `r11/corner_3d.png`).
 - **Four checks**: `npx tsc -b` (0 errors), `npx vitest run --pool=threads` (26 files, 102 tests passed), `npm run build` (passed), `npx oxlint src` (0 errors, 118 warnings).

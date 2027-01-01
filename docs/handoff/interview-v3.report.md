@@ -86,8 +86,8 @@ All questions live in a single data table `QUESTION_BANK` in `generation/brief_i
 - `frontend-v2/src/features/homeowner/InterviewMethod.tsx` (LF preserved)
 - `frontend-v2/src/services/apiService.ts` (CRLF preserved — added optional `topic?: string` to `history`)
 - `tests/test_interview_v3.py` (new, 13 tests)
-- `docs/handoff/interview-v3.phase1.report.md`
-- `docs/handoff/INTERVIEW_V3.report.md`
+- `docs/handoff/interview-v3-phase-1-audit.report.md`
+- `docs/handoff/interview-v3.report.md`
 - `docs/handoff/interview/*.png` (6 screenshots)
 
 ### Backups Made (`_backup_20261225/antigravity/`)

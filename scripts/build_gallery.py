@@ -1,7 +1,7 @@
 """Rebuilds the website gallery (frontend-v2/public/gallery) from the CURRENT engine.
     python scripts/build_gallery.py [5m 7m 10m 1k]
 No Gemini calls: the band solver plans the house, then the normal render package draws it.
-The old pictures are copied to _backup_6dec/gallery_old/ first. Writes manifest.json and the style pictures of the
+The old pictures are copied to _backup_archive/2026-12-06_gallery/gallery_old/ first. Writes manifest.json and the style pictures of the
 New Design page (frontend-v2/public/styles).
 All pictures of a house come from ONE layout in one run. An AI picture (photo_3d / photo_elevation) made from an earlier
 layout no longer shows the same house, so its link is dropped here; scripts/photoreal_gallery.py makes new ones."""
@@ -67,10 +67,10 @@ def main(only):
     import generation.gemini_cad_engine as g
     from generation.program_solver import solve
     gal = os.path.join(ROOT, "frontend-v2", "public", "gallery")
-    bak = os.path.join(ROOT, "_backup_6dec", "gallery_old")
+    bak = os.path.join(ROOT, "_backup_archive", "2026-12-06_gallery", "gallery_old")
     if not os.path.exists(bak):
         shutil.copytree(gal, bak)
-    out_root = os.path.join(ROOT, "_backup_6dec", "gallery_build")
+    out_root = os.path.join(ROOT, "_backup_archive", "2026-12-06_gallery", "gallery_build")
     os.makedirs(out_root, exist_ok=True)
     man_path = os.path.join(gal, "manifest.json")
     manifest = json.load(open(man_path, encoding="utf-8"))

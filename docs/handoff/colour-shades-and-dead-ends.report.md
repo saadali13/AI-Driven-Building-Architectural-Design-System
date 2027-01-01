@@ -29,4 +29,4 @@
 - `understood_panel_dark.png` — `"What we understood"` live chips with `"Facing / corner: Corner plot"` on the 5 marla corner plot brief.
 - `decision_options.png` — `"Decision needed"` card with clickable option button (`"Use the bylaw minimum setbacks..."`).
 - `cost_dark.png` & `cost_light.png` — Design Cost & Market Comparison BOQ tables in dark and light themes.
-- **Note on `billing_disabled.png`**: Billing routes are switched off by default per `ANTIGRAVITY_NEXT.md` (`BILLING_ENABLED=false` unless `VITE_BILLING_ENABLED=1` is set at build time), so `/app/homeowner/billing` is hidden in the default production build; `BillingPlansPage.tsx` was updated in code and verified with `billing_plans.test.tsx` (6/6 tests passed).
+- **Note on `billing_disabled.png`**: Billing routes are switched off by default per `remaining-frontend-work.md` (`BILLING_ENABLED=false` unless `VITE_BILLING_ENABLED=1` is set at build time), so `/app/homeowner/billing` is hidden in the default production build; `BillingPlansPage.tsx` was updated in code and verified with `billing_plans.test.tsx` (6/6 tests passed).

@@ -1,7 +1,7 @@
 # Interview v3 — Strategy 2 Report
 
 - **Branch:** `feature/interview-v3` (no commit, no push)
-- **Question Bank File:** [`docs/handoff/INTERVIEW_V3.question_bank.md`](INTERVIEW_V3.question_bank.md) (all `60` questions with audit column)
+- **Question Bank File:** [`docs/handoff/interview-v3-question-bank.md`](interview-v3-question-bank.md) (all `60` questions with audit column)
 
 ---
 

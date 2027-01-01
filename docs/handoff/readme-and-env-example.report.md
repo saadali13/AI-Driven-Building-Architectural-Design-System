@@ -3,7 +3,7 @@
 ## Files Created / Updated
 - `README.md` (repo root) — full GitHub-flavoured Markdown documentation with centred header, badges, real gallery images, Mermaid pipeline & architecture diagrams, role features, tech stack, structure, setup, env table, deployment, security, knowledge base stats, roadmap, team, and license.
 - `.env.example` (repo root) — placeholder-only template (`YOUR_VALUE_HERE`) covering every verified environment variable read by the codebase, with comments. No `.env` file was opened or printed.
-- `docs/handoff/README.report.md` (this report).
+- `docs/handoff/readme-and-env-example.report.md` (this report).
 
 No code files, `generation/`, `data/`, or `output/` were modified. Nothing was committed or pushed.
 

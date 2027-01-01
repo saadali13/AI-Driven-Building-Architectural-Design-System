@@ -96,8 +96,8 @@ NEXT (major): elevation-2 overhaul (materials, depth, shadows, real proportions,
 - Plan trees: irregular canopy, lit clusters, leaf ticks, palm and shrub variants (drawing_renderer._draw_tree).
 - Elevation trees: tapered trunk, branches, 16 shaded leaf clusters (plan_elevation._tree).
 - scene3d: slabs merged per level (43 -> 15 on 1 kanal), holes kept; fixes stacked roofs once the viewer
-  roofs only the outline (F2 in FRONTEND_MASTER_PLAN.md). Scene/elevation/render tests: 51 pass.
-- docs/handoff/FRONTEND_MASTER_PLAN.md: F1-F8 with prompts and Saad's approval checklist.
+  roofs only the outline (F2 in frontend-master-plan.md). Scene/elevation/render tests: 51 pass.
+- docs/handoff/frontend-master-plan.md: F1-F8 with prompts and Saad's approval checklist.
 
 ### Backend left for this week (Claude), in order
 1. Long-plot room sizes (deeper bands when the plot is long: 2 kanal uses 54 of 99 ft).
