@@ -139,7 +139,7 @@ const HERO_SECONDARY =
 const PRO_ROLES = [
   {
     role: 'Architects',
-    licence: 'PCATP registration and CNIC',
+    licence: 'PCATP registration certificate',
     points: [
       'Plans and 3D of shared designs',
       'Verified marketplace listing',
@@ -149,7 +149,7 @@ const PRO_ROLES = [
   },
   {
     role: 'Contractors',
-    licence: 'PEC licence or company papers, and CNIC',
+    licence: 'PEC licence or company papers',
     points: [
       'BOQ from the drawings, at your rates',
       'Verified marketplace listing',
@@ -247,7 +247,7 @@ export const HouseGallery: React.FC<{ asPage?: boolean }> = ({ asPage = false })
             </h2>
           )}
           <p className="text-base text-slate-500 leading-relaxed">
-            5 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation, 3D views and AI visualisations.
+            3 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation, 3D views and AI visualisations.
           </p>
         </div>
         {!asPage && (

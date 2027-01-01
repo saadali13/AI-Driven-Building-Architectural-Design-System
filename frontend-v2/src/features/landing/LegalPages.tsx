@@ -312,7 +312,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     heading: '1. What we collect',
     body: (
       <p>
-        <strong className="text-ink-900">What we collect:</strong> name, email, phone, role; plot details, briefs and designs; for professionals, licence and CNIC documents; payment records from the gateway (not card numbers); usage and security logs (IP, device, login times).
+        <strong className="text-ink-900">What we collect:</strong> name, email, phone, role; plot details, briefs and designs; for professionals, licence documents; payment records from the gateway (not card numbers); usage and security logs (IP, device, login times).
       </p>
     ),
   },
@@ -330,7 +330,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     heading: '3. AI processing',
     body: (
       <p>
-        <strong className="text-ink-900">AI processing:</strong> briefs are sent to our AI provider to read requirements and plan layouts. We do not send your CNIC, licence documents or payment details to AI providers.
+        <strong className="text-ink-900">AI processing:</strong> briefs are sent to our AI provider to read requirements and plan layouts. We do not send your licence documents or payment details to AI providers.
       </p>
     ),
   },

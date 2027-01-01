@@ -1506,7 +1506,7 @@ def rv_summary(user, q, p):
                 s = P.summary(root) or {}
             except Exception:
                 s = {}
-            return {k: s.get(k) for k in ("project_id", "title", "plot", "style", "thumbnail", "plan_image",
+            return {k: s.get(k) for k in ("project_id", "title", "plot", "style", "thumbnail", "plan_image", "images",
                                           "latest_version", "updated_at") if k in s}
 
         reviewing = []

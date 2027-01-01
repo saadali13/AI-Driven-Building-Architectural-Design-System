@@ -153,7 +153,7 @@ export const GalleryPage: React.FC = () => {
     <div>
       <PageHero
         title="Houses made with ArchiCraft"
-        intro="5 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation and 3D views, all drawn from the same layout."
+        intro="3 Marla to 2 Kanal designs straight from the engine: floor plans, front elevation and 3D views, all drawn from the same layout."
       />
       <section aria-label="Designs" className={`${WRAP} pb-20 lg:pb-28 space-y-8`}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by plot size">

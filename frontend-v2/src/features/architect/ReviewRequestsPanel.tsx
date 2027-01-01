@@ -56,7 +56,7 @@ export function ReviewRequestsPanel() {
             placeholder="e.g. Check against DHA / LDA bylaws, corrections in AutoCAD, stamped and signed set (PCATP reg. no.)"
             className="mt-1 w-full rounded-lg border border-line bg-surface-2 p-2 text-ink-900" />
         </label>
-        <label className="inline-flex items-center gap-2 text-xs text-ink-900">
+        <label className="flex items-center gap-2 text-xs text-ink-900">
           <input type="checkbox" checked={offer.active} onChange={(e) => setOffer({ ...offer, active: e.target.checked })} className="accent-[var(--accent)]" />
           Accepting new review requests
         </label>
