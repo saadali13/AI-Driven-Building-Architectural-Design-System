@@ -358,7 +358,7 @@ STYLE_RECIPES: Dict[str, StyleRecipe] = {
         parapet_roof=ParapetRoofRule(type="concealed", height_ft=3.0, color="#F8FAFC", material="plaster"),
         columns=ColumnRule(type="none", width_ft=0.0, color="#0F172A", material="metal"),
         colour_palette={
-            "wall_base": "#FFFFFF",
+            "wall_base": "#E4E2DC",
             "wall_upper": "#FFFFFF",
             "wall_accent": "#F1F5F9",
             "slab_color": "#FFFFFF",
@@ -821,8 +821,8 @@ STYLE_RECIPES: Dict[str, StyleRecipe] = {
             has_capital=True,
         ),
         colour_palette={
-            "wall_base": "#F5F5DC",
-            "wall_upper": "#EFE9DF",
+            "wall_base": "#D0B888",
+            "wall_upper": "#E8D6B2",
             "wall_accent": "#FFFFFF",
             "slab_color": "#DCD5C9",
             "frame_color": "#374151",

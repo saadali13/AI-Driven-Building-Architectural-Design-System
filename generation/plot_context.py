@@ -262,7 +262,7 @@ def parse_plot_context(brief: str, plot_w: float = 0.0, plot_l: float = 0.0) -> 
     if m:
         out["facing"] = _dir_name(m.group(1))
         out["understood"].append(f"{out['facing']}-facing plot (main road on the {out['facing']})")
-    if re.search(r"\bcorner\s*(plot|house|property|lot|side)\b|\bon\s*a\s*corner\b|\btwo\s*roads\b|\b2\s*roads\b|\bdouble\s*road\b", t):
+    if re.search(r"(?:^|[,;.\n]|\band)\s*(?:it\s*is\s*|its\s*)?(?:a\s*)?corner\s*(?=$|[,;.\n])|\bcorner\s*(plot|house|property|lot|side)\b|\bon\s*a\s*corner\b|\btwo\s*roads\b|\b2\s*roads\b|\bdouble\s*road\b", t):
         out["corner"] = True
         dirs = [_dir_name(d) for d in re.findall(_DIR, t)]
         other = next((d for d in dirs if d != out["facing"] and out["facing"] and

@@ -93,3 +93,55 @@ def test_cost_counts_the_chosen_front(plan):
     assert any("gate" in b["item"].lower() for b in items) and any("tiles" in b["item"].lower() for b in items)
     assert all("unverified" in b["rate_source"] for b in items)          # allowances are labelled, never sourced
     assert plain["summary"]["grand_total_pkr"] > 0
+
+
+# ---- 2 January 2027: the front of a 3-storey house and the two styles that came out plain ------------------------
+@pytest.fixture(scope="module")
+def tall_plan():
+    p = Path(__file__).resolve().parent / "fixtures" / "front_plan_75x120_3storey.json"
+    return json.loads(p.read_text())
+
+
+def _kinds(sp):
+    return [b["kind"] for b in sp["boxes"] if not b.get("side")]
+
+
+def test_pakistani_classic_has_its_portico_on_three_storeys(tall_plan):
+    """The second-floor balcony stands over another balcony; the front must find it and carry columns and a pediment."""
+    sp = compose(tall_plan, "classical_pakistani_classic", "v1")
+    cols = [b for b in sp["boxes"] if b["kind"] == "round_column"]
+    assert len(cols) >= 3
+    assert all(b["z1"] - b["z0"] > sp["heights"]["ftf"] * 1.4 for b in cols), "columns run through two floors"
+    assert "entablature" in _kinds(sp) and any(b["kind"] == "pediment" and b["x1"] - b["x0"] > 12 for b in sp["boxes"])
+
+
+@pytest.mark.parametrize("brief", ["modern minimal white style", "minimalist white house", "minimal white design, simple"])
+@pytest.mark.parametrize("v", ["v1", "v2", "v3", "v4", "v5"])
+def test_minimal_white_is_designed_and_stays_white(tall_plan, plan, brief, v):
+    for p in (plan, tall_plan):
+        sp = compose(p, brief=f"5 marla house, {brief}", variation=v)
+        assert sp["recipe_key"] == "modern_minimal_white"
+        assert "window_box" in _kinds(sp) and ("canopy" in _kinds(sp) or "blade" in _kinds(sp))
+        assert not {b["material"] for b in sp["boxes"]} & {"stone", "wood", "brick"}, "white planes only"
+        for c in (sp["colours"]["ground"], sp["colours"]["upper"]):
+            assert min(int(c[i:i + 2], 16) for i in (1, 3, 5)) > 0xB0, ("a dark wall on a white house", v, c)
+
+
+def test_stone_still_comes_on_a_white_house_when_asked(tall_plan):
+    sp = compose(tall_plan, brief="minimal white house with stone cladding")
+    assert any(b["material"] == "stone" for b in sp["boxes"])
+
+
+def test_nothing_of_the_new_fronts_closes_a_door(tall_plan, plan):
+    from generation.plan_elevation import build_front_view
+    for p in (plan, tall_plan):
+        ops = [o for o in build_front_view(p)["openings"] if o["kind"] in ("main_door", "balcony_door")]
+        for key in ("classical_pakistani_classic", "modern_minimal_white"):
+            for v in ("v1", "v2", "v3", "v4", "v5"):
+                for b in compose(p, key, v)["boxes"]:
+                    for o in ops:
+                        if b.get("side") or abs(b["y1"] - o["y"]) > 0.35 or b["kind"] in ("arcade", "groove", "light"):
+                            continue
+                        ox = min(b["x1"], o["x1"]) - max(b["x0"], o["x0"])
+                        oz = min(b["z1"], o["z1"]) - max(b["z0"], o["z0"])
+                        assert ox <= 0.15 or oz <= 0.15, (key, v, b["kind"], o["id"])

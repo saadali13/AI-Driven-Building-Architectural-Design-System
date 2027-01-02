@@ -144,6 +144,9 @@ def variations(recipe_key: str) -> List[FrontVariation]:
     dark = _FAMILY_DARK_TONE[fam]
     v2_base = _distinct(base, _mix(dark, base, 0.15), dark)
     v3_upper = _distinct(base, _mix(dark, upper, 0.1), dark)
+    if recipe_key == "modern_minimal_white":     # every version stays white: only the second tone changes, softly
+        v2_base, v3_upper = "#C9C5BC", "#DEDBD4"
+        base, upper = "#FFFFFF", _distinct("#FFFFFF", "#E4E2DC", dark)
     g_sig, g_alt = _FAMILY_GATES[fam]
     alt_accents = _FAMILY_ACCENTS[fam]
 

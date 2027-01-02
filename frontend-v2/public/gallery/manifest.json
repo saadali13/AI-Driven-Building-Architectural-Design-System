@@ -12,7 +12,7 @@
       "elevation": "/gallery/3m/elevation.webp",
       "view3d": "/gallery/3m/3d_front_right.webp",
       "view3d_alt": "/gallery/3m/3d_front_left.webp",
-      "built": "2026-12-28"
+      "built": "2027-01-02"
     },
     {
       "plot": "5 Marla",
@@ -26,7 +26,7 @@
       "source_project": "gallery_5m",
       "summary": "Islamabad (CDA) \u00b7 2 storey \u00b7 3 bed",
       "plan_first": "/gallery/5m/plan_first.webp",
-      "built": "2026-12-28"
+      "built": "2027-01-02"
     },
     {
       "plot": "7 Marla",
@@ -96,7 +96,7 @@
       "source_project": "gallery_1k",
       "summary": "Islamabad (CDA) \u00b7 2 storey \u00b7 5 bed",
       "plan_first": "/gallery/1k/plan_first.webp",
-      "built": "2026-12-28"
+      "built": "2027-01-02"
     },
     {
       "id": "1_kanal_classical",

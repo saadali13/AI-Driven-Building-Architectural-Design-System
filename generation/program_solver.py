@@ -509,7 +509,7 @@ def _concept_order_for_brief(brief: str, site_req: Optional[Dict[str, Any]] = No
     is_north = bool(re.search(r"\bnorth[\s\-]?facing\b|\bfacing\s+north\b", t))
     is_corner = bool(
         (isinstance(site_req, dict) and site_req.get("corner"))
-        or re.search(r"\bcorner\s+plot\b|\blink\s+road\b|\bdual\s+road\b", t)
+        or re.search(r"\bcorner\s+plot\b|[,;.]\s*corner\s*(?:$|[,;.])|\blink\s+road\b|\bdual\s+road\b", t)
     )
     if explicit == "twin_court":
         return ("twin_court", "front_court", "rear_court", "classic")
@@ -2367,6 +2367,19 @@ _KEEP_S, _KEEP_N = 900.0, 16
 
 def solve(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = None, authority: str = "LDA",
           **kw) -> Dict[str, Any]:
+    """_solve_kept, with a plain sentence for every wish of the brief that was read but not followed."""
+    res = _solve_kept(brief, plot_w, plot_l, storeys, authority, **kw)
+    if res.get("success"):
+        from generation.brief_sense import notes as _not_followed
+        said = list(res.get("assumptions") or [])
+        new = [n for n in _not_followed(brief) if n not in said]
+        if new:
+            res["assumptions"] = new + said
+    return res
+
+
+def _solve_kept(brief: str, plot_w: float, plot_l: float, storeys: Optional[int] = None, authority: str = "LDA",
+                **kw) -> Dict[str, Any]:
     """Designs the brief on the plot: see _solve for the arguments."""
     import json as _json
     import pickle as _pickle
@@ -2997,7 +3010,11 @@ def _feasible_alternatives(brief, plot_w, plot_l, authority, prog: Programme, st
         cands.append(("Let the system distribute the bedrooms between floors",
                       dataclasses.replace(prog, beds_pinned=False, beds_per_level={}), site_req))
     if prog.cars >= 2:
-        cands.append((f"Car porch for {prog.cars - 1} car(s) instead of {prog.cars}", dataclasses.replace(prog, cars=prog.cars - 1), site_req))
+        try:                                 # the number the client wrote, not the three that go under one porch
+            wanted = max(prog.cars, int(parse_brief(brief, plot_w=plot_w, plot_l=plot_l).get("cars_asked") or 0))
+        except (TypeError, ValueError):
+            wanted = prog.cars
+        cands.append((f"Car porch for {prog.cars - 1} car(s) instead of {wanted}", dataclasses.replace(prog, cars=prog.cars - 1), site_req))
     if prog.beds_total > 1:
         cands.append((f"{prog.beds_total - 1} bedroom{'s' if prog.beds_total > 2 else ''} instead of {prog.beds_total}",
                       dataclasses.replace(prog, beds_total=prog.beds_total - 1, beds_pinned=False, beds_per_level={}), site_req))

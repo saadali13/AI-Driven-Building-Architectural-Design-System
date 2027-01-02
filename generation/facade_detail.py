@@ -5,7 +5,8 @@ generation.front_compose picks a style, colours and the main elements; this modu
 construction, so two houses with the same plan do not share a front:
 
   modern       floating canopy / stone tower / slatted frame / layered bands, metal window boxes, full cladding
-  classical    portico with round columns, cornices with dentils, quoins, moulded window surrounds, pediments
+  minimal      white planes only: deep frame / thin slabs / fins / roof slab that turns down, shaded wall behind
+  classical    portico with round columns (through two floors on a 3-storey house), arches with keystones, cornices with dentils, quoins, moulded window surrounds, pediments
   spanish      arched loggia over the balcony with a tiled lean-to, shutters, iron window grilles, beam ends
   traditional  carved jaali lattice, deep chajja on brackets, jharokha bay, brick string courses
 
@@ -42,6 +43,23 @@ def _outline(layout: Dict[str, Any], level: int):
     return unary_union(rs).buffer(0.3, join_style=2).buffer(-0.3, join_style=2) if rs else None
 
 
+def decks_of(layout: Dict[str, Any], level: int) -> List[Dict[str, float]]:
+    """The balconies and front terraces of a floor, read from the plan's own rooms. build_front_view lists a terrace only
+    where the floor below carries it, so a balcony that stands above another balcony (the second floor of a 3-storey
+    house) was missing there, and the top floor lost its columns."""
+    out = []
+    for f in layout.get("floors") or []:
+        if int(f.get("level", 0)) != level:
+            continue
+        for r in f.get("rooms") or []:
+            nm = str(r.get("name", "")).upper()
+            if str(r.get("category", "")).lower() in ("outdoor", "terrace", "balcony") and "ROOF" not in nm \
+                    and ("BALCONY" in nm or "TERRACE" in nm):
+                x, y = float(r["x_ft"]), float(r["y_ft"])
+                out.append({"x0": x, "x1": x + float(r["w_ft"]), "y": y, "y1": y + float(r["l_ft"])})
+    return out
+
+
 def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: Callable[..., Dict[str, Any]],
            minus_holes: Callable[..., List[Tuple[float, float, float, float]]]) -> List[Dict[str, Any]]:
     """The complete box list of the front: spec["boxes"] with the family's construction added."""
@@ -64,7 +82,19 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
     deck = next((p for p in m["parapets"] if p["kind"] == "terrace" and p["level"] == storeys - 1
                  and p["x0"] < U["x1"] - 2 and p["x1"] > U["x0"] + 2 and 2.5 <= U["y"] - p["y"] <= 9.0), None) \
         if storeys > 1 else None
+    def on_wall(level: int):
+        return next((d for d in sorted(decks_of(layout, level), key=lambda d: d["y"]) if d["x0"] < U["x1"] - 2
+                     and d["x1"] > U["x0"] + 2 and 2.5 <= U["y"] - d["y"] <= 9.0 and abs(d["y1"] - U["y"]) < 0.6), None)
+    if deck is None and storeys > 1:
+        deck = on_wall(storeys - 1)
     yb = deck["y"] if deck else None
+    # the lowest floor from which the balconies stand straight above each other: tall columns start there
+    lv0 = storeys - 1
+    while yb is not None and lv0 > 1 and abs((on_wall(lv0 - 1) or {"y": 1e9})["y"] - yb) < 0.3 \
+            and any(f["level"] == lv0 - 1 and abs(f["y"] - U["y"]) < 0.4 and f["x0"] <= U["x0"] + 0.6
+                    and f["x1"] >= U["x1"] - 0.6 for f in faces):
+        lv0 -= 1
+    z_lo = H["plinth"] + lv0 * H["ftf"]
     col = spec["colours"]
 
     def holes(f, pad=0.3):
@@ -116,6 +146,10 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
             cx = x0 + (k + 0.5) * (x1 - x0) / n
             boxes.append(mk("light", cx - 0.14, cx + 0.14, y - 0.14, y + 0.14, z - 0.05, z, "#FFE2A8", "light"))
 
+    # ------------------------------------------------------------------------------------------- minimal white
+    if key == "modern_minimal_white":
+        return boxes + _minimal_white(spec, m, mk, U=U, G=G, yb=yb, z_lo=z_lo, zr=zr, zt=zt, vn=vn, band=band,
+                                      windows=windows, clad=clad, downlights=downlights, faces=faces)
     # ------------------------------------------------------------------------------------------------ modern
     if fam in ("modern", "industrial"):
         sch = scheme_of(key, var)
@@ -216,24 +250,87 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
                 boxes += [mk("moulding", a - 0.6, b + 0.6, y - 0.42, y, z1 + 0.1, z1 + 0.5, tone, "plaster")]
                 if (vn + o["level"]) % 2 and z1 + 1.5 < z_dk + H["ftf"] - 0.8:
                     boxes.append(mk("pediment", a - 0.6, b + 0.6, y - 0.4, y, z1 + 0.5, z1 + 0.5 + min(1.1, (b - a) * 0.18), tone, "plaster"))
+        # an arch with a keystone over the large windows that carry no pediment
+        for o in windows(min_w=3.4):
+            a, b, y, z1 = o["x0"], o["x1"], o["y"], o["z1"]
+            top = H["plinth"] + (o["level"] + 1) * H["ftf"] - 1.05
+            if (vn + o["level"]) % 2 == 0 and top - z1 - 0.5 > 0.9:
+                h = min(1.45, top - z1 - 0.5)
+                boxes += [mk("arcade", a - 0.55, b + 0.55, y - 0.32, y, z1 + 0.5, z1 + 0.5 + h, tone, "plaster", jamb=0.4,
+                             rise=round(h - 0.32, 2)),
+                          mk("dentil", (a + b) / 2 - 0.22, (a + b) / 2 + 0.22, y - 0.5, y, z1 + 0.4 + h - 0.45, z1 + 0.6 + h, tone, "plaster")]
+        # flat pilasters through all floors beside the wall that stands back, and balusters along its roof wall
+        for f in ups:
+            if f is U or f["x1"] - f["x0"] < 7:
+                continue
+            col_f = [q for q in faces if q["level"] >= min(1, storeys - 1) and abs(q["y"] - f["y"]) < 0.4 and q["x0"] <= f["x0"] + 0.6 and q["x1"] >= f["x1"] - 0.6]
+            z0_ = min(q["z0"] for q in col_f)
+            hs = [h for q in col_f for h in holes(q, 0.5)]
+            n_ = max(2, round((f["x1"] - f["x0"]) / 8.0) + 1)
+            for k in range(n_):
+                want = f["x0"] + 0.15 + k * (f["x1"] - f["x0"] - 1.3) / (n_ - 1)
+                spots = [want + d * 0.25 for d in range(-10, 11) if f["x0"] + 0.1 <= want + d * 0.25 <= f["x1"] - 1.1]
+                spots = [x for x in spots if not any(x - 0.15 < h[1] and x + 1.15 > h[0] for h in hs)]
+                if not spots:
+                    continue
+                x = min(spots, key=lambda v: abs(v - want))
+                boxes += [mk("moulding", x, x + 1.0, f["y"] - 0.28, f["y"], z0_ + 0.9, zr - 1.15, tone, "plaster"),
+                          mk("moulding", x - 0.15, x + 1.15, f["y"] - 0.4, f["y"], z0_, z0_ + 0.9, tone, "plaster"),
+                          mk("moulding", x - 0.15, x + 1.15, f["y"] - 0.42, f["y"], zr - 1.15, zr - 0.75, tone, "plaster")]
+            x = f["x0"] + 0.5
+            while x < f["x1"] - 0.6:
+                boxes.append(mk("dentil", x, x + 0.3, f["y"] - 0.16, f["y"], zr + 0.55, zt - 0.4, tone, "plaster"))
+                x += 0.75
+        # a moulded cornice with dentils along the porch roof
+        for p in [p for p in m["porches"] if p["level"] == 0][:1]:
+            zs = H["plinth"] + H["ftf"]
+            boxes.append(mk("entablature", p["x0"], p["x1"], p["y"] - 0.25, p["y"] + 0.05, zs - 1.5, zs - 0.55, tone, "plaster"))
+            boxes.append(mk("moulding", p["x0"] - 0.1, p["x1"] + 0.35, p["y"] - 0.6, p["y"] + 0.05, zs - 0.55, zs - 0.15, tone, "plaster"))
+            x = p["x0"] + 0.2
+            while x < p["x1"] - 0.3:
+                boxes.append(mk("dentil", x, x + 0.34, p["y"] - 0.48, p["y"] - 0.2, zs - 0.85, zs - 0.55, tone, "plaster"))
+                x += 0.8
         if yb is not None and U["x1"] - U["x0"] >= 9:
             wide = vn % 2 == 1
             x0, x1 = (U["x0"], U["x1"]) if wide else (U["x0"], U["x0"] + max(9.0, (U["x1"] - U["x0"]) * 0.62))
             n = 4 if x1 - x0 > 15 else 3 if x1 - x0 > 11 else 2
-            d = 1.15
+            tall = lv0 < storeys - 1                # columns through two floors, as on the large houses of Lahore
+            d = 1.5 if tall else 1.15
+            yc = yb - 0.3 if tall else yb + 0.15    # tall ones pass in front of the balcony between them
+            ped = 2.9 if tall else 0.0
             for k in range(n):
-                cx = x0 + 0.7 + k * (x1 - x0 - 1.4) / (n - 1)
-                boxes.append(mk("round_column", cx - d / 2, cx + d / 2, yb + 0.15, yb + 0.15 + d, z_dk, zr - 1.1, tone, "plaster"))
-            boxes += [mk("entablature", x0 - 0.2, x1 + 0.2, yb - 0.1, U["y"], zr - 1.1, zr - 0.1, tone, "plaster"),
-                      mk("moulding", x0 - 0.7, x1 + 0.7, yb - 0.6, U["y"], zr - 0.1, zr + 0.35, tone, "plaster")]
-            if wide or key == "classical_palladian":
-                boxes.append(mk("pediment", x0 - 0.7, x1 + 0.7, yb - 0.6, U["y"] + 0.3, zr + 0.35, zr + 0.35 + (x1 - x0) * 0.17, tone, "plaster"))
+                cx = x0 + 0.8 + k * (x1 - x0 - 1.6) / (n - 1)
+                if vn == 5 and n == 4:           # columns in pairs at both ends
+                    gap = 2.3 if tall else 1.8
+                    cx = (x0 + 0.8, x0 + 0.8 + gap, x1 - 0.8 - gap, x1 - 0.8)[k]
+                if tall:
+                    boxes += [mk("moulding", cx - d / 2 - 0.15, cx + d / 2 + 0.15, yc - 0.15, yc + d + 0.15, z_lo, z_lo + ped - 0.3, tone, "plaster"),
+                              mk("moulding", cx - d / 2 - 0.3, cx + d / 2 + 0.3, yc - 0.3, yc + d + 0.3, z_lo + ped - 0.3, z_lo + ped, tone, "plaster")]
+                    g = next((f for f in faces if f["level"] == lv0 - 1 and abs(f["y"] - yb) < 0.4 and f["x0"] <= cx - 0.6 and f["x1"] >= cx + 0.6), None)
+                    if g and not any(cx - 0.75 < h[1] and cx + 0.75 > h[0] for h in holes(g, 0.1)):
+                        boxes.append(mk("moulding", cx - 0.75, cx + 0.75, yb - 0.45, yb, g["z0"], g["z1"] - 1.0, tone, "plaster"))
+                boxes.append(mk("round_column", cx - d / 2, cx + d / 2, yc, yc + d, z_lo + ped, zr - 1.3, tone, "plaster"))
+            y_f = min(yb - 0.1, yc - 0.05)
+            boxes += [mk("entablature", x0 - 0.2, x1 + 0.2, y_f, U["y"], zr - 1.3, zr - 0.1, tone, "plaster"),
+                      mk("moulding", x0 - 0.7, x1 + 0.7, y_f - 0.5, U["y"], zr - 0.1, zr + 0.35, tone, "plaster")]
+            x = x0
+            while x < x1 - 0.2:                      # dentils under the cornice of the portico
+                boxes.append(mk("dentil", x, x + 0.36, y_f - 0.3, y_f, zr - 0.5, zr - 0.1, tone, "plaster"))
+                x += 0.85
+            if (wide and vn != 3) or key == "classical_palladian":
+                boxes.append(mk("pediment", x0 - 0.7, x1 + 0.7, y_f - 0.5, U["y"] + 0.3, zr + 0.35, zr + 0.35 + max(3.1, (x1 - x0) * 0.22), tone, "plaster"))
             else:
                 x = x0
                 while x < x1 - 0.2:              # roof balustrade over the portico
                     boxes.append(mk("dentil", x, x + 0.34, yb - 0.2, yb + 0.14, zr + 0.35, zr + 2.3, tone, "plaster"))
                     x += 0.8
                 boxes.append(mk("moulding", x0 - 0.2, x1 + 0.2, yb - 0.35, yb + 0.3, zr + 2.3, zr + 2.6, tone, "plaster"))
+        elif U["x1"] - U["x0"] >= 9:                # no balcony on this wall: half columns and a pediment on the wall itself
+            hs = holes(U, 0.2)
+            for cx in (U["x0"] + 0.75, U["x1"] - 0.75):
+                if not any(cx - 0.6 < h[1] and cx + 0.6 > h[0] for h in hs):
+                    boxes.append(mk("round_column", cx - 0.55, cx + 0.55, U["y"] - 0.8, U["y"] + 0.3, z_dk + 0.1, zr - 0.8, tone, "plaster"))
+            boxes.append(mk("pediment", U["x0"] - 0.6, U["x1"] + 0.6, U["y"] - 0.95, U["y"] + 0.3, zr + 0.2, zr + 0.2 + max(3.0, (U["x1"] - U["x0"]) * 0.2), tone, "plaster"))
 
     # ------------------------------------------------------------------------------------------------ spanish
     elif fam == "spanish":
@@ -347,6 +444,70 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
     return boxes
 
 
+def _minimal_white(spec, m, mk, U, G, yb, z_lo, zr, zt, vn, band, windows, clad, downlights, faces):
+    """White planes, deep shade and thin black frames: nothing else. Four forms, one for each version of the style."""
+    H, storeys = m["heights"], int(m["storeys"])
+    W_, SHADE, BLACK = "#FFFFFF", "#CFCBC3", "#1B1D20"
+    x0, x1 = U["x0"], U["x1"]
+    y_out = (yb if yb is not None else U["y"] - 1.9) - 0.5
+    z_b = z_lo - H["slab"] - 0.35 if yb is not None else zr - H["ftf"] - 0.2
+    sch = ("portal", "shelves", "screen", "corner", "twin")[(vn - 1) % 5]
+    out: List[Dict[str, Any]] = []
+    tops = [f for f in faces if f["level"] >= 1 and abs(f["y"] - U["y"]) < 0.4 and f["x0"] >= x0 - 0.6 and f["x1"] <= x1 + 0.6]
+
+    def slab(a, b, y0, z, t=0.55):
+        out.append(mk("canopy", a, b, y0, U["y"], z, z + t, W_, "plaster"))
+
+    if sch == "portal":                     # one deep white frame round all upper floors
+        t = 0.85
+        out += [mk("blade", x0 - 0.45, x0 - 0.45 + t, y_out, U["y"] + 0.1, z_b, zt - 0.55, W_, "plaster"),
+                mk("blade", x1 + 0.45 - t, x1 + 0.45, y_out, U["y"] + 0.1, z_b, zt - 0.55, W_, "plaster"),
+                mk("canopy", x0 - 0.45, x1 + 0.45, y_out, U["y"] + 0.1, zt - 0.55, zt + 0.35, W_, "plaster"),
+                mk("canopy", x0 - 0.45, x1 + 0.45, y_out, y_out + 0.6, z_b, z_b + 0.9, W_, "plaster")]
+        downlights(x0 + 1.0, x1 - 1.0, (y_out + U["y"]) / 2, zt - 0.55)
+    elif sch == "shelves":                  # every floor ends in one thin white slab; a tall wall holds them
+        for lv in range(1, storeys + 1):
+            z = H["plinth"] + lv * H["ftf"]
+            slab(x0 - 0.3, x1 + 1.6, y_out - (0.5 if lv == storeys else 0.1), z - 0.45 if lv < storeys else z - 0.2)
+        out.append(mk("blade", x0 - 0.9, x0 - 0.1, y_out - 0.5, U["y"] + 0.1, H["plinth"], zt + 0.4, W_, "plaster"))
+        downlights(x0 + 1.0, x1 - 1.0, (y_out + U["y"]) / 2, zr - 0.2)
+    elif sch == "screen":                   # thin white fins over the quiet half of the wall
+        slab(x0 - 0.4, x1 + 0.4, y_out, zr - 0.1, 0.7)
+        out.append(mk("blade", x1 - 0.35, x1 + 0.4, y_out, U["y"] + 0.1, z_b, zr - 0.1, W_, "plaster"))
+        doors = [o for o in m["openings"] if o["kind"] == "balcony_door" and abs(o["y"] - U["y"]) < 0.4]
+        wins = [o for o in windows(("window",), 2.0) if abs(o["y"] - U["y"]) < 0.4 and o["level"] >= 1]
+        stop = min([o["x0"] for o in doors + wins] + [x0 + (x1 - x0) * 0.45]) - 0.35
+        k = x0
+        while k < stop:
+            out.append(mk("fin", k, k + 0.16, y_out + 0.1, y_out + 0.9, z_lo, zr - 0.1, W_, "plaster"))
+            k += 0.62
+    elif sch == "twin":                     # a thin frame for each floor; every second one is pushed aside
+        first = storeys - 1 if yb is None else max(1, round((z_lo - H["plinth"]) / H["ftf"]))
+        for lv in range(first, storeys):
+            z0, z1, dx = H["plinth"] + lv * H["ftf"] - 0.75, H["plinth"] + (lv + 1) * H["ftf"] - 0.05, 0.9 if (lv - first) % 2 else 0.0
+            a, b = x0 - 0.5 - dx, x1 + 0.5 - dx * 0.6
+            out += [mk("blade", a, a + 0.5, y_out - dx * 0.5, U["y"] + 0.1, z0, z1, W_, "plaster"),
+                    mk("blade", b - 0.5, b, y_out - dx * 0.5, U["y"] + 0.1, z0, z1, W_, "plaster"),
+                    mk("canopy", a, b, y_out - dx * 0.5, U["y"] + 0.1, z1 - 0.5, z1, W_, "plaster"),
+                    mk("canopy", a, b, y_out - dx * 0.5, y_out - dx * 0.5 + 0.55, z0, z0 + 0.6, W_, "plaster")]
+            downlights(a + 1.0, b - 1.0, (y_out + U["y"]) / 2, z1 - 0.5)
+    else:                                   # an L: the roof slab turns down on one side
+        out += [mk("canopy", x0 - 0.45, x1 + 1.2, y_out - 0.3, U["y"], zr - 0.15, zr + 0.75, W_, "plaster"),
+                mk("blade", x0 - 0.45, x0 + 0.45, y_out - 0.3, U["y"] + 0.1, H["plinth"], zr - 0.15, W_, "plaster")]
+        downlights(x0 + 1.2, x1 - 0.6, (y_out + U["y"]) / 2, zr - 0.15)
+    for f in tops:                          # the wall behind stands in soft shade, so the white form reads
+        clad(f, SHADE, "plaster", z0=f["z0"] + 0.02, z1=(zt - 0.55 if sch == "portal" and f["level"] == storeys - 1 else f["z1"] - 0.25),
+             x0=f["x0"] + 0.45, x1=f["x1"] - 0.45, out=0.06, pad=0.05)
+    band(storeys - 1, zt - 0.52, zt - 0.38, 0.05, BLACK, "metal", "groove")      # one shadow line under the roof edge
+    for lv in range(1, storeys):
+        band(lv, H["plinth"] + lv * H["ftf"] + 0.02, H["plinth"] + lv * H["ftf"] + 0.14, 0.04, BLACK, "metal", "groove")
+    for o in windows():                     # white reveals, so the glass sits deep in the wall
+        a, b, y, z0, z1 = o["x0"] - 0.28, o["x1"] + 0.28, o["y"], o["z0"] - 0.28, o["z1"] + 0.28
+        for q in ((a, b, z1 - 0.26, z1), (a, b, z0, z0 + 0.26), (a, a + 0.26, z0, z1), (b - 0.26, b, z0, z1)):
+            out.append(mk("window_box", q[0], q[1], y - 0.6, y, q[2], q[3], W_, "plaster"))
+    return out
+
+
 FEATURES = {
     "modern": {"canopy": "floating roof canopy with timber soffit and downlights", "tower": "stone-clad tower with a shaded balcony",
                "slats": "timber slat screen inside a box frame", "bands": "layered roof bands over a travertine wall"},
@@ -357,6 +518,11 @@ FEATURES = {
 
 
 def feature_text(spec: Dict[str, Any]) -> str:
+    if spec["recipe_key"] == "modern_minimal_white":
+        n = int("".join(ch for ch in str(spec["variation"]["id"]) if ch.isdigit()) or 1)
+        return ("one deep white frame round the upper floors", "thin white slabs held by a tall white wall",
+                "white fins beside deep openings", "a white roof slab that turns down on one side", "a white frame for every floor, one pushed aside")[(n - 1) % 5] \
+            + ", shaded walls and thin black window frames"
     fam = "modern" if spec["family"] == "industrial" else spec["family"]
     f = FEATURES.get(fam, "")
     return f[scheme_of(spec["recipe_key"], spec["variation"]["id"])] if isinstance(f, dict) else str(f)

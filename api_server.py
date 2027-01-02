@@ -2651,7 +2651,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             pw = float(current["plot_width_ft"])
                         if payload.get("plot_length") is None and current.get("plot_length_ft"):
                             pl = float(current["plot_length_ft"])
-                        if current.get("authority_switched") and current.get("brief"):
+                        if (current.get("authority_switched") or current.get("brief_changed")) and current.get("brief"):
                             # the design follows another society than the first prompt names: its own brief counts
                             prompt = str(current["brief"])
                         if payload.get("floors") is None:
@@ -2783,7 +2783,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                                                  "message": "Nothing changed. The design stays as it is.",
                                                  "change_applied": False, "api_calls_used": 0})
                                 return
-                            if o_sel["layout"].get("authority_switched"):
+                            if o_sel["layout"].get("authority_switched") or o_sel["layout"].get("brief_changed"):
                                 prompt = str(o_sel["layout"].get("brief") or prompt)
                             _finish(_synth(checked_layout=o_sel["layout"]), "edit_in_place", o_sel["label"])
                         elif isinstance(o_sel.get("patch"), dict) and o_sel["patch"].get("_program"):
@@ -2825,14 +2825,33 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                             _clear_pending()
                             if ed.get("style"):
                                 style = ed["style"]
-                            if ed["layout"].get("authority_switched"):
+                            if ed["layout"].get("authority_switched") or ed["layout"].get("brief_changed"):
                                 prompt = str(ed["layout"].get("brief") or prompt)
+                                floors = int(ed["layout"].get("storeys") or floors)
                             _finish(_synth(checked_layout=ed["layout"]), "edit_in_place", ed.get("summary"))
                             return
                         if ed["status"] == "NEEDS_USER_CHOICE":
                             _save_pending("edit", ed["questions"])
                             self._send_json(_ask(_le.public(ed)["questions"]))
                             return
+
+                        # the message names no change the engine knows: say so, and keep the design as it is. It used to
+                        # draw a new plan and call it done ("tell me a joke" made version 2).
+                        from generation import brief_sense as _sense
+                        if not _le.changes_requirements(current, prompt, message, floors):
+                            self._send_json({"success": True, "status": "INFO", "project_id": pid, "version": base_version,
+                                             "assistant_message": _sense.NOT_UNDERSTOOD, "message": _sense.NOT_UNDERSTOOD,
+                                             "change_applied": False, "api_calls_used": 0})
+                            return
+                    if not is_regen and not full_redesign and not message and not payload.get("variant_index") \
+                            and str(explicit_mode or "").upper() != "REGENERATE_COMPLETE":
+                        from generation import brief_sense as _sense
+                        _said = "That question is no longer open. Please write the change again." if payload.get("choice") or payload.get("option_id") \
+                            else _sense.EMPTY_CHANGE
+                        self._send_json({"success": False, "status": "INFO", "project_id": pid, "version": base_version,
+                                         "error": _said, "message": _said,
+                                         "change_applied": False, "api_calls_used": 0}, status_code=400)
+                        return
 
                     # 3. regenerate (next valid variant) or a brief change, keeping the client's site choices
                     sc_keep = (current or {}).get("site_constraints") if current else None
@@ -3012,6 +3031,9 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                 from generation.gemini_cad_engine import read_brief
                 from generation import variety as _variety
                 rb = read_brief(prompt)
+                if rb.get("refused"):
+                    self._send_json({"success": False, "error": rb["refused"], "message": rb["refused"]}, status_code=400)
+                    return
                 plot_obj = rb.get("plot") or {}
                 pw = float(payload.get("plot_width") or plot_obj.get("width_ft") or 0.0)
                 pl = float(payload.get("plot_length") or plot_obj.get("length_ft") or 0.0)

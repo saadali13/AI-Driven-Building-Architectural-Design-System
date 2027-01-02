@@ -57,7 +57,7 @@ _FEATURE_WORDS: List[Tuple[str, str]] = [
     (r"\bfins?\b|vertical\s*(?:fins|louvers|slats)", "fins"), (r"jaali|jali|screen", "jaali_screen"),
     (r"red\s*tiles?|tiled\s*roof|clay\s*tiles?|khaprail", "tiled_roof"), (r"\barch(?:es|ed)?\b", "arches"),
     (r"\bframe\b|box\s*frame", "box_frame"), (r"light(?:s|ing)", "lights"), (r"planters?|plants?", "planters"),
-    (r"recessed\s*balcony", "recessed_balcony"), (r"simple|minimal|low\s*budget|budget", "minimal"),
+    (r"recessed\s*balcony", "recessed_balcony"), (r"simple|low\s*budget|budget|minimal(?!\s*(?:ist\s*)?(?:white|style|design|look|modern))", "minimal"),
     (r"luxury|luxurious|grand|premium", "luxury"),
 ]
 
@@ -154,6 +154,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
         balcony = "recessed"
     # no front picked by the client: the one this layout was offered with (generation.variety), else the signature
     fv: FrontVariation = get_variation(recipe_key, variation or layout.get("front_variation"), balcony)
+    if fv.balcony == "recessed" and not balcony and (recipe_key == "modern_minimal_white" or fam == "classical"):
+        fv = get_variation(recipe_key, fv.id, "open")    # the balcony already stands under the portico or the white frame
     gate_type = fv.gate_type
     if recipe_key in _ORNATE_GATE_STYLES and fv.id in ("v1", "v5"):
         gate_type = "ornamental_cast"
@@ -189,7 +191,8 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
         if add and add not in comp:
             comp.append(add)
             reasons.append(f'"{f.replace("_", " ")}" asked in the brief')
-    if "minimal" in feats and "luxury" not in feats:
+    plain = "minimal" in feats and fam in ("modern", "industrial") and recipe_key != "modern_minimal_white"
+    if plain and "luxury" not in feats:
         comp = [c for c in comp if c in ("box_frame", "lights", "tiled_roof")]
         reasons.append("simple / budget brief: a restrained front")
     if "tiled_roof" in feats and rec.parapet_roof.type not in ("tiled_canopy", "sloped_tile"):
@@ -197,6 +200,12 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                        "for a tiled roof")
     if rec.parapet_roof.type in ("tiled_canopy", "sloped_tile") and "tiled_roof" not in comp:
         comp.append("tiled_roof")
+    if recipe_key == "modern_minimal_white":     # white planes only; stone, wood or a slot come when the brief asks for them
+        asked = {"stone": "feature_wall", "marble": "feature_wall", "wood_cladding": "feature_wall", "wood": "soffit",
+                 "pergola": "pergola", "fins": "fins", "box_frame": "box_frame", "planters": "planters", "jaali_screen": "jaali_screen"}
+        comp = ["lights"] + [v for f, v in asked.items() if f in feats]
+        reasons = [r for r in reasons if "emphasis" not in r and "feature wall carries" not in r]
+        reasons.append("minimal white: white planes, deep shade and thin black frames only")
     cladding_mat = ("marble" if "marble" in feats else "wood" if "wood_cladding" in feats else
                     "stone" if "stone" in feats else
                     "wood" if ("wood" in feats and "stone" not in feats) else
@@ -556,7 +565,7 @@ def compose(layout: Dict[str, Any], recipe_key: Optional[str] = None, variation:
                                   y_back=_terrace_back(layout, p)) for p in terraces] if fv.balcony == "recessed" else [],
         "heights": {"roof_z": roof_z, "top_z": top_z, "plinth": H["plinth"], "ftf": H["ftf"]},
     }
-    if not commercial and "minimal" not in feats:
+    if not commercial and not plain:       # "minimal" is the name of a style too: picking it must not switch the style off
         from generation.facade_detail import detail, feature_text
         spec["boxes"] = detail(layout, spec, m, _box, _wall_minus_holes)
         spec["facade_material"] = "plaster" if fam in ("classical", "spanish") and "georgian" not in recipe_key else None

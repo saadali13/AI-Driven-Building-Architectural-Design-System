@@ -421,9 +421,9 @@ def resize_options(layout, lv, room, grow_ft: Optional[float] = None, target_are
             detail = f"{name} {_dims(room)} -> {_dims(nr)}; " + ", ".join(f"{n} {a} -> {b}" for n, a, b, _ in across)
             if along:
                 detail += "; moves with it: " + ", ".join(f"{n} {a} -> {b}" for n, a, b, _ in along)
-            opts.append(_option(f"neighbour_{len(opts) + 1}",
-                                f"{verb} {abs(dd):g} ft {prep} {' and '.join(sorted(set(c[0] for c in across)))} - same "
-                                f"layout ({detail})", lay,
+            whom = " and ".join(sorted(set(c[0] for c in across)))
+            lead = f"{verb} {abs(dd):g} ft {prep} {whom}" if whom else f"Move one wall by {abs(dd):g} ft"
+            opts.append(_option(f"neighbour_{len(opts) + 1}", f"{lead} - same layout ({detail.replace('; ;', ';')})", lay,
                                 f"checked: valid design, {name} {_area(nr):.0f} sq ft (was {old_a:.0f})"))
             if len(opts) >= max_options:
                 break
@@ -923,7 +923,7 @@ def programme_change(layout: Dict[str, Any], message: str) -> Optional[Dict[str,
                     ch["servant_bath"] = True
                 said.append(f"{_ADD_NAME[flag]} added")
     W2 = {"one": 1, "a": 1, "an": 1, "another": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
-    num = r"(\d|one|two|three|four|five|six|a|an|another)"
+    num = r"(\d{1,2}|one|two|three|four|five|six|a|an|another)"
     mb = re.search(r"\b" + num + r"\s+(?:more|extra|additional)\s+bed\s*rooms?|(?:add|extra)\s+" + num + r"?\s*(?:more\s+)?bed\s*rooms?", m)
     if mb and not drop:
         w = mb.group(1) or mb.group(2) or "one"
@@ -931,7 +931,7 @@ def programme_change(layout: Dict[str, Any], message: str) -> Optional[Dict[str,
         ch.update(beds_total=prog.beds_total + k, beds_pinned=False, beds_per_level={})
         said.append(f"{prog.beds_total + k} bedrooms instead of {prog.beds_total}")
     else:
-        mt = re.search(r"\b(\d|one|two|three|four|five|six)\s*bed\s*rooms?\s*(?:instead|only|total|in total)?|bed\s*rooms?\s*(?:to|=)\s*(\d)", m)
+        mt = re.search(r"\b(\d{1,2}|one|two|three|four|five|six)\s*bed\s*rooms?\s*(?:instead|only|total|in total)?|bed\s*rooms?\s*(?:to|=)\s*(\d)", m)
         if mt and re.search(r"\b(make|change|only|instead|reduce|total|want|need|to)\b", m):
             w = mt.group(1) or mt.group(2)
             k = int(w) if w.isdigit() else W2[w]
@@ -1104,6 +1104,20 @@ def edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
 def _edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
     """Main entry. Returns {status: APPLIED, layout, summary} | {status: NEEDS_USER_CHOICE, questions}
     | {status: NOT_AN_EDIT}."""
+    from generation import brief_sense
+    no = brief_sense.change_refusal(message)
+    if no:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "cannot", "question": no, "options": []}]}
+    message = brief_sense.plain_change(message)
+    low = message.lower()
+    if re.search(r"\b(?:mirror|flip)\b|\bstairs?(?:case|well)?\b[^.,;]{0,20}\b(?:side|left|right)\b", low):
+        to = re.search(r"\b(left|right)\b", low)
+        return mirror_plan(layout, ("The stair is on the " + (to.group(1) if to else "other") + " side now") if "stair" in low else "The plan was mirrored: left and right changed places")
+    if re.search(r"\b(?:more|extra|another|add|additional)\b[^.,;]{0,12}\bwindows?\b", low):
+        return more_windows(layout, message)
+    up = change_storeys(layout, message)
+    if up is not None:
+        return up
     new_auth = authority_request(message)
     if new_auth:
         return change_authority(layout, new_auth)
@@ -1146,6 +1160,102 @@ def _edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
         return resize_options(layout, it["level"], it["room"], it.get("grow_ft"), it.get("target_area"),
                               it.get("shrink", False))
     return {"status": "NOT_AN_EDIT"}
+
+
+def mirror_plan(layout: Dict[str, Any], what: str = "The plan was mirrored: left and right changed places") -> Dict[str, Any]:
+    """The same house turned left to right ("move the stairs to the other side"). Every room keeps its size."""
+    if (layout.get("site_context") or {}).get("corner") or ((layout.get("site_context") or {}).get("shape") or {}).get("polygon"):
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "mirror", "options": [], "question":
+                "The stair stands where it does because of the side road or the shape of your plot, so this plan cannot be turned left to right. "
+                "Ask for a new layout instead. Nothing was changed."}]}
+    side = re.search(r"\b(left|right)\b", what)
+    stair = next((r for f in layout["floors"] for r in f["rooms"] if r.get("category") == "stair"), None)
+    if side and stair:
+        at = "left" if float(stair["x_ft"]) + float(stair["w_ft"]) / 2 < float(layout["plot_width_ft"]) / 2 else "right"
+        if "stair" in what and at == side.group(1):
+            return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "mirror", "options": [], "question":
+                    f"The stair is already on the {at} side, as seen from the road. Nothing was changed."}]}
+    W, flip = float(layout["plot_width_ft"]), {"left": "right", "right": "left", "west": "east", "east": "west", "start": "end", "end": "start"}
+    new = straight(layout)
+    for f in new["floors"]:
+        for r in f["rooms"]:
+            r["x_ft"] = round(W - float(r["x_ft"]) - float(r["w_ft"]), 3)
+            e = r.get("door_end")
+            if isinstance(e, dict):
+                r["door_end"] = {k: flip.get(v, v) if isinstance(v, str) else v for k, v in e.items()}
+            elif isinstance(e, str):
+                r["door_end"] = flip.get(e, e)
+    lay = reanalyse(new)
+    if not lay["success"]:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "mirror", "options": [], "question":
+                "Turned left to right, this plan breaks a check (" + "; ".join(_errors(lay, 1)) + "). Ask for a new layout instead. Nothing was changed."}]}
+    return {"status": "APPLIED", "layout": lay, "summary": what + "; every room keeps its size", "result": "checked: valid design"}
+
+
+def more_windows(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
+    """"more windows in bedrooms": one more window in each room named, where it has an outside wall for it."""
+    want = [(lv, r) for lv, r, _ in find_rooms(layout, message.lower())] if re.search(r"\d|kitchen|lounge|drawing", message.lower()) else []
+    want = want or [(int(f.get("level", 0)), r) for f in layout["floors"] for r in f["rooms"] if r.get("category") == "bedroom"]
+
+    def count(lay, lv, rid):
+        return sum(1 for w in _floor(lay, lv).get("windows") or [] if w.get("room_id") == rid)
+    now, got = copy.deepcopy(layout), []
+    for lv, r in want:
+        have = count(now, lv, r["id"])
+        new = copy.deepcopy(now)
+        _room(new, lv, r["id"])["max_windows"] = have + 1
+        lay = reanalyse(new)
+        if lay["success"] and count(lay, lv, r["id"]) > have:
+            now = lay
+            got.append(_nice(r))
+    if not got:
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "windows", "options": [], "question":
+                "No room named here has a free outside wall for another window; the other walls stand against rooms or the plot line. Nothing was changed."}]}
+    return {"status": "APPLIED", "layout": now, "summary": "One more window in " + ", ".join(got) + " - same layout", "result": "checked: valid design"}
+
+
+def change_storeys(layout: Dict[str, Any], message: str) -> Optional[Dict[str, Any]]:
+    """"make it 3 storey" / "add another floor" / "single storey": the same brief, planned again with that many storeys.
+    The society's limit is checked by the solver; when it does not fit, nothing changes and the reason is given."""
+    from generation import brief_sense
+    m, now = " " + (message or "").lower() + " ", int(layout.get("storeys") or 2)
+    said = brief_sense.storeys_named(m)
+    n = said[0] if said and not re.search(r"\b(?:1st|2nd|3rd|first|second|third|ground)\s+(?:floor|storey)", m) else None
+    if n is None and re.search(r"\b(?:add|one|another|extra|aik|ek)\s+(?:more\s+|another\s+|extra\s+|aur\s+)?(?:floor|storey|story|manzil)\b", m):
+        n = now + 1
+    if n is None or n < 1 or n == now:
+        if n == now and said:
+            return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "storeys", "options": [], "question":
+                    f"The house already has {now} storey{'s' if now > 1 else ''}. Nothing was changed."}]}
+        return None
+    brief = str(layout.get("brief") or "")
+    word = f"{n} storey"
+    new_brief, k = re.subn(r"\b(?:\d{1,2}|single|double|triple|one|two|three|four)[\s-]*(?:storeys?|stor(?:y|ies)|manzil[ae]?)\b", word, brief, flags=re.I)
+    if not k:
+        new_brief = brief.rstrip(" .") + f", {word}"
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    r: Dict[str, Any] = {}
+    if n <= 20:
+        r = ps.solve(new_brief, W, L, storeys=n, authority=str(layout.get("authority") or "LDA"), style=str(layout.get("style") or "modern"),
+                     site_req=layout.get("site_constraints") or None, explore_alternatives=False, verify_options=False)
+    if not r.get("success"):
+        why = "; ".join(str(x) for x in (r.get("problems") or [])[:2]) or "a house cannot have that many storeys"
+        return {"status": "NEEDS_USER_CHOICE", "questions": [{"id": "storeys", "options": [], "question":
+                f"{n} storey{'s' if n > 1 else ''} cannot be designed here: {why}. Nothing was changed."}]}
+    r["brief_changed"] = True
+    return {"status": "APPLIED", "layout": r, "result": "checked: valid design",
+            "summary": f"{n} storey{'s' if n > 1 else ''} instead of {now}: {_plan_change(layout, r)}"}
+
+
+def changes_requirements(layout: Dict[str, Any], brief: str, message: str, floors: int) -> bool:
+    """Does the message add or remove anything the brief reader knows? (the last way a change can be carried out)"""
+    import dataclasses
+    from generation.brief_parser import apply_message_to_requirements, parse_brief
+    W, L = float(layout["plot_width_ft"]), float(layout["plot_length_ft"])
+    was = parse_brief(brief, plot_w=W, plot_l=L, floors=floors)
+    now = apply_message_to_requirements(copy.deepcopy(was), message, int(was.get("bedrooms") or 0), int(was.get("bathrooms") or 0), floors)
+    a, b = (dataclasses.asdict(ps.build_programme(brief, W, L, floors, req=r)) for r in (was, now))
+    return a != b
 
 
 def public(res: Dict[str, Any]) -> Dict[str, Any]:

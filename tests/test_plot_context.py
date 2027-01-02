@@ -35,3 +35,11 @@ def test_shaped_plots_get_a_rectangle_inside():
         assert r and r["x1"] - r["x0"] >= 22 and r["y0"] >= 10
         assert poly.contains(box(r["x0"], r["y0"], r["x1"], r["y1"]))
     assert parse_plot_context("L-shaped plot 50x80", 50, 80)["assumptions"]
+
+
+def test_the_single_word_corner_at_the_end_of_a_brief_means_a_corner_plot():
+    """The brief of 2 January 2027 ended with ", corner" and the house was drawn with one road."""
+    for brief in ("2 kanal house 75x120, laundry, guest toilet, corner", "10 marla house, corner, 4 bedrooms", "corner. 5 marla"):
+        assert parse_plot_context(brief, 75, 120)["corner"], brief
+    for brief in ("bedroom in the corner of the house", "a corner window in the lounge", "store in one corner"):
+        assert not parse_plot_context(brief, 75, 120)["corner"], brief

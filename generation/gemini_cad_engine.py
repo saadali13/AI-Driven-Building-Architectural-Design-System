@@ -3791,8 +3791,13 @@ def read_brief(prompt: str, api_key: Optional[str] = None) -> Dict[str, Any]:
         except Exception as e_feas:
             print(f"[Feasibility in read_brief] notice: {e_feas}")
 
+    from generation import brief_sense as _sense
+    _no = _sense.refusal(brief)
+    if _no:
+        site = dict(site, missing=[_no])
+    site = dict(site, assumptions=list(site.get("assumptions") or []) + _sense.notes(brief))
     return {
-        "success": True, "prompt": brief, "ok": bool(W and L),
+        "success": True, "prompt": brief, "ok": bool(W and L) and not _no, "refused": _no,
         "authority": _auth_code,
         "authority_name": _auth_name,
         "authority_city": _auth_city,
@@ -3834,6 +3839,8 @@ def synthesize_from_prompt(prompt: str, api_key: Optional[str] = None, reading: 
                          r"storey|story|floor|manzil|kitchen|lounge|drawing", _t):
             raise ValueError("This does not look like a house brief. Describe the plot and the rooms, e.g. "
                              "\"10 marla house, 2 storey, 4 bedrooms, drawing room, kitchen, car porch for 2 cars\".")
+        if reading.get("refused"):
+            raise ValueError(reading["refused"])
         _miss = " ".join(reading.get("missing", []))
         if "too narrow for a house" in _miss:
             raise ValueError(_miss)

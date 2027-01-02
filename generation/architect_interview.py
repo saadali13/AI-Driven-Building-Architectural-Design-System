@@ -818,13 +818,15 @@ def check_fit(brief: str) -> Dict[str, Any]:
         from generation.gemini_cad_engine import read_brief
         from generation.program_solver import solve
         rb = read_brief(brief)
+        if rb.get("refused"):
+            return {"ok": False, "options": [], "changes": [], "message": rb["refused"]}
         r = solve(brief, rb["plot"]["width_ft"], rb["plot"]["length_ft"], storeys=rb.get("storeys"), authority=rb.get("authority") or "LDA",
                   style=rb.get("style") or "Modern", req=rb.get("requirements"), verify_options=False)
     except Exception as exc:
         print(f"[interview] fit check skipped: {exc}")
         return {"ok": True, "notes": []}
     if r.get("success"):
-        res = {"ok": True, "notes": [a for a in r.get("assumptions") or [] if re.search(r"no room for|did not fit|needs a wider|does not fit|could not", a)]}
+        res = {"ok": True, "notes": [a for a in r.get("assumptions") or [] if re.search(r"no room for|did not fit|needs a wider|does not fit|could not|^You asked|^Your brief gives two|larger than this plan", a)]}
     else:
         alts = [a for a in r.get("feasible_alternatives") or [] if a.get("change")]
         # the same options with what they set, so the review page can write the picked one into the brief

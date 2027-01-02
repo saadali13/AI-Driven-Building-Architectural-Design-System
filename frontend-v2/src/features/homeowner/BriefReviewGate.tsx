@@ -40,6 +40,8 @@ export interface BriefReading {
   conflicts?: any[];
   assumptions?: string[];
   not_stated?: string[];
+  /** why this request is not something the system designs at all */
+  refused?: string | null;
   notes?: string[];
   non_standard_note?: string;
   authority?: string | null;
@@ -109,7 +111,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
 
   // The same engine that draws the house tries the brief once before anything is counted, so a brief that cannot be
   // built says so here, with changes that were tried and do work.
-  const [fit, setFit] = useState<{ prompt: string; ok: boolean; options: TriedChange[]; notes: string[] } | null>(null);
+  const [fit, setFit] = useState<{ prompt: string; ok: boolean; options: TriedChange[]; notes: string[]; message?: string } | null>(null);
   const ready = Boolean(!noAuthority && reading?.plot?.width_ft && reading?.plot?.length_ft);
   const settled = (reading?.prompt || '').trim() || promptText.trim();
   useEffect(() => {
@@ -117,7 +119,7 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
     let alive = true;
     apiService
       .checkBriefFit(settled)
-      .then((r) => alive && setFit({ prompt: settled, ok: r?.ok !== false, options: r?.changes || [], notes: r?.notes || [] }))
+      .then((r) => alive && setFit({ prompt: settled, ok: r?.ok !== false, options: r?.changes || [], notes: r?.notes || [], message: r?.message }))
       .catch(() => alive && setFit({ prompt: settled, ok: true, options: [], notes: [] }));
     return () => {
       alive = false;
@@ -129,6 +131,8 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
   const conflicts = tried?.ok ? (reading?.conflicts || []).filter((c) => !/Impossible|Deficit/.test(typeof c === 'string' ? c : c?.reason || '')) : reading?.conflicts || [];
   const blocked = !reading
     ? 'We could not read your brief yet. Open "Edit the text" and press Re-Analyse.'
+    : reading.refused
+      ? reading.refused
     : textChanged
       ? 'You changed the text. Press Re-Analyse first, so you approve what we read.'
       : !reading.plot?.width_ft || !reading.plot?.length_ft
@@ -462,8 +466,8 @@ export const BriefReviewGate: React.FC<BriefReviewGateProps> = ({
               <p className="flex items-start gap-2 font-semibold">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
                 <span>
-                  This does not fit the plot as written.
-                  {tried.options.length ? ' Each of these changes was tried and works:' : ' Ask for fewer bedrooms, cars or rooms, or a bigger plot.'}
+                  {tried.message || 'This does not fit the plot as written.'}
+                  {tried.message ? '' : tried.options.length ? ' Each of these changes was tried and works:' : ' Ask for fewer bedrooms, cars or rooms, or a bigger plot.'}
                 </span>
               </p>
               <div className="flex flex-wrap gap-2 pl-6">
