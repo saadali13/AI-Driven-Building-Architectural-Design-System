@@ -59,6 +59,9 @@ PLAN_LOCKS_GUARD = threading.Lock()
 PLAN_LOCKS = collections.defaultdict(threading.RLock)
 BACKGROUND_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=4)
 GENERATION_JOBS_LOCK = threading.RLock()
+# the cities the price lists know (data/costs, data/rules); another name used to get the country's average without a word
+_COST_CITIES = ("lahore", "islamabad", "rawalpindi", "karachi", "faisalabad", "multan", "peshawar", "quetta", "sialkot", "gujranwala", "hyderabad",
+                "bahawalpur", "sargodha", "abbottabad", "gujrat")
 GENERATION_JOBS: Dict[str, Dict[str, Any]] = {}
 
 def get_plan_lock(plan_id: str) -> threading.Lock:
@@ -1944,6 +1947,10 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             if not ids:
                 self._send_json({"success": False, "error": "Choose at least one project."}, status_code=400)
                 return
+            if city and city.lower() not in _COST_CITIES:
+                self._send_json({"success": False, "error": f"There are no prices for {city}. Choose one of: "
+                                 + ", ".join(c.title() for c in _COST_CITIES) + "."}, status_code=422)
+                return
             from generation.design_cost import estimate as design_cost_estimate
             items = []
             for raw in ids:
@@ -2601,7 +2608,7 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                     from generation.site_planner import merge_constraints as _merge_sc
                     regen_words = ("regenerate", "another option", "another design", "different design", "new variant",
                                    "dobara", "naya design", "next option")
-                    is_regen = (path == "/api/regenerate" and (not message or any(w in message.lower() for w in regen_words)))
+                    is_regen = (path == "/api/regenerate" and ((not message and str(explicit_mode or "").upper() != "EDIT_CURRENT") or any(w in message.lower() for w in regen_words)))
                     if str(explicit_mode or "").upper() == "REGENERATE_COMPLETE" and not message:
                         is_regen = True
                     if message and _le.authority_request(message):
@@ -3007,6 +3014,11 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             # the architect's interview: one question at a time, each following from the answers so far
             try:
                 from generation.architect_interview import check_fit as _iv_fit, turn as _iv_turn
+                from generation.brief_sense import refusal as _iv_refusal
+                _iv_no = _iv_refusal(str(payload.get("brief") or ""))
+                if _iv_no:
+                    self._send_json({"success": False, "error": _iv_no}, status_code=422)
+                    return
                 _iv_llm = None
                 if os.environ.get("ARCHAI_LLM_OFF") != "1":
                     from generation.gemini_config import GeminiConfig as _GC
