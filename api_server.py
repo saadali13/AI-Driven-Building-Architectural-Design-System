@@ -3454,6 +3454,9 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
             root = store_projects.root_for(pid) if pid else None
             if root and store_projects.can_access(self._user(), root, REQUIRE_AUTH, write=True):
                 store_projects.soft_delete(root)
+            elif REQUIRE_AUTH:                     # it answered "success" here although nothing was deleted
+                self._send_json({"success": False, "error": "Project not found."}, status_code=404)
+                return
             if REQUIRE_AUTH:
                 user = self._user()
                 self._send_json({"success": True, "projects": store_projects.list_projects(owner_id=user["id"])})

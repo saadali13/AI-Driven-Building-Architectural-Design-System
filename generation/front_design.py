@@ -170,6 +170,18 @@ def variations(recipe_key: str) -> List[FrontVariation]:
                        base, upper, _accent_ok(sig_accent, [base, upper]), "Signature", g_sig, balcony="recessed",
                        landscaping=Landscaping(trees=2, hedge=True, paving="pavers", planters=True)),
     ]
+    own = {"modern_minimal_white": [("One white frame", "One deep white frame round all upper floors, shaded wall behind, thin black window frames."),
+                                    ("White slabs", "Each floor ends in a thin white slab; one tall white wall holds them."),
+                                    ("White fins", "Thin white fins beside deep openings."),
+                                    ("Folded roof", "A white roof slab that turns down on one side; planters on the gate pillars."),
+                                    ("Stacked frames", "A white frame for every floor, one of them pushed aside, with fuller planting.")],
+           "classical_pakistani_classic": [("Signature", "Columned portico under a pediment, balusters, corner stones and a spear gate."),
+                                           ("Small portico, dark ground floor", "A narrower portico at one side; the ground floor in a darker stone colour."),
+                                           ("Wide portico", "Three columns, arches with keystones over the large windows, darker upper floor."),
+                                           ("Small portico, iron gate", "A narrower portico, another accent colour and planters on the gate pillars."),
+                                           ("Columns in pairs", "Columns in pairs at both ends of the portico, and fuller planting.")]}.get(recipe_key)
+    for v, (label, text) in zip(out, own or []):
+        v.label, v.description = label, text
     return out
 
 

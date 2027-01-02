@@ -745,6 +745,8 @@ def handle_pro(
                     title = str(payload.get("title") or "").strip()
                     if not title:
                         return _err(400, "Milestone title is required.")
+                    if _int(payload.get("amount")) < 0:
+                        return _err(400, "The milestone amount cannot be less than zero.")
                     amount = max(0, _int(payload.get("amount")))
                     cur = c.execute(
                         "INSERT INTO pro_milestones(contract_id, title, amount, due_date, status, evidence_json, created_at, updated_at) VALUES(?,?,?,?,'pending','[]',?,?)",
