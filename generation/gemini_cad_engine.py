@@ -2627,6 +2627,10 @@ def synthesize_design(
                 "message": typo_layout.get("message", "No valid design for this brief on this plot."),
                 "api_calls_used": 0,
             }
+        # the plan that was chosen for this client can come from the pool of checked layouts: the same plain sentences go with it
+        from generation.brief_sense import notes as _not_followed
+        _have = list(typo_layout.get("assumptions") or [])
+        typo_layout["assumptions"] = [n for n in _not_followed(ctx["brief"]) if n not in _have] + _have
         best = {
             "round": 1,
             "source": "program_solver",

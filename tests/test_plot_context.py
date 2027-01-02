@@ -43,3 +43,10 @@ def test_the_single_word_corner_at_the_end_of_a_brief_means_a_corner_plot():
         assert parse_plot_context(brief, 75, 120)["corner"], brief
     for brief in ("bedroom in the corner of the house", "a corner window in the lounge", "store in one corner"):
         assert not parse_plot_context(brief, 75, 120)["corner"], brief
+
+
+def test_four_sides_after_the_word_plot_are_read():
+    from generation.plot_context import four_sides
+    assert four_sides("house on a plot with front 35 back 42 left 65 right 68, LDA Lahore") == {"front": 35.0, "rear": 42.0, "left": 65.0, "right": 68.0}
+    assert four_sides("35x65 plot, leave front 15 back 12 left 12 right 12") is None
+    assert four_sides("plot 35x65, setbacks front 15 back 12 left 12 right 12") is None

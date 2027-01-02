@@ -938,9 +938,9 @@ def programme_change(layout: Dict[str, Any], message: str) -> Optional[Dict[str,
             if k != prog.beds_total and k >= 1:
                 ch.update(beds_total=k, beds_pinned=False, beds_per_level={})
                 said.append(f"{k} bedrooms instead of {prog.beds_total}")
-    mc = re.search(r"\b(no|without|\d|one|two|three)\s*[- ]?cars?\b", m)
+    mc = re.search(r"\b(no|without|\d|one|single|two|double|three|triple|do|teen)\s*[- ]?(?:cars?|gaa?ri|gaa?riyon)\b", m)
     if mc:
-        k = {"no": 0, "without": 0, "one": 1, "two": 2, "three": 3}.get(mc.group(1))
+        k = {"no": 0, "without": 0, "one": 1, "single": 1, "two": 2, "double": 2, "do": 2, "three": 3, "triple": 3, "teen": 3}.get(mc.group(1))
         k = int(mc.group(1)) if k is None else k
         if k != prog.cars:
             ch["cars"] = k

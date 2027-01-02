@@ -60,8 +60,7 @@ PLAN_LOCKS = collections.defaultdict(threading.RLock)
 BACKGROUND_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=4)
 GENERATION_JOBS_LOCK = threading.RLock()
 # the cities the price lists know (data/costs, data/rules); another name used to get the country's average without a word
-_COST_CITIES = ("lahore", "islamabad", "rawalpindi", "karachi", "faisalabad", "multan", "peshawar", "quetta", "sialkot", "gujranwala", "hyderabad",
-                "bahawalpur", "sargodha", "abbottabad", "gujrat")
+_COST_CITIES = ("lahore", "islamabad", "rawalpindi", "karachi", "faisalabad", "multan", "peshawar", "quetta", "sialkot", "gujranwala")
 GENERATION_JOBS: Dict[str, Dict[str, Any]] = {}
 
 def get_plan_lock(plan_id: str) -> threading.Lock:
@@ -2676,8 +2675,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                         try:
                             with open(pend_path, "r", encoding="utf-8") as pf_:
                                 pending = json.load(pf_)
-                            if pending.get("answered"):
-                                pending = None
+                            if pending.get("answered") or not any(q.get("options") for q in pending.get("questions") or []):
+                                pending = None          # answered, or a plain answer that left nothing to choose
                         except Exception:
                             pending = None
 
@@ -2868,7 +2867,8 @@ class ArchitecturalRequestHandler(SimpleHTTPRequestHandler):
                                    site_constraints=sc_keep, **({"prog_override": po_keep} if po_keep else {})),
                             "regenerate_variant" if is_regen else ("redesign_with_change" if full_redesign
                                                                    else "refine_requirements"),
-                            ("A new layout of the brief with your request: " + message) if full_redesign else None)
+                            ("A new layout of the brief with your request: " + message) if full_redesign
+                            else ("A new plan with your request: " + message[:200]) if message and not is_regen else None)
                     return
                 except Exception as e_off:
                     import traceback

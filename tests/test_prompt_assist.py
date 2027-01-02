@@ -71,7 +71,7 @@ def test_plot_image_rejects_bad_files_and_explains_offline():
     def offline(d, m):
         raise RuntimeError("no_key")
     r = P.read_plot_image(PNG, "image/png", vision=offline)
-    assert r["status"] == 503 and "type the plot size" in r["error"]
+    assert r["status"] == 424 and "type the plot size" in r["error"]
 
 
 def test_nonsense_values_are_dropped():

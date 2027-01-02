@@ -1359,7 +1359,9 @@ def read_plot_image(data_base64: str, mime: str, api_key: Optional[str] = None,
         data = base64.b64decode(data_base64 or "", validate=True)
     except Exception:
         return {"success": False, "status": 422, "error": "The file could not be read."}
-    if not data or len(data) > 6 * 1024 * 1024:
+    if not data:
+        return {"success": False, "status": 422, "error": "The file is empty. Choose another picture."}
+    if len(data) > 6 * 1024 * 1024:
         return {"success": False, "status": 422, "error": "The file must be under 6 MB."}
     if not _magic_ok(data, mime):
         return {"success": False, "status": 422, "error": "The file content does not match its type."}
@@ -1367,7 +1369,8 @@ def read_plot_image(data_base64: str, mime: str, api_key: Optional[str] = None,
         raw = (vision or (lambda d, m: _vision_call(d, m, api_key)))(data, mime)
     except Exception as e:
         offline = "no_key" in str(e) or "offline" in str(e).lower()
-        return {"success": False, "status": 503,
+        # 424, not 503: answers of 500 and more are replaced by "Something went wrong on our side", and this sentence helps
+        return {"success": False, "status": 424,
                 "error": ("Reading plot images needs the AI service, which is not available right now. "
                           "Please type the plot size (e.g. 35x65) and facing instead.") if offline else
                          "The image could not be read. Try a clearer photo, or type the plot size instead."}

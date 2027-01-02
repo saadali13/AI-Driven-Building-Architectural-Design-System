@@ -70,7 +70,8 @@ _EDGE = {"front": r"(?:front|road|street)", "rear": r"(?:back|rear)", "left": r"
 def four_sides(brief: str) -> Optional[Dict[str, float]]:
     """The four edge lengths of an uneven plot when all are given ("front 30 ft, back 42, left side 65, right side 66")."""
     t = (brief or "").lower()
-    if not re.search(r"irregular|uneven|odd|not\s+(?:a\s+)?(?:square|rectang)|four\s+sides|tapered|trapez|tedha|\bsides?\b", t):
+    if not re.search(r"irregular|uneven|odd|not\s+(?:a\s+)?(?:square|rectang)|four\s+sides|tapered|trapez|tedha|\bsides?\b|"
+                     r"\bplot\b(?![^.;]*(?:set\s?back|open\s*space|leave|chhor))[^.;]{0,24}\bfront\b[^.;]{0,90}\bright\b", t):
         return None
     out: Dict[str, float] = {}
     # "setback front 15 ft" in the same brief is not a side of the plot

@@ -293,7 +293,7 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
         if yb is not None and U["x1"] - U["x0"] >= 9:
             wide = vn % 2 == 1
             x0, x1 = (U["x0"], U["x1"]) if wide else (U["x0"], U["x0"] + max(9.0, (U["x1"] - U["x0"]) * 0.62))
-            n = 4 if x1 - x0 > 15 else 3 if x1 - x0 > 11 else 2
+            n = 3 if vn == 3 and x1 - x0 <= 24 else 4 if x1 - x0 > 15 else 3 if x1 - x0 > 11 else 2
             tall = lv0 < storeys - 1                # columns through two floors, as on the large houses of Lahore
             d = 1.5 if tall else 1.15
             yc = yb - 0.3 if tall else yb + 0.15    # tall ones pass in front of the balcony between them
@@ -317,7 +317,7 @@ def detail(layout: Dict[str, Any], spec: Dict[str, Any], m: Dict[str, Any], mk: 
             while x < x1 - 0.2:                      # dentils under the cornice of the portico
                 boxes.append(mk("dentil", x, x + 0.36, y_f - 0.3, y_f, zr - 0.5, zr - 0.1, tone, "plaster"))
                 x += 0.85
-            if (wide and vn != 3) or key == "classical_palladian":
+            if key != "classical_neoclassical" or wide:       # the triangular gable is what people know this style by
                 boxes.append(mk("pediment", x0 - 0.7, x1 + 0.7, y_f - 0.5, U["y"] + 0.3, zr + 0.35, zr + 0.35 + max(3.1, (x1 - x0) * 0.22), tone, "plaster"))
             else:
                 x = x0
