@@ -67,3 +67,30 @@ def test_the_stair_goes_to_the_other_side_and_rooms_keep_their_size(house):
 def test_every_ready_made_button_of_the_box_gets_an_answer(house):
     for chip in ("Bigger kitchen", "Add a guest room on ground floor", "Move stairs to the side", "Larger car porch", "More windows in bedrooms"):
         assert ed(house, chip)["status"] in ("APPLIED", "NEEDS_USER_CHOICE"), chip
+
+
+@pytest.mark.parametrize("m,key", [
+    ("make it minimal white", "modern_minimal_white"), ("change the style to modern box frame", "modern_box_frame"),
+    ("change front to stone and wood", "modern_stone_wood_contemporary"), ("make it tropical", "modern_tropical_modern"),
+    ("change style to mediterranean", "spanish_mediterranean"), ("make it exposed brick style", "traditional_brick_vernacular"),
+    ("change the style to mughal", "traditional_mughal"), ("make it spanish", "spanish_revival_villa"),
+])
+def test_a_style_asked_for_later_replaces_the_one_in_the_brief(house, m, key):
+    """A Pakistani classic design answered "Front changed" to every style and stayed Pakistani classic."""
+    from generation.front_compose import compose
+    h = dict(copy.deepcopy(house), brief=B.replace("modern style", "Pakistani classic style, corner"), style="Classical Estate")
+    r = ed(h, m)
+    assert r["status"] == "APPLIED"
+    lay = r["layout"]
+    assert compose(lay, style=lay["style"])["recipe_key"] == key
+    assert "classic" not in lay["brief"].lower() and "4 bedrooms" in lay["brief"] and "corner" in lay["brief"]
+
+
+def test_every_style_survives_being_written_into_a_brief():
+    from generation.front_compose import brief_with_style, choose_style
+    from generation.style_recipes import STYLE_RECIPES
+    for key in [k for k in STYLE_RECIPES if k != "classical_neoclassical"]:      # "neoclassical" is read as Pakistani classic
+        for old in ("Pakistani classic style", "modern stone and wood style", "in Spanish villa style", "haveli"):
+            b = brief_with_style(f"10 marla house, 2 storey, {old}, 4 bedrooms", key)
+            assert choose_style(b, STYLE_RECIPES[key].name)[0] == key, (key, old, b)
+            assert "4 bedrooms" in b

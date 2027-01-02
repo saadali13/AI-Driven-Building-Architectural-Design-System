@@ -128,7 +128,7 @@ def _reanalyse(layout: Dict[str, Any], prog: Optional[ps.Programme] = None) -> D
     ps._merge_requirements(lay, prog, site, site_req)
     lay["program"] = prog.__dict__
     lay["requirements_report"] = ps.requirement_report(lay, prog) + ps._site_report(lay, site, site_req)
-    for k in ("site_constraints", "variant", "clarifications", "stair_kind", "authority_switched", "program_override", "front_variation", "angles", "concept"):
+    for k in ("site_constraints", "variant", "clarifications", "stair_kind", "authority_switched", "program_override", "front_variation", "angles", "concept", "brief_changed"):
         if k in layout:
             lay[k] = copy.deepcopy(layout[k])
     lay["site_plan"] = dict(layout.get("site_plan") or {}, measured=ps.measure_site(lay), bylaw=site.bylaw)
@@ -972,11 +972,12 @@ def style_request(message: str, layout: Dict[str, Any]) -> Optional[str]:
     """The house style a message asks for ("make it spanish"), when it asks for nothing else."""
     from generation.brief_parser import _STYLES
     m = (message or "").lower()
-    if not re.search(r"\b(style|look|front|elevation|facade|make it|change (it )?to|convert)\b", m) or programme_change(layout, message):
+    if not re.search(r"\b(style|look|front|elevation|facade|make it|change (it )?to|convert|bana)", m) or programme_change(layout, message):
         return None
     if re.search(r"\b(kitchen|bed\s*room|bath|lounge|drawing|porch|setback)\b", m):
         return None
-    return next((label for pat, label in _STYLES if re.search(pat, m)), None)
+    from generation.front_compose import style_named
+    return style_named(m) or next((label for pat, label in _STYLES if re.search(pat, m)), None)
 
 
 def apply_programme(layout: Dict[str, Any], message: str) -> Optional[Dict[str, Any]]:
@@ -1132,6 +1133,10 @@ def _edit(layout: Dict[str, Any], message: str) -> Dict[str, Any]:
     st = style_request(message, layout)
     if st:
         lay = copy.deepcopy(layout)
+        from generation.front_compose import STYLE_RECIPES, brief_with_style
+        if st in STYLE_RECIPES:
+            lay["brief"], lay["brief_changed"] = brief_with_style(str(layout.get("brief") or ""), st), True
+            st = STYLE_RECIPES[st].name
         lay["style"] = st
         lay.pop("front_variation", None)
         return {"status": "APPLIED", "layout": lay, "style": st, "summary": f"Front changed to {st}; the floor plan stays the same",

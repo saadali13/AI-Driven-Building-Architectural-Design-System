@@ -106,6 +106,27 @@ def choose_style(brief: str, style: Optional[str] = None) -> Tuple[str, str]:
     return "modern_box_frame", "no style named in the brief -> Modern Box-Frame (the most common front)"
 
 
+def style_named(text: str) -> Optional[str]:
+    """The style a text names, or None (choose_style falls back to the most common front)."""
+    t = (text or "").lower()
+    return next((key for pat, key in _STYLE_WORDS if re.search(pat, t)), None)
+
+
+def brief_with_style(brief: str, key: str) -> str:
+    """The brief with its old style taken out and `key` written in. The front is composed from the brief's words, so a style
+    picked later ("make it minimal white" on a Pakistani classic brief) has to replace the first one there."""
+    out, name = str(brief or ""), STYLE_RECIPES[key].name
+    tail = r"(?:\s+(?:and|&)\s+wood(?:en)?)?(?:\s+villa)?(?:\s+(?:style|look|design|elevation|front|facade))?"
+    for _ in range(12):
+        hit = next((m for pat, _k in _STYLE_WORDS for m in [re.search(r"(?:\bmodern\s+)?(?:" + pat + ")" + tail, out, re.I)] if m), None)
+        if hit is None:
+            break
+        out = out[:hit.start()] + out[hit.end():]
+    out = re.sub(r"\b(?:in|with)\s+(?=[,.]|$)", "", out)
+    out = re.sub(r"\s*,(?:\s*[,.])+", ",", re.sub(r"\s{2,}", " ", out)).strip(" ,.")
+    return f"{out}, {name} style" if out else f"{name} style"
+
+
 def _wall_minus_holes(x0, x1, z0, z1, holes):
     """Rectangles (x0, x1, z0, z1) covering a wall face except its openings."""
     xs = sorted({x0, x1, *[max(x0, min(x1, v)) for h in holes for v in (h[0], h[1])]})
