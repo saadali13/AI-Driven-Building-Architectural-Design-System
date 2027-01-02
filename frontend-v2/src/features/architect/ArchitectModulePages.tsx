@@ -314,7 +314,7 @@ export const ArchitectRegulationsPage: React.FC = () => {
         }));
         setProjects(list);
         if (list.length > 0 && !selectedId) {
-          setSelectedId(String(list[0].project_id || list[0].id || ''));
+          setSelectedId(String(list[0].project_id || ''));
         }
       })
       .catch((err: any) => setError(err?.message || 'Failed to load client designs.'))
